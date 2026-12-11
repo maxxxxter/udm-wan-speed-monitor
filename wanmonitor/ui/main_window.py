@@ -1,0 +1,353 @@
+"""Hauptfenster: eigene Titelleiste, eine Karte je WAN, Zeitraum-Auswahl, Statuszeile."""
+from __future__ import annotations
+
+import time
+import tkinter as tk
+from typing import TYPE_CHECKING
+
+from unifi_core import Snapshot, WanReading
+
+from .. import LICENSE_LINE, __version__
+from ..config import RANGES, plan_for, wan_name
+from ..i18n import _, number
+from ..theme import Theme, blend
+from ..winapi import IS_WINDOWS
+from .chart import Chart, Point
+from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, format_rate, round_rect
+
+if TYPE_CHECKING:
+    from ..app import App
+
+
+class Meter(tk.Canvas):
+    """Schmaler Balken fuer die Tarif-Auslastung, ab 70 % gelb, ab 90 % rot."""
+
+    def __init__(self, parent: tk.Misc, theme: Theme) -> None:
+        super().__init__(parent, width=10, height=5, highlightthickness=0, bd=0)
+        self.theme = theme
+        self.ratio: float | None = None
+        self.color = theme.color('down')
+        self.bind('<Configure>', lambda _e: self.draw())
+
+    def set(self, ratio: float | None, color: str) -> None:
+        self.ratio, self.color = ratio, color
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete('all')
+        w, h = self.winfo_width(), self.winfo_height()
+        if self.ratio is None or w < 4:
+            return
+        self.create_rectangle(0, 0, w, h, fill=self.theme.color('grid'), outline='')
+        ratio = max(0.0, min(1.0, self.ratio))
+        color = self.theme.color('error') if ratio >= 0.9 else self.theme.color('warning') if ratio >= 0.7 else self.color
+        self.create_rectangle(0, 0, w * ratio, h, fill=color, outline='')
+
+
+class WanCard(tk.Frame):
+    def __init__(self, parent: tk.Misc, window: 'MainWindow', wan: int) -> None:
+        self.window = window
+        self.app = window.app
+        self.wan = wan
+        t = window.theme
+        super().__init__(parent, bg=t.color('background'))
+        self.canvas_bg = tk.Canvas(self, highlightthickness=0, bd=0, bg=t.color('background'))
+        self.canvas_bg.place(x=0, y=0, relwidth=1, relheight=1)
+        self.body = tk.Frame(self, bg=t.color('card'))
+        self.body.pack(fill='both', expand=True, padx=max(2, t.radius // 3), pady=max(2, t.radius // 3))
+        self.bind('<Configure>', self._paint_bg)
+        card = t.color('card')
+        head = tk.Frame(self.body, bg=card)
+        head.pack(fill='x')
+        self.title = tk.Label(head, text=wan_name(self.app.config, wan), bg=card, fg=t.color('text'), anchor='w')
+        self.title.pack(side='left')
+        self.isp = tk.Label(head, text='', bg=card, fg=t.color('muted'), anchor='w')
+        self.isp.pack(side='left', padx=(8, 0))
+        self.chip = tk.Label(head, text='', bg=card, fg=t.color('muted'), padx=6)
+        self.chip.pack(side='right')
+
+        values = tk.Frame(self.body, bg=card)
+        values.pack(fill='x', pady=(2, 0))
+        self.down_col = tk.Frame(values, bg=card)
+        self.down_col.pack(side='left', fill='x', expand=True)
+        self.up_col = tk.Frame(values, bg=card)
+        self.up_col.pack(side='left', fill='x', expand=True, padx=(12, 0))
+        self.down = tk.Label(self.down_col, text=f'{ARROW_DOWN} --', bg=card, fg=t.color('down'), anchor='w')
+        self.down.pack(fill='x')
+        self.down_meter = Meter(self.down_col, t)
+        self.down_util = tk.Label(self.down_col, text='', bg=card, fg=t.color('muted'), anchor='w')
+        self.up = tk.Label(self.up_col, text=f'{ARROW_UP} --', bg=card, fg=t.color('up'), anchor='w')
+        self.up.pack(fill='x')
+        self.up_meter = Meter(self.up_col, t)
+        self.up_util = tk.Label(self.up_col, text='', bg=card, fg=t.color('muted'), anchor='w')
+        for meter, label, direction in ((self.down_meter, self.down_util, 'down'), (self.up_meter, self.up_util, 'up')):
+            if plan_for(self.app.config, wan, direction):
+                meter.configure(bg=card)
+                meter.pack(fill='x', pady=(2, 0))
+                label.pack(fill='x')
+
+        self.chart: Chart | None = None
+        self.ping_chart: Chart | None = None
+        if t.layout != 'numbers':
+            self.chart = Chart(self.body, t, height=64 if t.layout == 'compact' else 96)
+            self.chart.configure(bg=card)
+            self.chart.pack(fill='both', expand=True, pady=(6, 0))
+            if t.show_ping and t.layout != 'compact':
+                self.ping_chart = Chart(self.body, t, height=26, kind='ping')
+                self.ping_chart.configure(bg=card)
+                self.ping_chart.pack(fill='x', pady=(3, 0))
+        foot = tk.Frame(self.body, bg=card)
+        foot.pack(fill='x', pady=(3, 0))
+        self.ping = tk.Label(foot, text=_('Ping') + ' --', bg=card, fg=t.color('ping') if t.show_ping else t.color('muted'), anchor='w')
+        self.ping.pack(side='left')
+        self.peaks = tk.Label(foot, text='', bg=card, fg=t.color('muted'), anchor='e')
+        self.peaks.pack(side='right')
+        for widget in (self, self.body, head, self.title, self.isp):
+            widget.bind('<Double-Button-1>', lambda _e: self.app.open_settings('display'))
+
+    def _paint_bg(self, _event=None) -> None:
+        t = self.window.theme
+        c = self.canvas_bg
+        c.delete('all')
+        w, h = self.winfo_width(), self.winfo_height()
+        round_rect(c, 0, 0, w, h, t.radius, fill=t.color('card'), outline=t.color('border'))
+
+    def apply_fonts(self, scale: float, card_width: float) -> None:
+        t = self.window.theme
+        base = max(8, min(11, int(10 * scale)))
+        # zwei Werte wie "↓ 951 Mbit/s" muessen nebeneinander passen (Punktgroesse ~ Breite / 23)
+        big = max(10, int(min(26 * scale, card_width / 23) * t.number_scale))
+        self.title.configure(font=(t.font, base + 1, 'bold'))
+        self.isp.configure(font=(t.font, base - 1))
+        self.chip.configure(font=(t.font, base - 1, 'bold'))
+        self.down.configure(font=(t.font, big, 'bold'))
+        self.up.configure(font=(t.font, big, 'bold'))
+        for label in (self.down_util, self.up_util, self.ping, self.peaks):
+            label.configure(font=(t.font, base - 1))
+
+    def update_reading(self, reading: WanReading | None) -> None:
+        t = self.window.theme
+        units = self.app.config.get('units', 'bits')
+        if reading is None:
+            self.down.configure(text=f'{ARROW_DOWN} --')
+            self.up.configure(text=f'{ARROW_UP} --')
+            self.chip.configure(text=_('keine Daten'), fg=t.color('muted'), bg=t.color('card'))
+            return
+        self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_bps, units)}')
+        self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_bps, units)}')
+        self.isp.configure(text=reading.isp)
+        if reading.online is False:
+            chip, color = _('offline'), t.color('error')
+        elif reading.active:
+            chip, color = _('aktiv'), t.color('ok')
+        elif reading.active is False:
+            chip, color = _('Reserve'), t.color('muted')
+        else:
+            chip, color = _('online'), t.color('ok')
+        self.chip.configure(text=chip, fg=t.color('background') if reading.active or reading.online is False else color,
+                            bg=color if reading.active or reading.online is False else t.color('card'))
+        ping = '--' if reading.latency_ms is None else f'{number(reading.latency_ms, 1 if reading.latency_ms < 10 else 0)} ms'
+        self.ping.configure(text=f"{_('Ping')} {ping}")
+        for meter, label, value, direction, color in ((self.down_meter, self.down_util, reading.down_bps, 'down', t.color('down')),
+                                                      (self.up_meter, self.up_util, reading.up_bps, 'up', t.color('up'))):
+            plan = plan_for(self.app.config, self.wan, direction)
+            if plan:
+                ratio = value / plan
+                meter.set(ratio, color)
+                label.configure(text=_('{p} % von {plan}').format(p=number(ratio * 100, 0), plan=format_rate(plan, units, 0)))
+
+    def set_series(self, points: list[Point], span: float, now: float) -> None:
+        if self.chart is not None:
+            self.chart.set_data(points, span, now, plan_for(self.app.config, self.wan, 'down'), plan_for(self.app.config, self.wan, 'up'))
+        if self.ping_chart is not None:
+            self.ping_chart.set_data(points, span, now)
+        if points:
+            peak_down = max(p[1] for p in points)
+            avg_down = sum(p[1] for p in points) / len(points)
+            self.peaks.configure(text=_('Spitze {p}  ·  Ø {a}').format(p=format_rate(peak_down, self.app.config.get('units', 'bits'), 0),
+                                                                       a=format_rate(avg_down, self.app.config.get('units', 'bits'), 0)))
+
+
+class MainWindow:
+    def __init__(self, app: 'App', root: tk.Tk) -> None:
+        self.app = app
+        self.root = root
+        self.theme = app.theme
+        self.cards: dict[int, WanCard] = {}
+        self.range_buttons: dict[str, FlatButton] = {}
+        self.status_text = ''
+        self.status_level = 'muted'
+        self._resize_job: str | None = None
+        self._drag = (0, 0)
+        self.root.bind('<Configure>', self._on_configure, add='+')
+
+    # --- Aufbau ------------------------------------------------------------------------------
+    def build(self, wans: list[int]) -> None:
+        self.theme = t = self.app.theme
+        for child in self.root.winfo_children():
+            if not isinstance(child, tk.Toplevel):
+                child.destroy()
+        self.cards.clear()
+        self.root.configure(bg=t.color('border'))
+        shell = tk.Frame(self.root, bg=t.color('background'))
+        shell.pack(fill='both', expand=True, padx=1, pady=1)
+        self.shell = shell
+
+        bar = tk.Frame(shell, bg=t.color('title_bar'), height=34)
+        bar.pack(fill='x')
+        bar.pack_propagate(False)
+        self.bar = bar
+        font = (t.font, 10)
+        self.menu_button = FlatButton(bar, _('Menü ▾'), self._open_menu, t, role='title', font=font)
+        self.menu_button.pack(side='left', padx=(6, 0))
+        title = tk.Label(bar, text='UDM WAN Speed Monitor', bg=t.color('title_bar'), fg=t.color('text'), font=(t.font, 10, 'bold'))
+        title.pack(side='left', padx=12)
+        FlatButton(bar, '✕', self.app.on_close_button, t, role='title', font=font, padx=12).pack(side='right')
+        FlatButton(bar, '—', self.app.minimize, t, role='title', font=font, padx=12).pack(side='right')
+        ranges = tk.Frame(bar, bg=t.color('title_bar'))
+        ranges.pack(side='right', padx=8)
+        self.range_buttons.clear()
+        for key in RANGES:
+            button = FlatButton(ranges, key, lambda k=key: self.app.set_range(k), t, role='title', font=(t.font, 9), padx=7, pady=2)
+            button.pack(side='left', padx=1)
+            self.range_buttons[key] = button
+        self._mark_range()
+        for widget in (bar, title):
+            widget.bind('<ButtonPress-1>', self._start_drag)
+            widget.bind('<B1-Motion>', self._drag_move)
+            widget.bind('<ButtonRelease-1>', lambda _e: self.app.remember_geometry())
+            widget.bind('<Double-Button-1>', lambda _e: self.app.toggle_mini())
+
+        self.content = tk.Frame(shell, bg=t.color('background'))
+        self.content.pack(fill='both', expand=True, padx=8, pady=(8, 2))
+        for wan in wans:
+            self.cards[wan] = WanCard(self.content, self, wan)
+        if not wans:
+            tk.Label(self.content, text=_('Warte auf Daten …'), bg=t.color('background'), fg=t.color('muted'),
+                     font=(t.font, 12)).pack(expand=True)
+
+        foot = tk.Frame(shell, bg=t.color('background'))
+        foot.pack(fill='x', padx=10, pady=(0, 4))
+        self.status = tk.Label(foot, text=self.status_text, bg=t.color('background'), fg=t.color(self.status_level),
+                               anchor='w', font=(t.font, 9))
+        self.status.pack(side='left', fill='x', expand=True)
+        grip = tk.Label(foot, text='◢', bg=t.color('background'), fg=t.color('muted'), cursor='size_nw_se' if IS_WINDOWS else 'bottom_right_corner', font=(t.font, 9))
+        grip.pack(side='right')
+        grip.bind('<ButtonPress-1>', self._start_resize)
+        grip.bind('<B1-Motion>', self._resize_move)
+        grip.bind('<ButtonRelease-1>', lambda _e: self.app.remember_geometry())
+        tk.Label(foot, text=f'{LICENSE_LINE}  ·  v{__version__}', bg=t.color('background'), fg=t.color('muted'),
+                 font=(t.font, 9)).pack(side='right', padx=8)
+        try:
+            self.root.attributes('-alpha', t.opacity)
+        except tk.TclError:
+            pass
+        self.layout()
+
+    def _mark_range(self) -> None:
+        for key, button in self.range_buttons.items():
+            button.set_selected(key == self.app.config.get('chart_range'))
+
+    def layout(self) -> None:
+        if not self.cards:
+            return
+        width = max(200, self.root.winfo_width())
+        n = len(self.cards)
+        if self.theme.layout == 'row':
+            cols = n
+        elif width < 640:
+            cols = 1
+        elif n == 4 or n == 2:
+            cols = 2 if width < 1300 or n == 2 else 4
+        else:
+            cols = min(n, 3 if width >= 980 else 2)
+        rows = (n + cols - 1) // cols
+        for i in range(max(cols, 4)):
+            self.content.grid_columnconfigure(i, weight=1 if i < cols else 0, uniform='c' if i < cols else '')
+        for i in range(max(rows, 4)):
+            self.content.grid_rowconfigure(i, weight=1 if i < rows else 0)
+        card_width = (width - 24) / cols - 8
+        scale = max(0.7, min(1.4, card_width / 420))
+        for index, card in enumerate(self.cards.values()):
+            card.grid(row=index // cols, column=index % cols, sticky='nsew', padx=4, pady=4)
+            card.apply_fonts(scale, card_width)
+
+    def _on_configure(self, event) -> None:
+        if event.widget is not self.root:
+            return
+        if self._resize_job:
+            self.root.after_cancel(self._resize_job)
+        self._resize_job = self.root.after(80, self._after_resize)
+
+    def _after_resize(self) -> None:
+        self._resize_job = None
+        self.layout()
+
+    # --- Werte -------------------------------------------------------------------------------
+    def update_snapshot(self, snapshot: Snapshot) -> None:
+        for wan, card in self.cards.items():
+            card.update_reading(snapshot.get(wan))
+
+    def update_series(self, series: dict[int, list[Point]], span: float, now: float) -> None:
+        for wan, card in self.cards.items():
+            card.set_series(series.get(wan, []), span, now)
+
+    def set_status(self, text: str, level: str = 'muted') -> None:
+        self.status_text, self.status_level = text, level
+        try:
+            self.status.configure(text=text, fg=self.theme.color(level))
+        except (tk.TclError, AttributeError):
+            pass
+
+    # --- Fenster bewegen ---------------------------------------------------------------------
+    def _start_drag(self, event) -> None:
+        self._drag = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
+
+    def _drag_move(self, event) -> None:
+        self.root.geometry(f'+{event.x_root - self._drag[0]}+{event.y_root - self._drag[1]}')
+
+    def _start_resize(self, event) -> None:
+        self._drag = (event.x_root - self.root.winfo_width(), event.y_root - self.root.winfo_height())
+
+    def _resize_move(self, event) -> None:
+        w = max(260, event.x_root - self._drag[0])
+        h = max(150, event.y_root - self._drag[1])
+        self.root.geometry(f'{w}x{h}')
+
+    def _open_menu(self) -> None:
+        t = self.theme
+        menu = tk.Menu(self.root, tearoff=False, bg=t.color('card'), fg=t.color('text'),
+                       activebackground=blend(t.color('accent'), t.color('card'), 0.35), activeforeground=t.color('text'),
+                       font=(t.font, 10))
+        app = self.app
+        menu.add_command(label=_('Einstellungen …'), command=app.open_settings)
+        menu.add_command(label=_('Theme-Editor …'), command=app.open_theme_editor)
+        themes = tk.Menu(menu, tearoff=False, bg=t.color('card'), fg=t.color('text'), font=(t.font, 10))
+        for name in app.themes.names():
+            themes.add_radiobutton(label=name, command=lambda n=name: app.select_theme(n),
+                                   variable=tk.StringVar(value=app.theme.name), value=name)
+        menu.add_cascade(label=_('Theme'), menu=themes)
+        menu.add_separator()
+        menu.add_command(label=_('Statistik und Ausfälle …'), command=app.open_stats)
+        menu.add_command(label=_('Speedtest starten'), command=app.start_speedtest)
+        menu.add_command(label=_('Mini-Fenster ein/aus'), command=app.toggle_mini)
+        menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
+                             variable=tk.BooleanVar(value=app.config.get('always_on_top')))
+        menu.add_separator()
+        menu.add_command(label=_('Diagnose speichern …'), command=app.save_diagnosis)
+        menu.add_command(label=_('Über …'), command=app.show_about)
+        menu.add_command(label=_('Beenden'), command=app.quit)
+        x = self.menu_button.winfo_rootx()
+        y = self.menu_button.winfo_rooty() + self.menu_button.winfo_height()
+        try:
+            menu.tk_popup(x, y)
+        finally:
+            menu.grab_release()
+
+
+def points_from_live(buffer, since: float) -> list[Point]:
+    return [p for p in buffer if p[0] >= since]
+
+
+def now() -> float:
+    return time.time()

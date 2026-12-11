@@ -1,0 +1,6 @@
+{"meta": {"rc": "ok"}, "data": [
+  {"subsystem": "wlan", "num_user": 12},
+  {"subsystem": "wan", "status": "ok", "wan_ip": "203.0.113.24", "isp_name": "Glasfaser AG",
+   "rx_bytes-r": 106250000, "tx_bytes-r": 18750000, "uptime_stats": {"WAN": {"latency_average": 9}}},
+  {"subsystem": "www", "latency": 9, "xput_down": 912.4, "xput_up": 486.1}
+]}

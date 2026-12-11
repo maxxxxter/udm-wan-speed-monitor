@@ -7,7 +7,7 @@ $candle = Join-Path $wixBin 'candle.exe'
 $light = Join-Path $wixBin 'light.exe'
 $obj = Join-Path $scriptDir 'installer\udm-wan-speed-monitor.wixobj'
 $wxs = Join-Path $scriptDir 'installer\udm-wan-speed-monitor.wxs'
-$out = Join-Path $scriptDir 'dist\UDM-WAN-Speed-Monitor-1.0.1.msi'
+$out = Join-Path $scriptDir 'dist\UDM-WAN-Speed-Monitor-2.0.0.msi'
 
 if (-not (Test-Path $candle) -or -not (Test-Path $light)) {
     throw 'WiX Toolset 3.14 was not found. Install it or extract the portable binaries to .tools\wix314.'

@@ -1,12 +1,23 @@
-# UDM WAN Speed Monitor 1.0.1
+# UDM WAN Speed Monitor 2.0.0
 
-- Prevents the window from freezing during slow logout or connection failures
-- Retries temporary UDM/API failures with capped backoff
-- Ignores callbacks from stopped or superseded monitor sessions
+Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 
-- Dark desktop monitor for UDM WAN throughput
-- Separate WAN 1 and optional WAN 2 live graphs
-- Settings window with saved credentials
-- Optional Windows autostart
-- Minimize to tray and restore from tray
-- CC BY 4.0 licensing
+- Theme-Editor mit 6 eingebauten Themes, eigenen Themes, Import/Export (`.udmtheme`), Rückgängig und Kontrast-Warnung
+- Beliebig viele WANs mit Status (aktiv, Reserve, offline), Anbieter und eigenem Namen
+- Tarif-Auslastung in Prozent mit Tarif-Linie im Graphen
+- Windows-Benachrichtigung bei Ausfall, Wiederkehr, Umschaltung und wenn die UDM nicht erreichbar ist
+- Alarme für zu niedrigen Download und zu hohen Ping, optional per Webhook (ntfy, Discord, Home Assistant)
+- Verlauf 5 min, 1 h, 24 h, 7 und 30 Tage (SQLite), Statistik mit Verfügbarkeit, Ausfällen und Datenmenge, CSV-Export
+- Ping-Verlauf, Spitze und Durchschnitt je Zeitraum
+- Speedtest der UDM aus der App starten
+- Mini-Fenster und Live-Werte im Infobereich-Symbol
+- Zertifikat der UDM wird gemerkt und geprüft statt die Prüfung abzuschalten
+- Englische Oberfläche, portabler Modus, Diagnose-Export, Einstellungen exportieren/importieren, Update-Hinweis
+- Demo-Modus (`--demo`) ohne Router
+- Autostart über die Registry statt einer .bat-Datei, kein Konsolenfenster mehr
+- Gemeinsamer UniFi-Kern `unifi_core` und 29 automatische Tests, Build und Release über GitHub Actions
+
+# 1.0.1
+
+- Fenster friert bei langsamer Abmeldung oder Verbindungsfehlern nicht mehr ein
+- Kurze UDM/API-Fehler werden mit begrenztem Backoff wiederholt
