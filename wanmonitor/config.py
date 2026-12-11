@@ -17,7 +17,7 @@ DEFAULTS: dict[str, Any] = {
     'host': '', 'username': '', 'password_encrypted': '', 'remember_password': True,
     'site': 'default', 'poll_seconds': 2.0, 'tls_mode': 'pin', 'tls_fingerprint': '',
     # Anzeige
-    'language': 'de', 'theme': 'Neon', 'theme_light': 'Hell', 'follow_windows_theme': False,
+    'language': 'de', 'theme': 'UniFi', 'theme_light': 'Hell', 'follow_windows_theme': False,
     'units': 'bits', 'chart_range': '5m', 'visible_wans': [], 'wan_names': {},
     'always_on_top': False, 'start_minimized': False, 'minimize_to_tray': True, 'close_to_tray': False,
     'mini_window': False, 'mini_x': -1, 'mini_y': -1, 'tray_values': True,
@@ -38,7 +38,7 @@ DEFAULTS: dict[str, Any] = {
 CHOICES: dict[str, tuple[Any, ...]] = {
     'tls_mode': ('pin', 'ca', 'off'),
     'language': ('de', 'en'),
-    'units': ('bits', 'bytes'),
+    'units': ('bits', 'bps', 'mbit', 'gbit', 'bytes', 'mbyte', 'bytes_bin'),
     'chart_range': ('5m', '1h', '24h', '7d', '30d'),
 }
 

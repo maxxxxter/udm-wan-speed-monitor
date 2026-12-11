@@ -15,7 +15,7 @@ from .. import APP_NAME, AUTHOR, __version__, config as cfg, paths
 from ..alerts import Notification, send_webhook
 from ..i18n import _
 from ..theme import blend
-from .widgets import FlatButton, format_rate
+from .widgets import UNIT_LABELS, FlatButton, format_rate
 
 if TYPE_CHECKING:
     from ..app import App
@@ -205,8 +205,12 @@ class SettingsWindow(tk.Toplevel):
         lang = self._var('language')
         self._row(f, _('Sprache'), lambda p: ttk.Combobox(p, textvariable=lang, values=['de', 'en'], state='readonly', width=8))
         units = self._var('units')
-        self._row(f, _('Einheiten'), lambda p: ttk.Combobox(p, textvariable=units, values=['bits', 'bytes'], state='readonly', width=8),
-                  _('bits = Mbit/s wie beim Tarif, bytes = MB/s wie beim Download'))
+        unit_names = {code: _(label) for code, label in UNIT_LABELS.items()}
+        shown = tk.StringVar(value=unit_names.get(units.get(), unit_names['bits']))
+        shown.trace_add('write', lambda *_a: units.set(next((c for c, n in unit_names.items() if n == shown.get()), 'bits')))
+        self.unit_display = shown
+        self._row(f, _('Einheiten'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(unit_names.values()), state='readonly', width=34),
+                  _('Bit wie beim Tarif und bei Speedtests, Byte wie bei Downloads im Browser oder in Steam. Binär zählt wie Windows-Explorer mit 1024.'))
         names = self.app.themes.names()
         theme = self._var('theme')
         self._row(f, _('Theme'), lambda p: ttk.Combobox(p, textvariable=theme, values=names, state='readonly', width=24))

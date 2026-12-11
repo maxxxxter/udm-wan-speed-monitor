@@ -2,8 +2,9 @@
 
 Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 
-- Theme-Editor mit 6 eingebauten Themes, eigenen Themes, Import/Export (`.udmtheme`), Rückgängig und Kontrast-Warnung
+- Theme-Editor mit 6 eingebauten Themes (Standard: UniFi), eigenen Themes, Import/Export (`.udmtheme`), Rückgängig und Kontrast-Warnung
 - Beliebig viele WANs mit Status (aktiv, Reserve, offline), Anbieter und eigenem Namen
+- Sieben Einheiten: automatisch (Mbit/s oder Mbps), fest Mbit/s oder Gbit/s, MB/s automatisch oder fest, binär MiB/s
 - Tarif-Auslastung in Prozent mit Tarif-Linie im Graphen
 - Windows-Benachrichtigung bei Ausfall, Wiederkehr, Umschaltung und wenn die UDM nicht erreichbar ist
 - Alarme für zu niedrigen Download und zu hohen Ping, optional per Webhook (ntfy, Discord, Home Assistant)
@@ -15,7 +16,7 @@ Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 - Englische Oberfläche, portabler Modus, Diagnose-Export, Einstellungen exportieren/importieren, Update-Hinweis
 - Demo-Modus (`--demo`) ohne Router
 - Autostart über die Registry statt einer .bat-Datei, kein Konsolenfenster mehr
-- Gemeinsamer UniFi-Kern `unifi_core` und 29 automatische Tests, Build und Release über GitHub Actions
+- Gemeinsamer UniFi-Kern `unifi_core` und 33 automatische Tests, Build und Release über GitHub Actions
 
 # 1.0.1
 

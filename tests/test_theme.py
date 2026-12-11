@@ -23,7 +23,7 @@ def test_hostile_import_is_sanitized():
             'radius': 9999, 'opacity': -1, 'font': 'Comic Sans; x', 'graph_style': 'explode', '__class__': 'x'}
     t = th.from_dict(data)
     assert '/' not in t.name and '<' not in t.name
-    assert t.color('text') == th.builtin('Neon').color('text')
+    assert t.color('text') == th.builtin(th.DEFAULT_THEME).color('text')
     assert t.color('down') == '#abcdef'
     assert 'unknown' not in t.colors
     assert t.radius == 24 and t.opacity == 0.5
@@ -57,3 +57,9 @@ def test_library_save_import_export_delete(tmp_path):
 
 def test_blend():
     assert th.blend('#ffffff', '#000000', 0.5) == '#808080'
+
+
+def test_default_theme_is_unifi():
+    from wanmonitor import config as cfg
+    assert th.DEFAULT_THEME == 'UniFi' and cfg.DEFAULTS['theme'] == 'UniFi'
+    assert list(th.PRESETS)[0] == 'UniFi'

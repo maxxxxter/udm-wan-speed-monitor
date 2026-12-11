@@ -5,7 +5,7 @@ import tkinter as tk
 from typing import Sequence
 
 from ..theme import Theme, blend
-from .widgets import format_short, round_rect
+from .widgets import format_rate, round_rect
 
 Point = tuple[float, float, float, float | None]   # (Zeit, Download, Upload, Ping)
 
@@ -95,7 +95,7 @@ class Chart(tk.Canvas):
                     y = y_of(plan)
                     self.create_line(0, y, w, y, fill=color, dash=(5, 4))
         if t.show_axis and self.axis:
-            self._label(format_short(top / 1.12) + 'bit/s', w)
+            self._label(format_rate(top / 1.12, None, 0), w)
 
     def _line(self, coords: list[tuple[float, float]], color: str, width: float) -> None:
         if len(coords) == 1:

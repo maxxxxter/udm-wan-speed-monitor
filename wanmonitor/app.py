@@ -24,7 +24,7 @@ from .monitor import Monitor, StateTracker
 from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
-from .ui.widgets import format_rate, resolve_font
+from .ui.widgets import format_rate, resolve_font, set_default_units
 from .winapi import set_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 log = logging.getLogger('wanmon')
@@ -37,6 +37,7 @@ class App:
         self.demo = demo
         self.config = cfg.load()
         set_language(self.config['language'])
+        set_default_units(self.config['units'])
         self.themes = ThemeLibrary(paths.themes_dir())
         self.theme: Theme = copy.deepcopy(self._configured_theme())
         self.history: History | None = None
@@ -437,6 +438,7 @@ class App:
         language_changed = new_config.get('language') != self.config.get('language')
         self.config = new_config
         set_language(self.config['language'])
+        set_default_units(self.config['units'])
         self.save_config()
         set_autostart(bool(self.config['autostart']))
         self.root.attributes('-topmost', bool(self.config['always_on_top']))

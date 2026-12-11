@@ -7,16 +7,18 @@ Desktop-App für Windows, die live zeigt, was über die Internetleitungen deiner
 Download, Upload und Ping je WAN, welche Leitung gerade aktiv ist, wie viel vom gebuchten Tarif du nutzt
 und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro Max, UCG und UXG.
 
-![UDM WAN Speed Monitor 2.0, Theme Neon](assets/screenshot-2.0-neon.png)
+![UDM WAN Speed Monitor 2.0, Theme UniFi](assets/screenshot-2.0-unifi.png)
 
 ## Neu in 2.0
 
 - **Theme-Editor**: jede Farbe, Schrift, Graph-Stil, Layout, Ecken-Radius und Deckkraft live ändern.
-  6 eingebaute Themes (Neon, UniFi Blau, Graphit, Hell, Hoher Kontrast, Terminal), eigene Themes speichern,
+  6 eingebaute Themes (UniFi als Standard, Neon, Graphit, Hell, Hoher Kontrast, Terminal), eigene Themes speichern,
   als `.udmtheme` importieren und exportieren, Rückgängig mit Strg+Z, Kontrast-Warnung nach WCAG.
   Auf Wunsch folgt das Theme dem hellen oder dunklen Modus von Windows.
 - **Beliebig viele WANs**: WAN 1, 2, 3 … werden automatisch erkannt, mit eigenem Namen, Anbieter und Status
   (aktiv, Reserve, offline).
+- **Einheiten nach Wahl**: automatisch in kbit/s, Mbit/s, Gbit/s oder in der Schreibweise Mbps/Gbps,
+  fest in Mbit/s oder Gbit/s, in MB/s wie im Browser oder binär in MiB/s wie der Windows-Explorer.
 - **Tarif-Auslastung**: gebuchte Bandbreite eintragen, dann zeigt jede Leitung „87 % von 1 Gbit/s“ und der Graph eine Tarif-Linie.
 - **Ausfall-Erkennung mit Windows-Benachrichtigung**: Leitung offline, wieder online, Umschaltung auf WAN 2,
   UDM nicht erreichbar. Alles landet im Ausfall-Protokoll.
@@ -61,7 +63,7 @@ Ein Theme ist eine kleine JSON-Datei mit der Endung `.udmtheme`:
 }
 ```
 
-Fehlende Werte werden aus dem Theme Neon ergänzt. Beim Import werden nur bekannte Schlüssel und gültige Farben
+Fehlende Werte werden aus dem Theme UniFi ergänzt. Beim Import werden nur bekannte Schlüssel und gültige Farben
 übernommen, eine fremde Datei kann also nichts anrichten. Teile deine Themes gern in den Discussions.
 
 ## Aus dem Quellcode starten

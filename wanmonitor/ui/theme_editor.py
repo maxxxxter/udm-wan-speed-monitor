@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from .. import APP_NAME
 from ..i18n import _, language
-from ..theme import (COLOR_TOKENS, EXTENSION, FONTS, GRAPH_STYLES, HEX, LAYOUTS, PRESETS, Theme, contrast_warnings, from_dict,
+from ..theme import (COLOR_TOKENS, DEFAULT_THEME, EXTENSION, FONTS, GRAPH_STYLES, HEX, LAYOUTS, PRESETS, Theme, contrast_warnings, from_dict,
                      from_json)
 from .settings import style_ttk
 from .widgets import FlatButton
@@ -256,7 +256,7 @@ class ThemeEditor(tk.Toplevel):
     # --- Aktionen -----------------------------------------------------------------------------
     def reset(self) -> None:
         self._push_undo()
-        base = self.theme.name if self.theme.name in PRESETS else 'Neon'
+        base = self.theme.name if self.theme.name in PRESETS else DEFAULT_THEME
         self.theme = copy.deepcopy(self.app.themes.get(base))
         self._changed()
 
@@ -328,7 +328,7 @@ class ThemeEditor(tk.Toplevel):
         if messagebox.askyesno(APP_NAME, _('Theme „{n}“ löschen?').format(n=name), parent=self):
             self.app.themes.delete(name)
             self._fill_list()
-            self.theme = copy.deepcopy(self.app.themes.get('Neon'))
+            self.theme = copy.deepcopy(self.app.themes.get(DEFAULT_THEME))
             self._changed()
 
     def paste_theme(self) -> None:

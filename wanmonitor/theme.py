@@ -41,7 +41,7 @@ FONTS = ('Segoe UI', 'Segoe UI Variable Display', 'Bahnschrift', 'Consolas', 'Ca
 
 @dataclass
 class Theme:
-    name: str = 'Neon'
+    name: str = 'UniFi'
     author: str = 'Maxxter'
     dark: bool = True
     colors: dict[str, str] = field(default_factory=dict)
@@ -59,7 +59,7 @@ class Theme:
     builtin: bool = False
 
     def color(self, key: str) -> str:
-        return self.colors.get(key) or PRESETS['Neon']['colors'][key]
+        return self.colors.get(key) or PRESETS[DEFAULT_THEME]['colors'][key]
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -77,12 +77,14 @@ def _palette(background, title_bar, card, graph_bg, grid, border, text, muted, d
             'ok': ok, 'warning': warning, 'error': error, 'accent': accent or down}
 
 
+DEFAULT_THEME = 'UniFi'
+
 PRESETS: dict[str, dict[str, Any]] = {
-    'Neon': {'dark': True, 'colors': _palette('#05070c', '#0b1118', '#0f1724', '#09111a', '#142537', '#1f2937',
-                                              '#eff8ff', '#6d7f98', '#39ff14', '#00e5ff', '#ffd60a', '#ff4fd8')},
-    'UniFi Blau': {'dark': True, 'colors': _palette('#0b0f17', '#111826', '#151c28', '#0f1520', '#1f2a3a', '#243145',
+    'UniFi': {'dark': True, 'colors': _palette('#0b0f17', '#111826', '#151c28', '#0f1520', '#1f2a3a', '#243145',
                                                     '#e8eef7', '#7b8aa3', '#4797ff', '#7ad3ff', '#f5a524', '#c084fc'),
                    'radius': 12},
+    'Neon': {'dark': True, 'colors': _palette('#05070c', '#0b1118', '#0f1724', '#09111a', '#142537', '#1f2937',
+                                              '#eff8ff', '#6d7f98', '#39ff14', '#00e5ff', '#ffd60a', '#ff4fd8')},
     'Graphit': {'dark': True, 'colors': _palette('#1b1b1d', '#141416', '#262629', '#202023', '#333338', '#3a3a3f',
                                                  '#f1f1f1', '#8c8c92', '#f2f2f2', '#9a9aa0', '#e4002b', '#e4002b',
                                                  accent='#e4002b'), 'graph_style': 'line', 'radius': 4},
@@ -113,11 +115,11 @@ def _clamp(value: Any, low: float, high: float, default: float) -> float:
     return max(low, min(high, float(value)))
 
 
-def from_dict(data: Any, fallback: str = 'Neon') -> Theme:
+def from_dict(data: Any, fallback: str = 'UniFi') -> Theme:
     """Erstellt ein Theme aus beliebigen Daten. Ungueltiges wird durch Werte des Fallback-Presets ersetzt."""
     if not isinstance(data, dict):
         raise ValueError('Theme muss ein JSON-Objekt sein.')
-    base = builtin(fallback if fallback in PRESETS else 'Neon')
+    base = builtin(fallback if fallback in PRESETS else DEFAULT_THEME)
     theme = Theme(name=base.name, author='', dark=base.dark, colors=dict(base.colors), font=base.font,
                   graph_style=base.graph_style, radius=base.radius, line_width=base.line_width)
     name = data.get('name')
@@ -223,7 +225,7 @@ class ThemeLibrary:
     def get(self, name: str) -> Theme:
         if name in self.user:
             return self.user[name]
-        return builtin(name if name in PRESETS else 'Neon')
+        return builtin(name if name in PRESETS else DEFAULT_THEME)
 
     def _file(self, name: str) -> Path:
         safe = re.sub(r'[^\w\- ]', '_', name).strip() or 'theme'

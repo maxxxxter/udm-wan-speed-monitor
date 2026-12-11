@@ -29,19 +29,54 @@ def resolve_font(root: tk.Misc, name: str) -> str:
     return 'TkDefaultFont'
 
 
-def format_rate(bps: float | None, units: str = 'bits', digits: int | None = None) -> str:
+# Einheiten: Kennung -> (Faktor auf bit/s, Stufen, Basis). Stufen None = feste Einheit.
+UNIT_SPECS: dict[str, tuple[float, tuple[str, ...], int]] = {
+    'bits': (1, ('bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'), 1000),
+    'bps': (1, ('bps', 'kbps', 'Mbps', 'Gbps', 'Tbps'), 1000),
+    'mbit': (1e6, ('Mbit/s',), 0),
+    'gbit': (1e9, ('Gbit/s',), 0),
+    'bytes': (8, ('B/s', 'kB/s', 'MB/s', 'GB/s', 'TB/s'), 1000),
+    'mbyte': (8e6, ('MB/s',), 0),
+    'bytes_bin': (8, ('B/s', 'KiB/s', 'MiB/s', 'GiB/s', 'TiB/s'), 1024),
+}
+UNIT_LABELS: dict[str, str] = {
+    'bits': 'Automatisch: kbit/s, Mbit/s, Gbit/s',
+    'bps': 'Automatisch: kbps, Mbps, Gbps',
+    'mbit': 'Immer Mbit/s',
+    'gbit': 'Immer Gbit/s',
+    'bytes': 'Automatisch: kB/s, MB/s, GB/s',
+    'mbyte': 'Immer MB/s',
+    'bytes_bin': 'Binär: KiB/s, MiB/s, GiB/s',
+}
+_default_units = 'bits'
+
+
+def set_default_units(units: str) -> None:
+    """Merkt sich die eingestellte Einheit fuer Stellen, die keine Konfiguration kennen (Graph-Achse, Statistik)."""
+    global _default_units
+    _default_units = units if units in UNIT_SPECS else 'bits'
+
+
+def default_units() -> str:
+    return _default_units
+
+
+def _auto_digits(value: float) -> int:
+    return 0 if value >= 100 else 1 if value >= 10 else 2
+
+
+def format_rate(bps: float | None, units: str | None = None, digits: int | None = None) -> str:
+    """Formatiert bit/s in der gewaehlten Einheit. ``digits`` gilt nur fuer Werte ab 10, kleinere bleiben lesbar."""
     if bps is None:
         return '--'
-    if units == 'bytes':
-        value, labels = bps / 8, ('B/s', 'KB/s', 'MB/s', 'GB/s')
-    else:
-        value, labels = bps, ('bit/s', 'Kbit/s', 'Mbit/s', 'Gbit/s')
-    index = 0
-    while value >= 1000 and index < len(labels) - 1:
-        value /= 1000
-        index += 1
-    if digits is None:
-        digits = 0 if value >= 100 else 1 if value >= 10 else 2
+    factor, labels, base = UNIT_SPECS.get(units or _default_units, UNIT_SPECS['bits'])
+    value, index = bps / factor, 0
+    if base:
+        while value >= base and index < len(labels) - 1:
+            value /= base
+            index += 1
+    if digits is None or (value < 10 and value != int(value)):
+        digits = _auto_digits(value)
     return f'{number(value, digits)} {labels[index]}'
 
 
@@ -56,10 +91,14 @@ def format_short(bps: float | None) -> str:
     return f'{bps:.0f}'
 
 
-def format_bytes(count: float) -> str:
-    value, labels, index = float(count), ('B', 'KB', 'MB', 'GB', 'TB'), 0
-    while value >= 1000 and index < len(labels) - 1:
-        value /= 1000
+def format_bytes(count: float, units: str | None = None) -> str:
+    """Datenmenge; im Binaer-Modus in KiB/MiB/GiB, sonst dezimal wie Router und Provider."""
+    binary = (units or _default_units) == 'bytes_bin'
+    base = 1024 if binary else 1000
+    labels = ('B', 'KiB', 'MiB', 'GiB', 'TiB') if binary else ('B', 'kB', 'MB', 'GB', 'TB')
+    value, index = float(count), 0
+    while value >= base and index < len(labels) - 1:
+        value /= base
         index += 1
     return f'{number(value, 1 if value < 100 else 0)} {labels[index]}'
 
