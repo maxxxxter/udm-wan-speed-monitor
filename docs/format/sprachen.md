@@ -15,7 +15,8 @@ gewinnen.
 - `<code>`: nur Buchstaben und `-`, höchstens 5 Zeichen, kleingeschrieben (`fr`, `pt-br`). `de` wird nie
   geladen, Deutsch steht im Code.
 - `_meta.name`: Anzeigename. `decimal` und `group` sind je ein Zeichen für Dezimal- und Tausendertrennung.
-  Fehlen sie, gilt `.` und `,`. Werte werden zu Text gemacht und auf das erste Zeichen gekürzt. `"group": ""`
+  Fehlen sie, gilt `.` und `,`. Werte werden zu Text gemacht; `decimal` und `group` werden auf das
+  erste Zeichen gekürzt, `name` bleibt vollständig. `"group": ""`
   ist erlaubt und heißt: keine Tausendertrennung. Ein leeres oder fehlendes `decimal` wird zu `.`, ein leerer
   oder fehlender `name` zum Code.
 - `_meta` einer späteren Datei (Datenordner) ersetzt das der mitgelieferten ganz, die Einträge werden ergänzt.

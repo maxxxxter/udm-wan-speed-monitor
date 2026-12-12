@@ -37,8 +37,8 @@ Schalter. Präfix Standard `udm_wan` (`/` am Rand entfernt).
 | `<prefix>/state` | JSON, regulär höchstens alle 5 s | nein |
 | `homeassistant/sensor/<node>/<key>/config` | Discovery | ja |
 
-- Der Zustand geht höchstens alle 5 s raus (nach jeder Messung geprüft, dazwischen verworfen). Der Code kennt einen
-  Schalter `force` ohne diese Pause; heute nutzt ihn keine Stelle der App.
+- Der Zustand geht höchstens alle 5 s raus (nach jeder Messung geprüft, dazwischen verworfen). Ohne diese Pause geht er
+  sofort raus, wenn ein Router offline gemeldet wird (Anmelde- oder Zertifikatsfehler, gestoppte Verbindung).
 - Hängt die Verbindung, zählt nur der neueste Zustand; ältere werden verworfen.
 - Discovery geht für alle Leitungen raus, sobald eine Leitung zum ersten Mal auftaucht, und nach jeder neuen
   Verbindung zum Broker erneut für alle.

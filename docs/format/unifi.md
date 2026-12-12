@@ -54,9 +54,9 @@ Weg 1, strukturiert (Fall `unifi/udm_pro_max`):
    - Upload: `tx_bytes-r`, `upload_bps`, `xput_up`, `tx_rate`, `wan_tx_bps`, `throughput_up`
 
    Umrechnung nach Schlüsselname: `…bytes-r` ×8, `…kbps` ×1000, `…mbps` und `xput…` ×10⁶, sonst unverändert. Keiner der Schlüssel oben endet heute auf `kbps`; die Regel gilt für künftige Namen.
-   Text wie `"12 ms"` wird gelesen, negative Werte nicht. Fehlt bei der aktiven Leitung eine Rate oder ist sie 0,
-   kommt sie aus `uplink`, dann aus `stat/health`. Auch 0 zählt hier als fehlend, eine echte 0 der aktiven
-   Leitung wird also vom nächsten Wert ersetzt (Fall `unifi/zero_fallback`).
+   Text wie `"12 ms"` wird gelesen, negative Werte nicht. Fehlt bei der aktiven Leitung eine Rate in der
+   Leitung selbst (eine 0 dort bleibt 0), kommt sie aus `uplink`, und wenn sie dort fehlt **oder 0 ist**, aus
+   `stat/health` (Fall `unifi/zero_fallback`).
 5. Online:
    - `last_wan_status[WAN…]`, dann `last_wan_interfaces[WAN…]`, dann `up` der Leitung.
    - Als online gelten Text `online`, `ok`, `up`, `connected`, `active`. Als offline gelten `offline`, `down`,
@@ -64,7 +64,8 @@ Weg 1, strukturiert (Fall `unifi/udm_pro_max`):
    - In Objekten zählen `alive`, `up`, `online`, `status`.
 6. Ping in ms: `latency`, `latency_ms`, `latency_average`, `avg_latency`, `ping`, `ping_ms`, `rtt`, `rtt_ms`, bei
    Objekten `avg` bzw. `value`. Gesucht wird in der Leitung, dann in `uptime_stats[WAN…]`, bei der aktiven Leitung
-   dann in `uplink` und `stat/health`. Ein Ping von 0 gilt dabei wie bei den Raten als fehlend.
+   dann in `uplink` und `stat/health`. Ein Ping von 0 in der Leitung oder in `uptime_stats` bleibt
+   erhalten; nur beim Schritt von `uplink` zu `stat/health` zählt 0 wie fehlend.
 7. Anbieter: `geo_info[WAN…].isp_name`, dann `isp_name` der Leitung, bei der aktiven dann aus `stat/health`.
 
 Weg 2, Heuristik aus 1.x (Fall `unifi/legacy_nested`): Findet Weg 1 nichts, werden alle Objekte in beliebiger
