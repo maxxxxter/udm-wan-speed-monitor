@@ -253,7 +253,7 @@ def test_router_role_and_switch():
     assert r['role'] == 'standby' and not cfg.router_enabled(r)
     assert cfg._normalize_router({'role': 'boss', 'enabled': 'maybe'})['role'] == 'parallel'
     assert cfg.router_enabled(cfg._normalize_router({}))
-    conf = {'routers': [r, cfg._normalize_router({'name': 'Büro'})]}
+    conf = cfg.normalize({'routers': [r, {'name': 'Büro'}]})   # alte Einstellungen: Kennung = Position
     assert cfg.router_is_standby(conf, 1) and not cfg.router_is_standby(conf, 2) and not cfg.router_is_standby(conf, 0)
 
 
@@ -417,3 +417,103 @@ def test_display_index_prefers_fresh_line():
     assert App.display_index(fake, snap) == 101
     fake.history, fake.known_wans = None, []
     assert App.report_wans(fake) == [1]
+
+
+def test_router_ids_stable():
+    """Feste Router-Kennungen (2.0.2): Uebernahme alter Einstellungen, Entfernen verschiebt nichts, keine Wiederverwendung."""
+    from wanmonitor import config as cfg
+    old = cfg.normalize({'routers': [{'name': 'A'}, {'name': 'B'}, {'name': 'C'}]})
+    assert cfg.router_ids(old) == [1, 2, 3] and old['router_next_id'] == 4
+    # A entfernen: B und C behalten 2 und 3, ihre Leitungen 201 / 301 bleiben ihre
+    old['routers'] = old['routers'][1:]
+    conf = cfg.normalize(old)
+    assert cfg.router_ids(conf) == [2, 3]
+    assert cfg.wan_name(conf, 201) == 'B · WAN 1' and cfg.router_entry(conf, 3)['name'] == 'C'
+    assert cfg.router_entry(conf, 1) is None and cfg.router_entry(conf, 0) is None
+    # Neuer Router erbt nicht die Kennung 1 des entfernten A
+    conf['routers'].append({'name': 'D'})
+    cfg.ensure_router_ids(conf)
+    assert cfg.router_ids(conf) == [2, 3, 4] and conf['router_next_id'] == 5
+    # Ungueltige oder doppelte Kennungen werden ersetzt
+    bad = cfg.normalize({'router_next_id': 1, 'routers': [{'name': 'X', 'id': 2}, {'name': 'Y', 'id': 2}, {'name': 'Z', 'id': 'q'}]})
+    ids = cfg.router_ids(bad)
+    assert ids[0] == 2 and len(set(ids)) == 3 and all(1 <= i <= cfg.MAX_ROUTER_ID for i in ids)
+    # Sind alle Kennungen verbraucht, wird die kleinste freie wiederverwendet
+    full = {'router_next_id': cfg.MAX_ROUTER_ID + 1, 'routers': [{'id': cfg.MAX_ROUTER_ID}, {}]}
+    cfg.ensure_router_ids(full)
+    assert cfg.router_ids(full) == [cfg.MAX_ROUTER_ID, 1]
+    # Leitungseinstellungen entfernter Router werden aufgeraeumt
+    conf.update(wan_names={'1': 'Haupt', '101': 'alt', '201': 'B1'}, plans={'102': {'down': 50}}, volume_limits={'101': 5.0},
+                visible_wans=[1, 101, 201])
+    cfg.prune_router_wans(conf, {1})
+    assert conf['wan_names'] == {'1': 'Haupt', '201': 'B1'} and conf['plans'] == {} and conf['volume_limits'] == {}
+    assert conf['visible_wans'] == [1, 201]
+    # Labels nach Position, Hauptrouter ist Router 1
+    assert cfg.router_label(cfg.normalize({'routers': [{'name': ''}]}), 1) == 'Router 2'
+
+
+def test_router_ids_reserve_and_import():
+    from wanmonitor import config as cfg
+    conf = cfg.normalize({'routers': [{'name': 'A'}]})
+    assert conf['router_next_id'] == 2
+    cfg.reserve_router_ids(conf, [1, 2, 101, 401])   # Verlauf eines frueher entfernten Routers 4
+    assert conf['router_next_id'] == 5
+    conf['routers'].append({'name': 'B'})
+    cfg.ensure_router_ids(conf)
+    assert cfg.router_ids(conf) == [1, 5]
+    cfg.reserve_router_ids(conf, [])
+    assert conf['router_next_id'] == 6
+
+
+def test_import_maps_router_wans(tmp_path):
+    """Import: Leitungseinstellungen folgen dem Router (Adresse + Name), nicht der Kennung der anderen Installation."""
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 3, 'routers': [{'name': 'B', 'host': '10.0.0.2', 'id': 1},
+                                                          {'name': 'C', 'host': '10.0.0.3', 'id': 2}]})
+    exported = {'udm_wan_speed_monitor_settings': 1,
+                'routers': [{'name': 'B', 'host': '10.0.0.2', 'id': 2}, {'name': 'C', 'host': '10.0.0.3', 'id': 3},
+                            {'name': 'X', 'host': '10.0.0.9', 'id': 4}],
+                'wan_names': {'1': 'Haupt', '201': 'B1', '301': 'C1', '401': 'X1'},
+                'plans': {'301': {'down': 100}}, 'visible_wans': [1, 201, 401]}
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps(exported), encoding='utf-8')
+    r = cfg.import_settings(cur, f)
+    assert r['wan_names'] == {'1': 'Haupt', '101': 'B1', '201': 'C1'}
+    # Sichtbarkeit verweist auf den hier fehlenden Router X: bisherige Auswahl dieses PCs bleibt
+    assert r['plans'] == {'201': {'down': 100.0}} and r['visible_wans'] == []
+    assert cfg.router_ids(r) == [1, 2]
+    exported['visible_wans'] = [1, 201]
+    f.write_text(json.dumps(exported), encoding='utf-8')
+    assert cfg.import_settings(cur, f)['visible_wans'] == [1, 101]
+    # Mehrdeutig (gleiche Adresse und Name, anderer Standort): Site entscheidet, doppelte Treffer werden nicht zugeordnet
+    cur2 = cfg.normalize({'router_next_id': 3, 'routers': [{'name': '', 'host': '10.0.0.5', 'site': 'a', 'id': 1},
+                                                           {'name': '', 'host': '10.0.0.5', 'site': 'b', 'id': 2}]})
+    exp2 = {'udm_wan_speed_monitor_settings': 1,
+            'routers': [{'name': '', 'host': '10.0.0.5', 'site': 'b', 'id': 4}, {'name': '', 'host': '10.0.0.5', 'site': 'a', 'id': 5}],
+            'plans': {'401': {'down': 100}, '501': {'down': 500}}}
+    f.write_text(json.dumps(exp2), encoding='utf-8')
+    assert cfg.import_settings(cur2, f)['plans'] == {'101': {'down': 500.0}, '201': {'down': 100.0}}
+
+
+def test_import_keeps_local_routers(tmp_path):
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 2, 'routers': [{'name': 'C', 'host': '10.0.0.3', 'id': 1}],
+                         'wan_names': {'101': 'C1'}, 'plans': {'101': {'down': 50}}, 'volume_limits': {'101': 5.0}})
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, 'wan_names': {'1': 'Haupt'}, 'visible_wans': [1, 2]}), encoding='utf-8')
+    r = cfg.import_settings(cur, f)
+    assert r['wan_names'] == {'1': 'Haupt', '101': 'C1'} and r['plans'] == {'101': {'down': 50.0}}
+    assert r['volume_limits'] == {'101': 5.0} and r['visible_wans'] == []
+
+
+def test_import_empty_visibility_keeps_local_choice(tmp_path):
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 2, 'routers': [{'name': 'C', 'host': '10.0.0.3', 'id': 1}], 'visible_wans': [1]})
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, 'visible_wans': []}), encoding='utf-8')
+    assert cfg.import_settings(cur, f)['visible_wans'] == [1]
+    solo = cfg.normalize({'visible_wans': [1]})
+    assert cfg.import_settings(solo, f)['visible_wans'] == []

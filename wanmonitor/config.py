@@ -17,7 +17,8 @@ DEFAULTS: dict[str, Any] = {
     'host': '', 'username': '', 'password_encrypted': '', 'remember_password': True,
     'site': 'default', 'poll_seconds': 2.0, 'tls_mode': 'pin', 'tls_fingerprint': '',
     'auth_mode': 'password', 'api_key_encrypted': '', 'realtime': True,
-    'routers': [],  # weitere Router: name, host, auth_mode, username, password_encrypted, api_key_encrypted, site, tls_mode, tls_fingerprint
+    'routers': [],  # weitere Router: id, name, host, auth_mode, username, password_encrypted, api_key_encrypted, site, tls_mode, tls_fingerprint
+    'router_next_id': 1,  # naechste freie Router-Kennung; Kennungen werden moeglichst nicht wiederverwendet
     # Anzeige
     'language': 'de', 'theme': 'UniFi', 'theme_light': 'Hell', 'follow_windows_theme': False,
     'units': 'bits', 'chart_range': '5m', 'visible_wans': [], 'wan_names': {},
@@ -70,11 +71,12 @@ LIMITS: dict[str, tuple[float, float]] = {
     'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
     'window_width': (220, 10000), 'window_height': (120, 10000),
     'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
-    'heavy_min_mbps': (0, 100000), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
+    'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 100), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
 }
 SECRET_KEYS = {'password', 'password_encrypted', 'api_key', 'api_key_encrypted', 'mqtt_password', 'mqtt_password_encrypted'}
-ROUTER_OFFSET = 100  # WAN 2 von Router 1 heisst intern 102
+ROUTER_OFFSET = 100  # WAN 2 des Routers mit Kennung 1 heisst intern 102
 MAX_ROUTERS = 4
+MAX_ROUTER_ID = 99   # Kennungen 1..99; WAN-Nummern bis 9999. So grosszuegig, dass Kennungen praktisch nie wiederverwendet werden
 
 
 def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
@@ -103,7 +105,7 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
                 config[key] = [str(v).lower()[:17] for v in value if isinstance(v, str)][:2000]
         elif isinstance(default, list):
             if isinstance(value, list):
-                config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 999]
+                config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 9999]
         elif isinstance(default, dict):
             if isinstance(value, dict):
                 config[key] = _normalize_map(key, value)
@@ -112,7 +114,85 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
         config['visible_wans'] = [1, 2] if loaded.get('show_wan2') else [1]
     if 'minimize_to_tray' in loaded and isinstance(loaded['minimize_to_tray'], bool):
         config['minimize_to_tray'] = loaded['minimize_to_tray']
+    # Bis 2.0.1 hing die Router-Nummer an der Position in der Liste: alte Eintraege behalten genau diese Nummer
+    ensure_router_ids(config, legacy='router_next_id' not in loaded)
     return config
+
+
+def ensure_router_ids(config: dict[str, Any], legacy: bool = False) -> None:
+    """Gibt jedem weiteren Router eine feste Kennung (1..99). Vorhandene bleiben, auch wenn ein anderer Router
+    entfernt wird; daran haengen die WAN-Nummern (Kennung * 100 + WAN) im Verlauf und in den Einstellungen.
+    Neue Router bekommen moeglichst eine noch nie vergebene Kennung, damit sie keinen fremden Verlauf erben.
+    ``legacy``: Einstellungen aus 2.0.1 oder aelter, dort war die Nummer die Position in der Liste."""
+    routers = config.get('routers', [])
+    used: set[int] = set()
+    for router in routers:
+        rid = router.get('id')
+        if isinstance(rid, int) and not isinstance(rid, bool) and 1 <= rid <= MAX_ROUTER_ID and rid not in used:
+            used.add(rid)
+        else:
+            router.pop('id', None)
+    next_id = config.get('router_next_id', 1)
+    if not isinstance(next_id, int) or isinstance(next_id, bool):
+        next_id = 1
+    for position, router in enumerate(routers, start=1):
+        if 'id' in router:
+            continue
+        if legacy and position not in used:
+            rid = position
+        else:
+            free = [i for i in range(1, MAX_ROUTER_ID + 1) if i not in used]
+            rid = next((i for i in free if i >= next_id), free[0])
+        router['id'] = rid
+        used.add(rid)
+        if not legacy:
+            next_id = max(next_id, rid + 1)
+    config['router_next_id'] = min(MAX_ROUTER_ID + 1, max([next_id, *(i + 1 for i in used)]))
+
+
+def reserve_router_ids(config: dict[str, Any], wans: Any) -> None:
+    """Kennungen, unter denen schon Verlauf liegt, nicht an neue Router vergeben (soweit noch Kennungen frei sind)."""
+    highest = max((int(w) // ROUTER_OFFSET for w in wans), default=0)
+    if highest:
+        config['router_next_id'] = min(MAX_ROUTER_ID + 1, max(config.get('router_next_id', 1), highest + 1))
+
+
+def router_ids(config: dict[str, Any]) -> list[int]:
+    """Kennungen der eingetragenen weiteren Router in Listenreihenfolge."""
+    return [r['id'] for r in config.get('routers', []) if isinstance(r.get('id'), int)]
+
+
+def router_entry(config: dict[str, Any], rid: int) -> dict[str, Any] | None:
+    """Eintrag des weiteren Routers mit dieser Kennung, None fuer den Hauptrouter oder unbekannte Kennungen."""
+    if not rid:
+        return None
+    return next((r for r in config.get('routers', []) if r.get('id') == rid), None)
+
+
+def router_label(config: dict[str, Any], rid: int) -> str:
+    """Name eines Routers; ohne Namen 'Router n' nach Position (Hauptrouter = Router 1)."""
+    if not rid:
+        return 'Router 1'
+    routers = config.get('routers', [])
+    for position, router in enumerate(routers, start=2):
+        if router.get('id') == rid:
+            return router.get('name') or f'Router {position}'
+    return f'Router {rid + 1}'
+
+
+def prune_router_wans(config: dict[str, Any], removed: set[int]) -> None:
+    """Entfernt Namen, Tarife, Volumenlimits und Sichtbarkeit der Leitungen entfernter Router."""
+    if not removed:
+        return
+
+    def gone(wan: Any) -> bool:
+        try:
+            return int(wan) // ROUTER_OFFSET in removed
+        except (TypeError, ValueError):
+            return False
+    for key in ('wan_names', 'plans', 'volume_limits'):
+        config[key] = {k: v for k, v in config.get(key, {}).items() if not gone(k)}
+    config['visible_wans'] = [w for w in config.get('visible_wans', []) if not gone(w)]
 
 
 ROUTER_FIELDS = {'name': '', 'host': '', 'auth_mode': 'password', 'username': '', 'password_encrypted': '',
@@ -130,6 +210,9 @@ def _normalize_router(value: dict[str, Any]) -> dict[str, Any]:
             item = default
         router[key] = item.strip()[:200] if key not in ('password_encrypted', 'api_key_encrypted') else item
     router['name'] = router['name'][:24]
+    rid = value.get('id')
+    if isinstance(rid, int) and not isinstance(rid, bool) and 1 <= rid <= MAX_ROUTER_ID:
+        router['id'] = rid
     # Klartext-Geheimnisse gibt es nur zur Laufzeit
     for secret in ('password', 'api_key'):
         if isinstance(value.get(secret), str):
@@ -201,6 +284,7 @@ def _encrypt(value: str) -> str:
 
 
 def save(config: dict[str, Any]) -> None:
+    ensure_router_ids(config)   # neue Router bekommen ihre Kennung auch im laufenden Programm
     data = normalize(config)
     remember = bool(config.get('remember_password'))
     data['password_encrypted'] = _encrypt(config.get('password', '')) if remember else ''
@@ -209,7 +293,8 @@ def save(config: dict[str, Any]) -> None:
     routers = []
     for router in data['routers']:
         router = {k: v for k, v in router.items() if k not in ('password', 'api_key')}
-        source = next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
+        source = next((r for r in config.get('routers', []) if r.get('id') == router.get('id')), None) or \
+            next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
         router['password_encrypted'] = _encrypt(source.get('password', '')) if remember else ''
         router['api_key_encrypted'] = _encrypt(source.get('api_key', '')) if remember else ''
         routers.append(router)
@@ -225,7 +310,7 @@ EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active'}
 
 def export_settings(config: dict[str, Any], target: Path) -> None:
     data = {k: v for k, v in normalize(config).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}
-    data['routers'] = [{k: v for k, v in r.items() if k in ROUTER_FIELDS and k not in SECRET_KEYS and k != 'tls_fingerprint'}
+    data['routers'] = [{k: v for k, v in r.items() if (k in ROUTER_FIELDS or k == 'id') and k not in SECRET_KEYS and k != 'tls_fingerprint'}
                        for r in data.get('routers', [])]
     target.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, **data}, indent=2, ensure_ascii=False), encoding='utf-8')
 
@@ -250,7 +335,70 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
     # Zertifikatspruefung nie per Import abschwaechen: der eigene Modus bleibt
     result['tls_mode'] = before.get('tls_mode', result.get('tls_mode'))
     result['routers'] = current.get('routers', [])
+    result['router_next_id'] = before.get('router_next_id', result.get('router_next_id', 1))
+    # Leitungseinstellungen weiterer Router gehoeren zu deren Kennung in der exportierten Datei. Ueber Adresse und Name
+    # auf die hiesigen Kennungen abbilden; Leitungen von Routern, die es hier nicht gibt, fallen weg.
+    _remap_router_wans(result, loaded.get('routers'), current.get('routers', []), before)
     return result
+
+
+def _remap_router_wans(config: dict[str, Any], exported: Any, local: list[dict[str, Any]], current: dict[str, Any]) -> None:
+    def identity(router: dict[str, Any]) -> tuple[str, str, str]:
+        return (normalize_host_key(router.get('host')), str(router.get('name', '')).strip()[:24],
+                str(router.get('site') or 'default').strip())
+    # Nur eindeutige Paare zuordnen: gibt es dieselbe Identitaet mehrfach, lieber nichts uebernehmen als falsch
+    local_by_key: dict[tuple, list[int]] = {}
+    for router in local:
+        if isinstance(router.get('id'), int):
+            local_by_key.setdefault(identity(router), []).append(router['id'])
+    exported_by_key: dict[tuple, list[int]] = {}
+    if isinstance(exported, list):
+        for position, router in enumerate(exported, start=1):
+            if isinstance(router, dict):
+                rid = router.get('id')
+                source = rid if isinstance(rid, int) and not isinstance(rid, bool) else position   # Export aus 2.0.1: Position
+                exported_by_key.setdefault(identity(router), []).append(source)
+    mapping: dict[int, int] = {}
+    for key, sources in exported_by_key.items():
+        targets = local_by_key.get(key, [])
+        if len(sources) == 1 and len(targets) == 1:
+            mapping[sources[0]] = targets[0]
+
+    def move(wan: Any) -> int | None:
+        try:
+            number = int(wan)
+        except (TypeError, ValueError):
+            return None
+        router, index = divmod(number, ROUTER_OFFSET)
+        if not router:
+            return number
+        target = mapping.get(router)
+        return None if target is None else target * ROUTER_OFFSET + index
+
+    untouched = {r['id'] for r in local if isinstance(r.get('id'), int)} - set(mapping.values())
+
+    def mine(wan: Any) -> bool:
+        try:
+            return int(wan) // ROUTER_OFFSET in untouched
+        except (TypeError, ValueError):
+            return False
+    for key in ('wan_names', 'plans', 'volume_limits'):
+        moved = {}
+        for wan, value in config.get(key, {}).items():
+            target = move(wan)
+            if target is not None:
+                moved[str(target)] = value
+        # Hiesige Router, die in der Datei nicht (eindeutig) vorkommen, behalten ihre Leitungseinstellungen
+        moved.update({k: v for k, v in current.get(key, {}).items() if mine(k)})
+        config[key] = moved
+    # Sichtbarkeit nur uebernehmen, wenn sie sich vollstaendig auf hiesige Leitungen abbilden laesst und kein
+    # hiesiger Router aussen vor bleibt; sonst bleibt die bisherige Auswahl dieses PCs
+    imported_visible = config.get('visible_wans', [])
+    mapped = [move(w) for w in imported_visible]
+    if not untouched and all(m is not None for m in mapped):
+        config['visible_wans'] = sorted({m for m in mapped if m is not None})
+    else:
+        config['visible_wans'] = list(current.get('visible_wans', []))
 
 
 def normalize_host_key(host: Any) -> str:
@@ -274,9 +422,7 @@ def wan_name(config: dict[str, Any], wan: int) -> str:
         return custom
     router, index = divmod(wan, ROUTER_OFFSET)
     if router:
-        routers = config.get('routers', [])
-        prefix = routers[router - 1].get('name') if router - 1 < len(routers) else ''
-        return f"{prefix or f'Router {router + 1}'} · WAN {index}"
+        return f'{router_label(config, router)} · WAN {index}'
     return f'WAN {index}'
 
 
@@ -290,8 +436,8 @@ def router_enabled(entry: dict[str, Any]) -> bool:
 
 
 def router_is_standby(config: dict[str, Any], router: int) -> bool:
-    routers = config.get('routers', [])
-    return 0 < router <= len(routers) and routers[router - 1].get('role') == 'standby'
+    entry = router_entry(config, router)
+    return entry is not None and entry.get('role') == 'standby'
 
 
 def has_credentials(entry: dict[str, Any]) -> bool:

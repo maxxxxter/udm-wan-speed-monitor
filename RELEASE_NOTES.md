@@ -1,4 +1,24 @@
-# UDM WAN Speed Monitor 2.0.1
+# UDM WAN Speed Monitor 2.0.2
+
+Pflege-Update zu 2.0.1. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.2.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.2-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.2.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen
+
+Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start warnen: „Weitere Informationen“ und „Trotzdem ausführen“.
+
+**Verbessert**
+- Weitere Router haben jetzt eine feste Kennung. Wird ein Router entfernt, behalten die übrigen ihren Verlauf, ihre Leitungsnamen, Tarife und Volumenlimits; ein neu hinzugefügter Router erbt nichts vom entfernten. Bestehende Einstellungen werden ohne Zutun übernommen
+- Leitungen entfernter Router erscheinen nicht mehr in Statistik und Wochenbericht
+- Deinstallieren entfernt den Autostart-Eintrag auch dann, wenn der Autostart erst nach der Installation eingeschaltet wurde
+- Mini-Fenster und Taskleisten-Anzeige zeigen „keine Daten“ auch, wenn sie eingeschaltet werden, während kein Router meldet
+
+---
+
+## Version 2.0.1
 
 Kleines Pflege-Update zu 2.0.0. Wer 2.0.0 nutzt, bekommt es über die eingebaute Update-Funktion.
 
