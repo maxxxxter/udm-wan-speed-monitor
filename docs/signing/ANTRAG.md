@@ -12,7 +12,7 @@ Alles, was im Repo vorbereitet werden kann, ist fertig:
 | Code signing policy (Pflichtseite der Foundation) | `docs/signing/CODE_SIGNING_POLICY.md` |
 | Artefakt-Konfiguration EXE | `docs/signing/artifact-configuration-exe.xml` |
 | Artefakt-Konfiguration MSI | `docs/signing/artifact-configuration-msi.xml` |
-| Signierschritte im Build | `.github/workflows/build.yml` (laufen erst, wenn die Variablen unten gesetzt sind) |
+| Signierschritte im Build | `.github/workflows/build.yml` (laufen erst, wenn Variable und Token unten gesetzt sind) |
 
 ## 1. Antrag stellen (nur Marc)
 

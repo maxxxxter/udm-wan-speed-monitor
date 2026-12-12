@@ -70,6 +70,7 @@ def decrypt_secret(value: str) -> str:
 
 
 APPMODEL_ERROR_NO_PACKAGE = 15700
+ERROR_INSUFFICIENT_BUFFER = 122   # Antwort mit Paket: der (leere) Puffer ist zu klein fuer den Namen
 
 
 def is_packaged() -> bool:
@@ -82,7 +83,7 @@ def is_packaged() -> bool:
         result = _kernel32.GetCurrentPackageFullName(ctypes.byref(length), None)
     except AttributeError:   # Windows ohne Paket-API
         return False
-    return result != APPMODEL_ERROR_NO_PACKAGE
+    return result == ERROR_INSUFFICIENT_BUFFER   # jeder andere Fehler: lieber als normale Fassung behandeln
 
 
 def package_family_name() -> str:

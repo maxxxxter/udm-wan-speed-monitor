@@ -43,6 +43,9 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      # Signieren nur, wenn SignPath vollstaendig eingerichtet ist (Variable und Token), sonst bleibt alles wie bisher
+      SIGNPATH_READY: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,14 +61,14 @@ jobs:
       # Variable SIGNPATH_ORGANIZATION_ID gesetzt ist; siehe docs/signing/ANTRAG.md.
       - name: EXE zum Signieren hochladen (nur bei Tag v*)
         id: unsigned-exe
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigniert-exe
           path: dist/udm-wan-speed-monitor-2.0.7.exe
           if-no-files-found: error
       - name: EXE bei SignPath signieren lassen (Freigabe durch Marc)
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -78,7 +81,7 @@ jobs:
           wait-for-completion-timeout-in-seconds: 86400
           output-artifact-directory: dist/signiert-exe
       - name: Signierte EXE uebernehmen
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         shell: pwsh
         run: |
           $signed = Get-ChildItem dist/signiert-exe -Filter 'udm-wan-speed-monitor-*.exe' -Recurse | Select-Object -First 1
@@ -97,14 +100,14 @@ jobs:
       # Variable SIGNPATH_ORGANIZATION_ID gesetzt ist; siehe docs/signing/ANTRAG.md.
       - name: MSI zum Signieren hochladen (nur bei Tag v*)
         id: unsigned-msi
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigniert-msi
           path: dist/UDM-WAN-Speed-Monitor-2.0.7.msi
           if-no-files-found: error
       - name: MSI bei SignPath signieren lassen (Freigabe durch Marc)
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -117,7 +120,7 @@ jobs:
           wait-for-completion-timeout-in-seconds: 86400
           output-artifact-directory: dist/signiert-msi
       - name: Signierte MSI uebernehmen
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
         shell: pwsh
         run: |
           $signed = Get-ChildItem dist/signiert-msi -Filter 'UDM-WAN-Speed-Monitor-*.msi' -Recurse | Select-Object -First 1
@@ -133,6 +136,9 @@ jobs:
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
           MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: ./build_msix.ps1
+      - name: Hinweis, wenn SignPath nur halb eingerichtet ist
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_READY != 'true'
+        run: echo "::warning::SIGNPATH_ORGANIZATION_ID ist gesetzt, aber das Secret SIGNPATH_API_TOKEN fehlt. EXE und MSI sind unsigniert."
       - name: Pruefsummen
         shell: pwsh
         run: ./generate_checksums.ps1
