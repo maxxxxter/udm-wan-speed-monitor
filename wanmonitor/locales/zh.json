@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "診斷未儲存：{e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 目標無效。請輸入 IP 位址或主機名稱。",
  "Speedtest nicht gestartet: {e}": "未能啟動速度測試：{e}",
- "{r} nicht erreichbar": "無法連線到 {r}"
+ "{r} nicht erreichbar": "無法連線到 {r}",
+ "Autostart in Windows einstellen …": "在 Windows 中設定開機自動啟動 …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "在 Store 版本中，請到「設定 › 應用程式 › 啟動」開啟開機自動啟動。更新會透過 Microsoft Store 提供。"
 }

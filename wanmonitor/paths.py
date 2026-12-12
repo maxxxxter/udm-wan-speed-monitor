@@ -22,6 +22,49 @@ def backup_path(path: Path) -> Path:
     return candidate
 
 
+CLASSIC_NAME = 'UDM WAN Speed Monitor'
+MIGRATE_ITEMS = ('config.json', 'history.sqlite', 'history.sqlite-wal', 'history.sqlite-shm', 'themes', 'locales')
+_store_dir: Path | None = None
+_store_checked = False
+
+
+def _local_appdata() -> Path:
+    return Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
+
+
+def store_data_dir() -> Path | None:
+    """Store-Fassung: der echte Paketordner ``Packages\\<Familie>\\LocalState``. Dorthin schreibt Windows ohne
+    Umleitung, so sieht auch der Explorer („Datenordner öffnen“) die Dateien. Sonst None."""
+    global _store_dir, _store_checked
+    if not _store_checked:
+        _store_checked = True
+        from .winapi import package_family_name
+        family = package_family_name()
+        if family:
+            _store_dir = _local_appdata() / 'Packages' / family / 'LocalState'
+            _store_dir.mkdir(parents=True, exist_ok=True)
+            migrate_classic(_local_appdata() / CLASSIC_NAME, _store_dir)
+    return _store_dir
+
+
+def migrate_classic(source: Path, target: Path) -> bool:
+    """Beim ersten Start der Store-Fassung die Daten einer vorher installierten EXE/MSI-Fassung übernehmen
+    (Kopie, das Original bleibt). Nur wenn am Ziel noch keine Einstellungen liegen."""
+    import shutil
+    if (target / 'config.json').exists() or not (source / 'config.json').is_file():
+        return False
+    for name in MIGRATE_ITEMS:
+        item = source / name
+        try:
+            if item.is_dir():
+                shutil.copytree(item, target / name, dirs_exist_ok=True)
+            elif item.is_file():
+                shutil.copy2(item, target / name)
+        except OSError:
+            pass   # eine einzelne Datei darf fehlen, der Rest wird trotzdem übernommen
+    return True
+
+
 def data_dir() -> Path:
     override = os.environ.get('WANMON_DATA_DIR')
     if override:
@@ -29,7 +72,7 @@ def data_dir() -> Path:
     elif (RUNTIME_DIR / 'portable.flag').exists():
         path = RUNTIME_DIR / 'Daten'
     else:
-        path = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'UDM WAN Speed Monitor'
+        path = store_data_dir() or _local_appdata() / CLASSIC_NAME
     path.mkdir(parents=True, exist_ok=True)
     return path
 

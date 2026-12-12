@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "Diagnose niet opgeslagen: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ongeldig ping-doel. Vul een IP-adres of hostnaam in.",
  "Speedtest nicht gestartet: {e}": "Snelheidstest niet gestart: {e}",
- "{r} nicht erreichbar": "{r} niet bereikbaar"
+ "{r} nicht erreichbar": "{r} niet bereikbaar",
+ "Autostart in Windows einstellen …": "Automatisch starten instellen in Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "In de Store-versie zet je automatisch starten aan via Instellingen › Apps › Opstarten. Updates komen via de Microsoft Store."
 }

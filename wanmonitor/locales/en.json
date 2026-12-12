@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "Diagnostics not saved: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Invalid ping target. Please enter an IP address or a host name.",
  "Speedtest nicht gestartet: {e}": "Speed test not started: {e}",
- "{r} nicht erreichbar": "{r} unreachable"
+ "{r} nicht erreichbar": "{r} unreachable",
+ "Autostart in Windows einstellen …": "Set up autostart in Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "In the Store version, turn on autostart under Settings › Apps › Startup. Updates come through the Microsoft Store."
 }

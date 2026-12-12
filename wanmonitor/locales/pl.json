@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Nieprawidłowy cel pinga. Wpisz adres IP lub nazwę hosta.",
  "Speedtest nicht gestartet: {e}": "Test prędkości nie uruchomiony: {e}",
- "{r} nicht erreichbar": "{r} nieosiągalny"
+ "{r} nicht erreichbar": "{r} nieosiągalny",
+ "Autostart in Windows einstellen …": "Ustaw autostart w systemie Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "W wersji ze Sklepu włączasz autostart w Ustawienia › Aplikacje › Uruchamianie. Aktualizacje przychodzą przez Microsoft Store."
 }

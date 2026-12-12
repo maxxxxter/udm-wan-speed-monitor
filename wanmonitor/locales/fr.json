@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "Diagnostic non enregistré : {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Cible de ping invalide. Saisissez une adresse IP ou un nom d’hôte.",
  "Speedtest nicht gestartet: {e}": "Test de débit non lancé : {e}",
- "{r} nicht erreichbar": "{r} injoignable"
+ "{r} nicht erreichbar": "{r} injoignable",
+ "Autostart in Windows einstellen …": "Configurer le démarrage automatique dans Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "Dans la version Store, active le démarrage automatique sous Paramètres › Applications › Démarrage. Les mises à jour arrivent par le Microsoft Store."
 }

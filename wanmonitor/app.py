@@ -24,7 +24,7 @@ from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
 from .ui.widgets import resolve_font, set_default_units
-from .winapi import repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
+from .winapi import is_packaged, repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 from .app_parts.dialogs import DialogsMixin
 from .app_parts.features import FeaturesMixin
@@ -121,7 +121,7 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         root.after(15000, self._export_tick)
         if self.config['autostart'] and not demo:
             repair_autostart()   # nur reparieren, wenn der Eintrag fehlt oder ins Leere zeigt
-        if self.config['check_updates'] and not demo:
+        if self.config['check_updates'] and not demo and not is_packaged():   # Store-Fassung: Updates kommen aus dem Store
             threading.Thread(target=self._check_updates, daemon=True).start()
         if self.config['taskbar_widget']:
             root.after(500, self.toggle_taskbar)

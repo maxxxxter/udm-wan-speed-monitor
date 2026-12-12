@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "診断を保存できませんでした: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping の宛先が無効です。IP アドレスまたはホスト名を入力してください。",
  "Speedtest nicht gestartet: {e}": "速度テストを開始できませんでした: {e}",
- "{r} nicht erreichbar": "{r} に接続できません"
+ "{r} nicht erreichbar": "{r} に接続できません",
+ "Autostart in Windows einstellen …": "Windows でスタートアップを設定 …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "ストア版では、設定 › アプリ › スタートアップ で自動起動をオンにします。更新は Microsoft Store から届きます。"
 }

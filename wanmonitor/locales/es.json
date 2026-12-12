@@ -441,5 +441,7 @@
  "Diagnose nicht gespeichert: {e}": "Diagnóstico no guardado: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping no válido. Introduce una dirección IP o un nombre de host.",
  "Speedtest nicht gestartet: {e}": "Test de velocidad no iniciado: {e}",
- "{r} nicht erreichbar": "{r} no accesible"
+ "{r} nicht erreichbar": "{r} no accesible",
+ "Autostart in Windows einstellen …": "Configurar el inicio automático en Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "En la versión de la Store, activa el inicio automático en Configuración › Aplicaciones › Inicio. Las actualizaciones llegan a través de Microsoft Store."
 }
