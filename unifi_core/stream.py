@@ -140,10 +140,13 @@ class EventStream:
         self.sock = raw
         if self._closed:
             raise StreamClosed('Event-Stream beendet')
-        sock = client.ssl_context.wrap_socket(raw, server_hostname=host if client.verify_mode == 'ca' else None)
+        # erst einpacken, dann verhandeln: so kann close() auch einen haengenden TLS-Handshake abbrechen
+        sock = client.ssl_context.wrap_socket(raw, server_hostname=host if client.verify_mode == 'ca' else None,
+                                              do_handshake_on_connect=False)
         self.sock = sock
         if self._closed:
             raise StreamClosed('Event-Stream beendet')
+        sock.do_handshake()
         if client.verify_mode == 'pin':
             client._check_fingerprint(hashlib.sha256(sock.getpeercert(binary_form=True) or b'').hexdigest())
         key = base64.b64encode(os.urandom(16)).decode()

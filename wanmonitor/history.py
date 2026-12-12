@@ -334,17 +334,18 @@ class History:
         return [Event(*row) for row in rows]
 
     def availability(self, wan: int, since: float, until: float | None = None) -> float | None:
-        """Anteil der beobachteten Zeit ohne Ausfall, in Prozent. None, wenn nichts beobachtet wurde."""
+        """Anteil der beobachteten Zeit ohne Ausfall, in Prozent. None, wenn im Zeitraum weder beobachtet wurde noch
+        ein Routerausfall der (schon bekannten) Leitung lag; ein Fenster ganz im Ausfall ergibt 0 %."""
         until = time.time() if until is None else until
         if until <= since:
             return None
         self._sync()
         observed = self._observed_between(wan, since, until)
-        if observed <= 0:
-            return None
         # Zeit, in der der Router nicht antwortete, fehlt in "observed". Sie zaehlt nur, soweit die Leitung in
         # diesem Zeitraum ueberhaupt beobachtet wurde (davor und danach), sonst gehoert sie nicht zu ihr.
         first = self.db.execute('SELECT MIN(ts) FROM samples WHERE wan = ?', (wan,)).fetchone()[0]
+        if first is None and self.db.execute('SELECT 1 FROM observed WHERE wan = ? LIMIT 1', (wan,)).fetchone() is None:
+            return None                             # Leitung nie beobachtet: auch Routerausfaelle gehoeren nicht zu ihr
         router_key = wan // ROUTER_OFFSET * ROUTER_OFFSET   # Erreichbarkeit des Routers dieser Leitung
         down: list[tuple[float, float]] = []
         unreachable: list[tuple[float, float]] = []
@@ -363,6 +364,8 @@ class History:
                     unreachable.append(span)
         lost = _union_length(down)                  # ueberlappende Ereignisse nur einmal zaehlen
         total = observed + _union_length(unreachable)
+        if total <= 0:
+            return None                             # weder beobachtet noch ein bekannter Ausfall im Zeitraum
         return max(0.0, min(100.0, 100.0 * (1 - lost / max(total, lost))))
 
     def _observed_between(self, wan: int, since: float, until: float) -> float:
