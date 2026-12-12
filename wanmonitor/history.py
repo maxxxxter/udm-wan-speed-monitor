@@ -114,9 +114,12 @@ class History:
             ' PRIMARY KEY (day, name)) WITHOUT ROWID;'
         )
         if 'seen' not in {row[1] for row in self.db.execute('PRAGMA table_info(samples)')}:
-            # beobachtete Sekunden je Block (aeltere Verlaeufe: leer, gilt dann als 10 s)
+            # beobachtete Sekunden je Block. Aeltere Verlaeufe: aus dem Abstand zum vorigen Block der Leitung
+            # nachtragen (wie add() es tut, Luecken hoechstens MAX_GAP; der erste Block hat keinen Vorgaenger)
             self.db.execute('ALTER TABLE samples ADD COLUMN seen REAL')
-        if not had_volume:
+            self.db.execute('UPDATE samples SET seen = COALESCE((SELECT MIN(samples.ts - p.ts, ?) FROM samples p'
+                            ' WHERE p.wan = samples.wan AND p.ts < samples.ts ORDER BY p.ts DESC LIMIT 1), 0)', (MAX_GAP,))
+        if not had_volume or self.db.execute('SELECT 1 FROM volume LIMIT 1').fetchone() is None:
             # Verlauf aus einer Version ohne Volumentabelle: einmalig aus den Messwerten nachtragen
             self.db.execute("INSERT INTO volume SELECT date(ts, 'unixepoch', 'localtime'), wan, SUM(down) * ? / 8, SUM(up) * ? / 8"
                             ' FROM samples GROUP BY 1, 2', (BUCKET, BUCKET))
@@ -314,6 +317,12 @@ class History:
         self.commit()
         return int(cursor.lastrowid)
 
+    def break_continuity(self, router_key: int) -> None:
+        """Der Router antwortet nicht mehr: die Zeit bis zum naechsten Wert seiner Leitungen gilt nicht als
+        beobachtet (sie zaehlt als Ausfall, nicht zusaetzlich als Beobachtung)."""
+        for wan in [w for w in self._last_seen if w // ROUTER_OFFSET * ROUTER_OFFSET == router_key]:
+            del self._last_seen[wan]
+
     def close_event(self, event_id: int, end: float) -> None:
         self.db.execute('UPDATE events SET "end" = ? WHERE id = ?', (end, event_id))
         self.commit()
@@ -335,7 +344,7 @@ class History:
             return None
         # Zeit, in der der Router nicht antwortete, fehlt in "observed". Sie zaehlt nur, soweit die Leitung in
         # diesem Zeitraum ueberhaupt beobachtet wurde (davor und danach), sonst gehoert sie nicht zu ihr.
-        first, last = self.db.execute('SELECT MIN(ts), MAX(ts) FROM samples WHERE wan = ?', (wan,)).fetchone()
+        first = self.db.execute('SELECT MIN(ts) FROM samples WHERE wan = ?', (wan,)).fetchone()[0]
         router_key = wan // ROUTER_OFFSET * ROUTER_OFFSET   # Erreichbarkeit des Routers dieser Leitung
         down: list[tuple[float, float]] = []
         unreachable: list[tuple[float, float]] = []
@@ -345,8 +354,10 @@ class History:
                 span = (max(event.start, since), min(end, until))
                 if span[1] > span[0]:
                     down.append(span)
-            elif event.kind == 'unreachable' and event.wan == router_key and first is not None:
-                span = (max(event.start, since, first), min(end, until, last + BUCKET))
+            elif event.kind == 'unreachable' and event.wan == router_key:
+                # vor der ersten Beobachtung der Leitung gehoerte der Ausfall nicht zu ihr. Waehrend des Ausfalls
+                # gibt es naturgemaess keine Messwerte, deshalb kein Abschneiden am letzten Wert.
+                span = (max(event.start, since, first if first is not None else since), min(end, until))
                 if span[1] > span[0]:
                     down.append(span)
                     unreachable.append(span)
@@ -360,8 +371,11 @@ class History:
         kept_from = time.time() - self.days * 86400
         if since >= kept_from:
             # ein Block traegt die Zeit seit dem vorigen Wert: Bloecke bis einschliesslich ''until'' zaehlen
-            row = self.db.execute(f'SELECT SUM(COALESCE(seen, {BUCKET})) FROM samples WHERE wan = ? AND ts >= ? AND ts <= ?',  # noqa: S608
-                                  (wan, int(since // BUCKET * BUCKET), until)).fetchone()
+            # Beobachtung eines Blocks endet spaetestens am Blockende bzw. an ''until''; was davon vor ''since''
+            # liegt, zaehlt nicht
+            row = self.db.execute(f'SELECT SUM(MAX(0, MIN(COALESCE(seen, {BUCKET}), MIN(ts + {BUCKET}, ?) - ?))) FROM samples'  # noqa: S608
+                                  ' WHERE wan = ? AND ts >= ? AND ts <= ?',
+                                  (until, since, wan, int(since // BUCKET * BUCKET), until)).fetchone()
             return float(row[0] or 0.0)
         # aeltere Zeitraeume: nur ganze Tage sind bekannt; angeschnittene Raender anteilig
         rows = self.db.execute('SELECT day, seconds FROM observed WHERE wan = ? AND day BETWEEN ? AND ?',
