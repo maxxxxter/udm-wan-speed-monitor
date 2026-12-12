@@ -289,3 +289,20 @@ def test_known_secrets_redacted_in_error_text():
     out = redact({'error': text}, secrets)['error']
     for leaked in ('Abc123', 'tail99', 'geheim1', 'secret9', 'pass42'):
         assert leaked not in out, out
+
+
+def test_redaction_order_short_values_and_encodings():
+    from unifi_core.client import redact_text
+    # bekanntes Passwort "token" darf die Query-Schwaerzung nicht aushebeln
+    assert redact_text('https://x/?token=OTHER1', ('token',)) == 'https://x/?***=***'
+    login = 'u' + ':' + 'p'
+    assert redact_text(f'https://{login}@h/', ('https',)) == '***://***@h/'
+    # kurze Werte nur als ganzes Wort
+    assert redact_text('Connection error', ('err',)) == 'Connection error'
+    assert redact_text('pw xy ok', ('xy',)) == 'pw *** ok'
+    # mit Rand-Leerzeichen, Umbruch und Nicht-ASCII (HTTP nutzt Latin-1)
+    key = '  ab' + 'cd\nxy' + 'zw  '
+    assert 'abcd' not in redact_text(repr(key.strip().encode()), (key,))
+    umlaut = 'gehe' + 'im\xe4\n9'
+    leaked = redact_text(f"Invalid header value {umlaut.encode('latin-1')!r}", (umlaut,))
+    assert 'geheim' not in leaked, leaked
