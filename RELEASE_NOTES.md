@@ -2,6 +2,17 @@
 
 Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.0.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.0-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.0.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen
+
+Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start warnen: „Weitere Informationen“ und „Trotzdem ausführen“.
+English: see [README.en.md](https://github.com/maxxxxter/udm-wan-speed-monitor/blob/main/README.en.md).
+
+**Neu**
+
 - Theme-Editor mit 8 eingebauten Themes (Standard: UniFi, dazu Silberpfeil und Hacker mit abschaltbarem Zeichenregen), eigenen Themes, Import/Export (`.udmtheme`), Rückgängig und Kontrast-Warnung
 - Beliebig viele WANs mit Status (aktiv, Reserve, offline), Anbieter und eigenem Namen
 - Sieben Einheiten: automatisch (Mbit/s oder Mbps), fest Mbit/s oder Gbit/s, MB/s automatisch oder fest, binär MiB/s
@@ -14,20 +25,23 @@ Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 - Mini-Fenster und Live-Werte im Infobereich-Symbol
 - Zertifikat der UDM wird gemerkt und geprüft statt die Prüfung abzuschalten
 - Oberfläche in 11 Sprachen (DE, EN, ES, FR, IT, NL, PL, PT, JA, KO, ZH), weitere per JSON-Datei; portabler Modus, Diagnose-Export, Einstellungen exportieren/importieren, Update-Hinweis
-- Anmeldung per API-Schlüssel, Echtzeit über den Event-Stream, bis zu 4 Router
+- Anmeldung per API-Schlüssel, Echtzeit über den Event-Stream
+- Hauptrouter plus bis zu 4 weitere, jeder parallel oder als Ausfall-Router mit Meldung bei Übernahme, abschaltbar ohne Löschen
+- Offenes Schloss bei viel unverschlüsseltem Verkehr ins Internet (HTTP, FTP, Telnet, Mail ohne TLS)
 - Großverbraucher-Liste mit Anteilsbalken, Blitz, Flammen und Gerätesymbolen, aufklappbar über das Eckchen unten rechts
 - Paketverlust, Jitter, Bufferbloat-Note, Bufferbloat-Ratgeber und Live-Stauwarnung mit Ursache
 - Bereinigter Speedtest (fremder Verkehr wird herausgerechnet), geplante Tests warten auf eine ruhige Leitung, optionale Speedtest-Bremse (experimentell)
 - Tarif-Bericht nach BNetzA-Kriterien, Monatsvolumen mit Limit
 - Taskleisten-Anzeige, Pin-Nadel, Theme „Silberpfeil“
-- MQTT mit Home-Assistant-Discovery und Prometheus-Endpunkt
+- MQTT mit Home-Assistant-Discovery (optional per TLS) und Prometheus-Endpunkt
 - Demo-Modus (`--demo`) ohne Router
 - Autostart über die Registry statt einer .bat-Datei, kein Konsolenfenster mehr
 - Verfügbarkeit und Ausfälle, Tageszeit-Heatmap, IP-Wechsel, DNS-Prüfung, Wochenbericht, Ergebnis-Karte zum Teilen, Stromsparmodus
 - Optional (ab Werk aus): Ampel für Videocall und Gaming, Hinweis auf neue Geräte, Messung der Umschaltlücke beim Failover
 - Webhook-Test direkt in den Einstellungen, automatisches Update, Datenschutz-Hinweis
 - Lizenz ab 2.0: GPL-3.0. Herausgeber: Radler Labs (radler-labs.de), Autor Maxxter
-- Gemeinsamer UniFi-Kern `unifi_core` und 72 automatische Tests, Build und Release über GitHub Actions
+- Verbindung zum Router nur per HTTPS mit Zertifikatsprüfung, Umleitungen auf fremde Hosts werden abgelehnt
+- Gemeinsamer UniFi-Kern `unifi_core` und 75 automatische Tests, Build und Release über GitHub Actions
 
 # 1.0.1
 
