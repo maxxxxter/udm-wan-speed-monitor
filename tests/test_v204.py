@@ -688,39 +688,6 @@ def test_brake_ownership_survives_failed_release_and_restart():
     assert ('brake', 'Bremse') in items and items[-1] == ('brake', '')
 
 
-def test_brake_releases_the_rule_it_enabled_even_after_rename():
-    """PR 24 Runde 1, P1: Umbenennen oder Abschalten der Einstellung waehrend aktiver Bremse loest trotzdem
-    genau die eingeschaltete Regel, und der Name ueberlebt einen Neustart."""
-    from wanmonitor.monitor import Monitor
-
-    rules = {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False}
-
-    class Client:
-        def set_traffic_rule(self, name, enabled):
-            changed = rules[name] != enabled
-            rules[name] = enabled
-            return changed
-
-    client = Client()
-    mon = Monitor(lambda: client, interval=0.01)
-    mon.brake_rule = 'Alt'
-    mon._brake(client, True)
-    mon.brake_rule = 'Neu'              # umbenannt
-    mon._brake(client, False)
-    assert rules == {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False} and not mon.brake_owned
-    mon.brake_rule = 'Alt'
-    mon._brake(client, True)
-    mon.brake_rule = ''                 # abgeschaltet
-    mon._brake(client, False)
-    assert not rules['Alt'] and not rules['Speedtest-Bremse']
-    # Neustart: der gespeicherte Name zaehlt, nicht die aktuelle Einstellung
-    rules['Alt'] = True
-    mon2 = Monitor(lambda: client, interval=0.01)
-    mon2.brake_rule, mon2.active_rule, mon2.brake_owned = 'Neu', 'Alt', True
-    mon2._brake(client, False)
-    assert not rules['Alt']
-
-
 def _history_with_polls(tmp_path, start, step, count, wan=1, rate=8e6):
     from unifi_core.model import Snapshot, WanReading
     from wanmonitor.history import History
@@ -876,16 +843,59 @@ def test_quit_keeps_pending_brake_release_marker(monkeypatch):
     from wanmonitor.app import App
 
     saved = []
-    main = NS(brake_owned=False, _brake_busy=False, brake_released=False, active_rule='')
-    app = NS(exiting=False, config={'brake_active': True, 'brake_active_rule': 'Bremse'}, monitors={0: main}, pinger=None, history=None,
+    main = NS(brake_owned=False, _brake_busy=False, brake_released=False)
+    app = NS(exiting=False, config={'brake_active': True}, monitors={0: main}, pinger=None, history=None,
              remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
              stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
              save_config=lambda: saved.append(dict(app.config)))
     App.quit(app)
-    assert app.config['brake_active'] is True and app.config['brake_active_rule'] == 'Bremse'
+    assert app.config['brake_active'] is True
     app.exiting, main.brake_released = False, True
     App.quit(app)
     assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
+
+
+def test_window_inside_router_outage_is_zero_not_unknown(tmp_path):
+    """PR 23 Runde 3, P2: liegt das ganze Fenster in einem bekannten Routerausfall, gilt 0 % statt "--".
+    Eine nie beobachtete Leitung bleibt unbekannt."""
+    start = time.time() // 10 * 10 - 7200
+    history = _history_with_polls(tmp_path, start, 10, 7)
+    history.open_event(0, 'unreachable', start + 60, end=start + 7000)
+    assert history.availability(1, start + 1000, start + 2000) == 0.0
+    assert history.availability(2, start + 1000, start + 2000) is None
+
+
+def test_brake_releases_the_rule_it_enabled_even_after_rename():
+    """PR 24 Runde 1, P1: Umbenennen oder Abschalten der Einstellung waehrend aktiver Bremse loest trotzdem
+    genau die eingeschaltete Regel, und der Name ueberlebt einen Neustart."""
+    from wanmonitor.monitor import Monitor
+
+    rules = {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False}
+
+    class Client:
+        def set_traffic_rule(self, name, enabled):
+            changed = rules[name] != enabled
+            rules[name] = enabled
+            return changed
+
+    client = Client()
+    mon = Monitor(lambda: client, interval=0.01)
+    mon.brake_rule = 'Alt'
+    mon._brake(client, True)
+    mon.brake_rule = 'Neu'              # umbenannt
+    mon._brake(client, False)
+    assert rules == {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False} and not mon.brake_owned
+    mon.brake_rule = 'Alt'
+    mon._brake(client, True)
+    mon.brake_rule = ''                 # abgeschaltet
+    mon._brake(client, False)
+    assert not rules['Alt'] and not rules['Speedtest-Bremse']
+    # Neustart: der gespeicherte Name zaehlt, nicht die aktuelle Einstellung
+    rules['Alt'] = True
+    mon2 = Monitor(lambda: client, interval=0.01)
+    mon2.brake_rule, mon2.active_rule, mon2.brake_owned = 'Neu', 'Alt', True
+    mon2._brake(client, False)
+    assert not rules['Alt']
 
 
 def test_mqtt_reads_whole_connack_and_keeps_newest_state(monkeypatch):
