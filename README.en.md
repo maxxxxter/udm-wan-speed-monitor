@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # sample data, no router needed
 python -m pytest               # run the tests
 ```
 
-Release EXE: `build_release.ps1`, portable ZIP: `build_portable.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.0` builds everything in GitHub Actions and publishes it with checksums.
+Release EXE: `build_release.ps1`, portable ZIP: `build_portable.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.1` builds everything in GitHub Actions and publishes it with checksums.
 
 ## Verify your download
 
 Compare the SHA256 checksum of your file with `SHA256SUMS.txt` from the release:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## Sibling project

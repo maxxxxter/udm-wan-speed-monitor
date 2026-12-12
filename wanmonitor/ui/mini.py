@@ -73,6 +73,7 @@ class MiniWindow(tk.Toplevel):
         self.down.configure(text=f'{ARROW_DOWN} --')
         self.up.configure(text=f'{ARROW_UP} --')
         self.info.configure(text=_('keine Daten'))
+        self.chart.set_data([], 120, 0)
 
     def _press(self, event) -> None:
         self._drag = (event.x_root - self.winfo_x(), event.y_root - self.winfo_y())

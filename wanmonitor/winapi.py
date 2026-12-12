@@ -77,6 +77,23 @@ def autostart_command() -> str:
     return f'"{interpreter}" -m wanmonitor --minimized'
 
 
+def repair_autostart() -> None:
+    """Fuer die gebaute EXE: Autostart neu schreiben, wenn der Eintrag fehlt oder auf eine geloeschte Datei zeigt
+    (z. B. nach einem Update mit anderem Dateinamen). Ein gueltiger Eintrag einer anderen Kopie bleibt unangetastet."""
+    if not IS_WINDOWS or not getattr(sys, 'frozen', False):
+        return
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ) as key:
+            value, _kind = winreg.QueryValueEx(key, RUN_VALUE)
+    except OSError:
+        value = ''
+    target = str(value).strip()
+    target = target[1:].split('"', 1)[0] if target.startswith('"') else target.split(' ', 1)[0]
+    if not target or not Path(target).exists():
+        set_autostart(True)
+
+
 def set_autostart(enabled: bool) -> None:
     """Autostart ueber HKCU\\...\\Run statt einer .bat im Autostart-Ordner (kein Konsolenfenster)."""
     if not IS_WINDOWS:

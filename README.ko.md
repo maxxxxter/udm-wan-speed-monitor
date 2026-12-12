@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # 샘플 데이터, 라우터 불필요
 python -m pytest               # 테스트 실행
 ```
 
-릴리스 EXE: `build_release.ps1`, MSI: `build_msi.ps1`. git 태그 `v2.0.0`을 붙이면 GitHub Actions가 EXE를 빌드하고 체크섬과 함께 게시합니다.
+릴리스 EXE: `build_release.ps1`, MSI: `build_msi.ps1`. git 태그 `v2.0.1`을 붙이면 GitHub Actions가 EXE를 빌드하고 체크섬과 함께 게시합니다.
 
 ## 다운로드 검증
 
 파일의 SHA256 체크섬을 릴리스의 `SHA256SUMS.txt`와 비교하세요:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## 자매 프로젝트

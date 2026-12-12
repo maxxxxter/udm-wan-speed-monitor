@@ -32,7 +32,7 @@ from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
 from .ui.widgets import format_bytes, format_rate, resolve_font, set_default_units
-from .winapi import set_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
+from .winapi import repair_autostart, set_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 log = logging.getLogger('wanmon')
 LIVE_SECONDS = 330
@@ -66,6 +66,7 @@ class App:
         self.live: dict[int, deque[Point]] = {}
         self.snapshot: Snapshot | None = None
         self.known_wans: list[int] = []
+        self._shown_no_data = False
         self.open_events: dict[tuple[int, str], int] = {}
         self.monitors: dict[int, Monitor] = {}
         self.router_snaps: dict[int, Snapshot] = {}
@@ -122,6 +123,8 @@ class App:
             root.after(400, self.minimize)
         root.after(200, self._drain)
         root.after(15000, self._export_tick)
+        if self.config['autostart'] and not demo:
+            repair_autostart()   # nur reparieren, wenn der Eintrag fehlt oder ins Leere zeigt
         if self.config['check_updates'] and not demo:
             threading.Thread(target=self._check_updates, daemon=True).start()
         if self.config['taskbar_widget']:
@@ -432,16 +435,25 @@ class App:
         if active is not None:
             units = self.config['units']
             tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_bps, units)}  ↑ {format_rate(active.up_bps, units)}'
-            self.tray.update(active.down_bps, active.up_bps, tip)
-            if self.taskbar is not None:
+            if not self.is_stale(active.index):
+                self.tray.update(active.down_bps, active.up_bps, tip)
+                self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
+        shown_stale = active is None or self.is_stale(active.index)
+        if self.taskbar is not None:
+            if shown_stale:
+                self.taskbar.update_values(None, None)
+            else:
                 self.taskbar.update_values(active.down_bps, active.up_bps)
         mqtt = self.exporters.get('mqtt')
         if mqtt is not None:
             mqtt.publish(self.export_state())
         if self.mini is not None:
-            index = self.display_index(snapshot)
-            buffer = list(self.live.get(index, []))
-            self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
+            if shown_stale:
+                self.mini.show_no_data()
+            else:
+                index = self.display_index(snapshot)
+                buffer = list(self.live.get(index, []))
+                self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
 
     def _record_changes(self, changes) -> None:
         if self.history is None:
@@ -969,12 +981,16 @@ class App:
                 self.window.update_snapshot(self.snapshot)
                 shown = self.display_index(self.snapshot)
                 if self.is_stale(shown):
-                    # Kein Router meldet mehr: kleine Anzeigen nicht mit der letzten Rate stehen lassen
-                    self.tray.update(0.0, 0.0, f"{self.wan_label(shown)}  ·  {_('keine Daten')}")
-                    if self.taskbar is not None:
-                        self.taskbar.update_values(None, None)
-                    if self.mini is not None:
-                        self.mini.show_no_data()
+                    # Kein Router meldet mehr: kleine Anzeigen nicht mit der letzten Rate stehen lassen (nur einmal zeichnen)
+                    if not self._shown_no_data:
+                        self._shown_no_data = True
+                        self.tray.update(0.0, 0.0, f"{self.wan_label(shown)}  ·  {_('keine Daten')}")
+                        if self.taskbar is not None:
+                            self.taskbar.update_values(None, None)
+                        if self.mini is not None:
+                            self.mini.show_no_data()
+                else:
+                    self._shown_no_data = False
             active = self.snapshot.active_index if self.snapshot else None
             quality, q_level = self.quality_text()
             congestion = self.congestion_text()

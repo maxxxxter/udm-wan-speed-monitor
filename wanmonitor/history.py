@@ -122,8 +122,15 @@ class History:
 
     def wan_indexes(self) -> list[int]:
         """Alle Leitungen, zu denen Messwerte oder Volumen gespeichert sind."""
-        rows = self.db.execute('SELECT DISTINCT wan FROM volume').fetchall()   # klein: eine Zeile je Tag und Leitung
-        return sorted({int(r[0]) for r in rows})
+        now = time.monotonic()
+        cached = getattr(self, '_wan_cache', None)
+        if cached and now - cached[0] < 300:
+            return cached[1]
+        # Ergebnis wird 5 Minuten gecacht, deshalb ist der Blick in samples (auch alte Verlaeufe) unkritisch
+        rows = self.db.execute('SELECT wan FROM volume UNION SELECT wan FROM samples').fetchall()
+        result = sorted({int(r[0]) for r in rows})
+        self._wan_cache = (now, result)
+        return result
 
     def series(self, wan: int, since: float, step: float) -> list[tuple[float, float, float, float | None]]:
         """Mittelwerte ab ``since`` in Schritten von ``step`` Sekunden: (Zeit, Download, Upload, Ping)."""
