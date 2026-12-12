@@ -2,6 +2,7 @@
 import base64
 import io
 import ssl
+import time
 from pathlib import Path
 
 import pytest
@@ -400,3 +401,101 @@ def test_failed_speedtest_start_unblocks():
     app.speedtest_started = 5.0
     PollingMixin._on_speedtest(app, {'running': False, 'down_mbps': None})
     assert app.speedtest_started == 0.0
+
+
+def test_stop_during_brake_activation_releases_and_skips_test():
+    """Runde 1, P1: Beenden waehrend die Bremse eingeschaltet wird, loest sie danach und startet keinen Test."""
+    import threading
+    from wanmonitor.monitor import Monitor
+
+    entered, proceed = threading.Event(), threading.Event()
+    calls = []
+
+    class Client:
+        logged_in = True
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            if enabled:
+                entered.set()
+                proceed.wait(2)
+        def start_speedtest(self):
+            calls.append('test')
+        def snapshot(self):
+            raise AssertionError('nach Stop keine Abfrage')
+        def logout(self):
+            calls.append('logout')
+
+    mon = Monitor(Client, interval=0.01)
+    mon.brake_rule = 'Bremse'
+    mon.commands.put('speedtest')
+    mon.start()
+    assert entered.wait(2)
+    stopper = threading.Thread(target=mon.stop, kwargs={'wait': 3})
+    stopper.start()
+    time.sleep(0.1)
+    proceed.set()
+    stopper.join(5)
+    mon._thread.join(5)
+    assert 'test' not in calls
+    assert calls[0] is True and False in calls and calls[-1] == 'logout'
+    assert mon.brake_since == 0.0
+
+
+def test_speedtest_deadline_even_when_queries_fail(monkeypatch):
+    """Runde 1, P2: die Frist des Speedtests laeuft auch ab, wenn jede Abfrage scheitert."""
+    import threading
+    from unifi_core import UdmError
+    from wanmonitor import monitor as monmod
+
+    stop = threading.Event()
+    clock = [1000.0]
+    monkeypatch.setattr(monmod.time, 'time', lambda: clock[0])
+
+    class Client:
+        logged_in = True
+        def start_speedtest(self):
+            pass
+        def snapshot(self):
+            clock[0] += 200
+            if clock[0] > 1500:
+                stop.set()
+            raise UdmError('weg')
+        def logout(self):
+            pass
+
+    mon = monmod.Monitor(Client, interval=0.0)
+    monkeypatch.setattr(stop, 'wait', lambda t=None: stop.is_set())
+    mon.commands.put('speedtest')
+    mon._run(stop)
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('speedtest', {'running': False}) in items
+
+
+def test_history_rollback_keeps_observed_and_consumers(tmp_path, monkeypatch):
+    """Runde 1, P2: nach einem gescheiterten Commit gehen Beobachtungszeit und Verbraucher nicht verloren."""
+    import sqlite3
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+
+    history = History(tmp_path / 'h.sqlite')
+    t = time.time() // 10 * 10
+    history.add(Snapshot(t, [WanReading(1, 1.0, 1.0)]))
+    history.add(Snapshot(t + 2, [WanReading(1, 1.0, 1.0)]))
+    history.add_consumers(t, {'PC': 500.0})
+    real = history.db
+
+    class Failing:
+        def __getattr__(self, name):
+            return getattr(real, name)
+        def commit(self):
+            raise sqlite3.OperationalError('database is locked')
+
+    history.db = Failing()
+    with pytest.raises(sqlite3.OperationalError):
+        history.commit()
+    history.db = real
+    history.commit()
+    assert real.execute('SELECT seconds FROM observed WHERE wan = 1').fetchone()[0] == 2
+    assert history.top_consumers(t) == [('PC', 500.0)]
