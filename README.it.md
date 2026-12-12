@@ -30,7 +30,7 @@ I file non sono ancora firmati, quindi Windows SmartScreen può avvisare al prim
 - **Bufferbloat, jitter, perdita**: voto da A+ a F per ogni test, consulente Smart Queues con confronto prima/dopo e avviso di congestione dal vivo con la causa.
 - **Interruzioni e avvisi**: notifiche di Windows per interruzione, failover, nuovo IP pubblico o linea lenta. Opzionale via webhook (ntfy, Discord, Home Assistant) con test a un clic.
 - **Report**: report della tariffa secondo i criteri del regolatore tedesco, report settimanale, disponibilità in %, mappa di calore per ora del giorno, volume mensile con limite.
-- **Temi**: UniFi (predefinito), Silberpfeil metallico, Neon, Grafite, Chiaro, Alto contrasto, Terminal, Hacker. Crea, importa e condividi i tuoi nell’editor.
+- **Temi**: UniFi (predefinito), Silberpfeil metallico, Neon, Grafite, Chiaro, Alto contrasto, Terminal, Hacker, Radler Labs. Crea, importa e condividi i tuoi nell’editor.
 - **Più router e router di riserva**: router principale più fino a 4 altri in una finestra. Ognuno funziona in parallelo o come router di riserva che avvisa quando subentra, e si può disattivare senza eliminarlo.
 - **Lucchetto aperto**: compare un piccolo lucchetto quando un dispositivo invia molto traffico non cifrato (HTTP, FTP, Telnet, posta senza TLS) verso internet. L’app non vede mai i contenuti, solo ciò che segnala l’identificazione del traffico della UDM.
 - **Altro**: fino a 4 router, accesso con chiave API o account in sola lettura, MQTT con discovery di Home Assistant, endpoint Prometheus, puntina, indicatore nella barra delle applicazioni, mini finestra, test DNS, scheda da condividere, risparmio energetico, aggiornamenti automatici, 11 lingue, modalità portatile, modalità demo (`--demo`).

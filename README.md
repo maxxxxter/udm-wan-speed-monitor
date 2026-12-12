@@ -28,7 +28,7 @@ und dann „Trotzdem ausführen“ klicken. Jede Datei lässt sich mit `SHA256SU
 ## Neu in 2.0
 
 - **Theme-Editor**: jede Farbe, Schrift, Graph-Stil, Layout, Ecken-Radius und Deckkraft live ändern.
-  8 eingebaute Themes (UniFi als Standard, Silberpfeil, Neon, Graphit, Hell, Hoher Kontrast, Terminal, Hacker mit abschaltbarem Zeichenregen), eigene Themes speichern,
+  9 eingebaute Themes (UniFi als Standard, Silberpfeil, Neon, Graphit, Hell, Hoher Kontrast, Terminal, Hacker mit abschaltbarem Zeichenregen, Radler Labs im Look von radler-labs.de), eigene Themes speichern,
   als `.udmtheme` importieren und exportieren, Rückgängig mit Strg+Z, Kontrast-Warnung nach WCAG.
   Auf Wunsch folgt das Theme dem hellen oder dunklen Modus von Windows.
 - **Beliebig viele WANs**: WAN 1, 2, 3 … werden automatisch erkannt, mit eigenem Namen, Anbieter und Status

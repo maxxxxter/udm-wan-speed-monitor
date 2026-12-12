@@ -63,3 +63,10 @@ def test_default_theme_is_unifi():
     from wanmonitor import config as cfg
     assert th.DEFAULT_THEME == 'UniFi' and cfg.DEFAULTS['theme'] == 'UniFi'
     assert list(th.PRESETS)[0] == 'UniFi'
+
+
+def test_radler_labs_theme():
+    t = th.builtin('Radler Labs')
+    assert t.radius == 0 and t.font in th.FONTS and t.dark and t.author == 'Radler Labs'
+    assert t.color('background') == '#080f18' and t.color('down') == '#3c88fd'
+    assert th.contrast(t.color('muted'), t.color('card')) >= 4.5

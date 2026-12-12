@@ -112,6 +112,11 @@ PRESETS: dict[str, dict[str, Any]] = {
                                                 '#c8ffd4', '#3fa055', '#00ff41', '#7dffa0', '#e8ff3a', '#00ff41',
                                                 ok='#00ff41', warning='#e8ff3a', error='#ff3b3b', accent='#00ff41'),
                'font': 'Consolas', 'graph_style': 'line', 'line_width': 2.0, 'radius': 2, 'rain': True},
+    # Farben 1:1 aus radler-labs.de (terminal.css, OKLCH nach sRGB umgerechnet): Papier, Tinte, ein UniFi-Blau, eckig, Monospace
+    'Radler Labs': {'dark': True, 'colors': _palette('#080f18', '#080f18', '#0e1623', '#0e1623', '#232e3f', '#3a4c63',
+                                                     '#eef2f7', '#8a9aae', '#3c88fd', '#65adff', '#c8d2de', '#8a9aae',
+                                                     ok='#65adff', warning='#e2b85c', error='#ef7a72', accent='#3c88fd'),
+                    'font': 'Cascadia Mono', 'graph_style': 'area', 'line_width': 2.0, 'radius': 0, 'author': 'Radler Labs'},
 }
 
 
