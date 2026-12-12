@@ -395,7 +395,7 @@ def _remap_router_wans(config: dict[str, Any], exported: Any, local: list[dict[s
     # hiesiger Router aussen vor bleibt; sonst bleibt die bisherige Auswahl dieses PCs
     imported_visible = config.get('visible_wans', [])
     mapped = [move(w) for w in imported_visible]
-    if not imported_visible or (not untouched and all(m is not None for m in mapped)):
+    if not untouched and all(m is not None for m in mapped):
         config['visible_wans'] = sorted({m for m in mapped if m is not None})
     else:
         config['visible_wans'] = list(current.get('visible_wans', []))

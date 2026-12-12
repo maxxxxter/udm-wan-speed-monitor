@@ -506,3 +506,14 @@ def test_import_keeps_local_routers(tmp_path):
     r = cfg.import_settings(cur, f)
     assert r['wan_names'] == {'1': 'Haupt', '101': 'C1'} and r['plans'] == {'101': {'down': 50.0}}
     assert r['volume_limits'] == {'101': 5.0} and r['visible_wans'] == []
+
+
+def test_import_empty_visibility_keeps_local_choice(tmp_path):
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 2, 'routers': [{'name': 'C', 'host': '10.0.0.3', 'id': 1}], 'visible_wans': [1]})
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, 'visible_wans': []}), encoding='utf-8')
+    assert cfg.import_settings(cur, f)['visible_wans'] == [1]
+    solo = cfg.normalize({'visible_wans': [1]})
+    assert cfg.import_settings(solo, f)['visible_wans'] == []
