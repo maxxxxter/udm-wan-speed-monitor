@@ -253,7 +253,7 @@ def test_router_role_and_switch():
     assert r['role'] == 'standby' and not cfg.router_enabled(r)
     assert cfg._normalize_router({'role': 'boss', 'enabled': 'maybe'})['role'] == 'parallel'
     assert cfg.router_enabled(cfg._normalize_router({}))
-    conf = {'routers': [r, cfg._normalize_router({'name': 'Büro'})]}
+    conf = cfg.normalize({'routers': [r, {'name': 'Büro'}]})   # alte Einstellungen: Kennung = Position
     assert cfg.router_is_standby(conf, 1) and not cfg.router_is_standby(conf, 2) and not cfg.router_is_standby(conf, 0)
 
 
@@ -417,3 +417,36 @@ def test_display_index_prefers_fresh_line():
     assert App.display_index(fake, snap) == 101
     fake.history, fake.known_wans = None, []
     assert App.report_wans(fake) == [1]
+
+
+def test_router_ids_stable():
+    """Feste Router-Kennungen (2.0.2): Uebernahme alter Einstellungen, Entfernen verschiebt nichts, keine Wiederverwendung."""
+    from wanmonitor import config as cfg
+    old = cfg.normalize({'routers': [{'name': 'A'}, {'name': 'B'}, {'name': 'C'}]})
+    assert cfg.router_ids(old) == [1, 2, 3] and old['router_next_id'] == 4
+    # A entfernen: B und C behalten 2 und 3, ihre Leitungen 201 / 301 bleiben ihre
+    old['routers'] = old['routers'][1:]
+    conf = cfg.normalize(old)
+    assert cfg.router_ids(conf) == [2, 3]
+    assert cfg.wan_name(conf, 201) == 'B · WAN 1' and cfg.router_entry(conf, 3)['name'] == 'C'
+    assert cfg.router_entry(conf, 1) is None and cfg.router_entry(conf, 0) is None
+    # Neuer Router erbt nicht die Kennung 1 des entfernten A
+    conf['routers'].append({'name': 'D'})
+    cfg.ensure_router_ids(conf)
+    assert cfg.router_ids(conf) == [2, 3, 4] and conf['router_next_id'] == 5
+    # Ungueltige oder doppelte Kennungen werden ersetzt
+    bad = cfg.normalize({'router_next_id': 1, 'routers': [{'name': 'X', 'id': 2}, {'name': 'Y', 'id': 2}, {'name': 'Z', 'id': 'q'}]})
+    ids = cfg.router_ids(bad)
+    assert ids[0] == 2 and len(set(ids)) == 3 and all(1 <= i <= cfg.MAX_ROUTER_ID for i in ids)
+    # Sind alle Kennungen verbraucht, wird die kleinste freie wiederverwendet
+    full = {'router_next_id': 10, 'routers': [{'id': 9}, {}]}
+    cfg.ensure_router_ids(full)
+    assert cfg.router_ids(full) == [9, 1]
+    # Leitungseinstellungen entfernter Router werden aufgeraeumt
+    conf.update(wan_names={'1': 'Haupt', '101': 'alt', '201': 'B1'}, plans={'102': {'down': 50}}, volume_limits={'101': 5.0},
+                visible_wans=[1, 101, 201])
+    cfg.prune_router_wans(conf, {1})
+    assert conf['wan_names'] == {'1': 'Haupt', '201': 'B1'} and conf['plans'] == {} and conf['volume_limits'] == {}
+    assert conf['visible_wans'] == [1, 201]
+    # Labels nach Position, Hauptrouter ist Router 1
+    assert cfg.router_label(cfg.normalize({'routers': [{'name': ''}]}), 1) == 'Router 2'

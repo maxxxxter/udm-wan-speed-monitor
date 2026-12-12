@@ -476,6 +476,8 @@ class SettingsWindow(tk.Toplevel):
                 data['tls_fingerprint'] = ''
             else:
                 data['tls_fingerprint'] = old.get('tls_fingerprint', '')
+            if 'id' in old:
+                data['id'] = old['id']   # feste Kennung behalten, daran haengen Verlauf und Leitungseinstellungen
             self.routers[index] = data
         self._fill_routers()
 
@@ -684,6 +686,7 @@ class SettingsWindow(tk.Toplevel):
 
     def save(self) -> None:
         values = self._collect()
+        cfg.ensure_router_ids(values)   # neue Router genau einmal mit Kennung versehen
         extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
             self.show_page('connection')
