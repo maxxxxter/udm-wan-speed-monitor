@@ -123,7 +123,7 @@ def test_websocket_frames_roundtrip():
     text = next(reader.messages(pongs.append))
     assert pongs == [b'hi'] and gateway_devices(text) == [{'type': 'udm', 'wan1': {'rx_bytes-r': 1}}]
     frame = encode_frame(b'abc', mask=b'\x01\x02\x03\x04')
-    assert frame[:2] == bytes([0x81, 0x83]) and bytes(b ^ m for b, m in zip(frame[6:], b'\x01\x02\x03')) == b'abc'
+    assert frame[:2] == bytes([0x81, 0x83]) and bytes(b ^ m for b, m in zip(frame[6:], b'\x01\x02\x03', strict=True)) == b'abc'
     assert gateway_devices('{"meta": {"message": "sta:sync"}, "data": [{"type": "udm"}]}') == []
     assert gateway_devices('kein json') == []
 
@@ -399,7 +399,8 @@ def test_alert_timer_resets_after_gap():
     from unifi_core.model import Snapshot, WanReading
     from wanmonitor.alerts import AlertEngine
     engine = AlertEngine({'alert_low_enabled': True, 'alert_low_mbps': 100, 'alert_low_minutes': 5, 'poll_seconds': 2.0})
-    slow = lambda ts: Snapshot(ts, [WanReading(1, 1e6, 1e6, 5, True, True)], 'gw')
+    def slow(ts):
+        return Snapshot(ts, [WanReading(1, 1e6, 1e6, 5, True, True)], 'gw')
     engine.from_snapshot(slow(1000.0))
     assert engine.from_snapshot(slow(1000.0 + 400)) == []   # Pause zaehlt nicht
     assert engine.since_low[1] == 1400.0

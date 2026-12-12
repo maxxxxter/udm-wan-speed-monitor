@@ -56,7 +56,7 @@ class AlertEngine:
                 result.append(Notification(f'recovered:{change.wan}', _('{name} ist wieder online').format(name=name),
                                            _('Die Verbindung steht wieder.'), change.wan, 'info'))
             elif change.kind == 'failover' and self.config.get('notify_failover', True):
-                old, new = (change.detail.split('>') + ['', ''])[:2]
+                old, new = ([*change.detail.split('>'), '', ''])[:2]
                 result.append(Notification('failover', _('Umschaltung auf {name}').format(name=name),
                                            _('Der Internetverkehr läuft jetzt über {new} statt {old}.').format(
                                                new=self.name(int(new or change.wan)), old=self.name(int(old or 0))),
@@ -129,8 +129,8 @@ def send_webhook(url: str, note: Notification, done=None) -> None:
                 headers = {'Content-Type': 'application/json'}
                 data = json.dumps({'title': note.title, 'message': note.message, 'wan': note.wan, 'level': note.level,
                                    'content': f'**{note.title}**\n{note.message}', 'source': 'udm-wan-speed-monitor'}).encode('utf-8')
-            req = request.Request(url, data=data, headers={'User-Agent': 'udm-wan-speed-monitor', **headers}, method='POST')
-            with request.urlopen(req, timeout=8) as response:
+            req = request.Request(url, data=data, headers={'User-Agent': 'udm-wan-speed-monitor', **headers}, method='POST')  # noqa: S310
+            with request.urlopen(req, timeout=8) as response:  # noqa: S310 (Schema oben auf http/https geprueft)
                 response.read(2048)
                 status = response.status
             if done:

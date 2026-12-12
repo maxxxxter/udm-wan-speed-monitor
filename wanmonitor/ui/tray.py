@@ -28,7 +28,7 @@ def _font(size: int):
 
 
 class Tray:
-    def __init__(self, app: 'App') -> None:
+    def __init__(self, app: App) -> None:
         self.app = app
         self.icon = None
         self.available = False

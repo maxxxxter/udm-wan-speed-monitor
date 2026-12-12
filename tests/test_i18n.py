@@ -16,7 +16,8 @@ def load(path):
 
 
 EN = load(ROOT / 'locales' / 'en.json')
-DYNAMIC = ['Neues Gerät', 'Neue IP-Adresse', 'Verbindung', 'Anzeige', 'Tarif', 'Benachrichtigungen', 'Verlauf', 'System', 'Ausfall', 'UDM nicht erreichbar',
+DYNAMIC = ['Neues Gerät', 'Neue IP-Adresse', 'Verbindung', 'Anzeige', 'Tarif', 'Benachrichtigungen', 'Verlauf', 'System', 'Ausfall',
+           'UDM nicht erreichbar',
            'Umschaltung', 'Alarm', 'Speedtest', 'Fläche', 'Linie', 'Säulen', 'Standard', 'Kompakt', 'Eine Zeile', 'Nur Zahlen',
            'Weitere Router', 'Tarif und Volumen', 'Qualität und Speedtest', 'Weitergabe', 'Flach', 'Metallisch',
            'Automatisch: kbit/s, Mbit/s, Gbit/s', 'Automatisch: kbps, Mbps, Gbps', 'Immer Mbit/s', 'Immer Gbit/s',

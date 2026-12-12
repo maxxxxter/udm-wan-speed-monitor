@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 
 from .. import APP_NAME
 from ..i18n import _, language
-from ..theme import (COLOR_TOKENS, DEFAULT_THEME, EXTENSION, FONTS, GRAPH_STYLES, FINISHES, HEX, LAYOUTS, PRESETS, Theme, contrast_warnings, from_dict,
+from ..theme import (COLOR_TOKENS, DEFAULT_THEME, EXTENSION, FINISHES, FONTS, GRAPH_STYLES, HEX, LAYOUTS, PRESETS, Theme,
+                     contrast_warnings, from_dict,
                      from_json)
 from .settings import style_ttk
 from .widgets import FlatButton
@@ -22,7 +23,7 @@ LAYOUT_LABELS = {'standard': 'Standard', 'compact': 'Kompakt', 'row': 'Eine Zeil
 
 
 class ThemeEditor(tk.Toplevel):
-    def __init__(self, app: 'App') -> None:
+    def __init__(self, app: App) -> None:
         super().__init__(app.root)
         self.app = app
         self.original = copy.deepcopy(app.theme)
@@ -292,9 +293,8 @@ class ThemeEditor(tk.Toplevel):
         self.destroy()
 
     def cancel(self) -> None:
-        if self.theme.to_dict() != self.original.to_dict():
-            if not messagebox.askyesno(APP_NAME, _('Änderungen verwerfen?'), parent=self):
-                return
+        if self.theme.to_dict() != self.original.to_dict() and not messagebox.askyesno(APP_NAME, _('Änderungen verwerfen?'), parent=self):
+            return
         if self._preview_job:
             self.after_cancel(self._preview_job)
         self.app.apply_theme(self.original)

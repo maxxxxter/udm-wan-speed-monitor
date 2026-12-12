@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 import tkinter as tk
-from typing import Sequence
+from collections.abc import Sequence
 
 from ..theme import Theme, blend
 from .widgets import format_rate, round_rect
@@ -55,10 +55,10 @@ class Chart(tk.Canvas):
         inner_h = h - pad_top - 2
         if self.kind == 'ping':
             values = [p[3] for p in self.points if p[3] is not None]
-            top = max(values + [20.0]) * 1.2
+            top = max([*values, 20.0]) * 1.2
         else:
             values = [max(p[1], p[2]) for p in self.points]
-            top = max(values + [1e6])
+            top = max([*values, 1000000.0])
             if t.show_plan_line and self.plan_down:
                 top = max(top, self.plan_down)
             top *= 1.12
@@ -84,7 +84,7 @@ class Chart(tk.Canvas):
         style = t.graph_style
         if style == 'bars':
             slot = max(2.0, w / max(1, min(len(self.points), 400)))
-            for (x, y), (_, yu) in zip(down, up):
+            for (x, y), (_, yu) in zip(down, up, strict=True):
                 self.create_rectangle(x - slot * 0.42, y, x + slot * 0.08, h, fill=t.color('down'), outline='')
                 self.create_rectangle(x + slot * 0.08, yu, x + slot * 0.42, h, fill=t.color('up'), outline='')
         else:

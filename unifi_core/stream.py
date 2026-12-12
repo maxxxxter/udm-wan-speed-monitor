@@ -13,7 +13,8 @@ import os
 import socket
 import ssl
 import struct
-from typing import Any, Callable, Iterator
+from typing import Any
+from collections.abc import Callable, Iterator
 from urllib import parse as urlparse
 
 from .client import UdmClient, UdmError
@@ -149,7 +150,7 @@ class EventStream:
         status = head.split(b'\r\n', 1)[0].decode('latin-1')
         if ' 101 ' not in status + ' ':
             raise StreamClosed(f'Event-Stream abgelehnt ({status.strip()})')
-        expected = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+        expected = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()  # noqa: S324 (RFC 6455)
         if expected.encode() not in head:
             raise StreamClosed('Handshake-Pruefsumme stimmt nicht')
         self.sock = sock
@@ -179,7 +180,7 @@ class EventStream:
         try:
             for message in reader.messages(self.pong):
                 yield from gateway_devices(message)
-        except (ssl.SSLError, socket.timeout) as exc:
+        except (TimeoutError, ssl.SSLError) as exc:
             raise StreamClosed(str(exc)) from exc
         finally:
             self.close()

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
-from typing import Callable
+from collections.abc import Callable
 
 from ..i18n import number
 from ..theme import Theme, blend

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 class MiniWindow(tk.Toplevel):
-    def __init__(self, app: 'App') -> None:
+    def __init__(self, app: App) -> None:
         super().__init__(app.root)
         self.app = app
         self.overrideredirect(True)

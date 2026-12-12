@@ -79,11 +79,13 @@ def render_html(week: Week) -> str:
     rows = ''
     for w in week.wans:
         avail = '–' if w.availability is None else f'{number(w.availability, 2)} %'
-        speed = '–' if w.down_avg is None else f'{w.down_avg:.0f} Mbit/s' + (f' ({w.down_avg / w.plan_down * 100:.0f} % vom Tarif)' if w.plan_down else '')
+        share = f' ({w.down_avg / w.plan_down * 100:.0f} % vom Tarif)' if w.plan_down and w.down_avg is not None else ''
+        speed = '–' if w.down_avg is None else f'{w.down_avg:.0f} Mbit/s{share}'
         rows += (f'<tr><td>{esc(w.name)}</td><td>{avail}</td><td>{w.outages}</td><td>{format_duration(w.longest) if w.outages else "–"}</td>'
                  f'<td>{format_bytes(w.volume)}</td><td>{w.tests}</td><td>{esc(speed)}</td></tr>')
     quality = ('<p>Noch keine Qualitätsmessung.</p>' if week.rtt is None else
-               f'<p>Ping Ø <b>{week.rtt:.0f} ms</b> · Jitter Ø <b>{(week.jitter or 0):.0f} ms</b> · Paketverlust Ø <b>{number(week.loss or 0, 2)} %</b></p>')
+               f'<p>Ping Ø <b>{week.rtt:.0f} ms</b> · Jitter Ø <b>{(week.jitter or 0):.0f} ms</b> · '
+               f'Paketverlust Ø <b>{number(week.loss or 0, 2)} %</b></p>')
     busy = ''.join(f'<li>{_(DAY_KEYS[d])} {h:02d}–{(h + 1) % 24:02d} Uhr: Ping Ø {v:.0f} ms</li>' for d, h, v in week.busy)
     consumers = ''.join(f'<tr><td>{esc(n)}</td><td>{format_bytes(b)}</td></tr>' for n, b in week.consumers)
     return f'''<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Wochenbericht {day(week.until)}</title>

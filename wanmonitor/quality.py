@@ -16,6 +16,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+import itertools
 
 log = logging.getLogger('wanmon')
 
@@ -40,7 +41,7 @@ def summarize(rtts: list[float | None]) -> Quality:
     loss = 100.0 * (len(rtts) - len(received)) / len(rtts)
     if not received:
         return Quality(len(rtts), loss, None, None, None)
-    diffs = [abs(b - a) for a, b in zip(received, received[1:])]
+    diffs = [abs(b - a) for a, b in itertools.pairwise(received)]
     return Quality(len(rtts), loss, statistics.fmean(received), statistics.fmean(diffs) if diffs else 0.0, max(received))
 
 
@@ -67,10 +68,7 @@ def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
         cmd = ['ping', '-n', '1', '-w', str(int(timeout * 1000)), target]
     else:
         cmd = ['ping', '-n', '-c', '1', '-W', str(max(1, int(timeout))), target]
-    try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, **_no_window())
-    except (OSError, subprocess.SubprocessError):
-        raise
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, check=False, **_no_window())
     match = _RTT.search(result.stdout or '')
     if result.returncode != 0 or not match:
         return None

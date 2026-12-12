@@ -14,7 +14,8 @@ import json
 import ssl
 import threading
 import time
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 from urllib import error, parse as urlparse, request
 
 from .model import Snapshot
@@ -51,8 +52,7 @@ def normalize_host(host: str) -> str:
     if not host:
         return ''
     if '://' in host:
-        scheme, rest = host.split('://', 1)
-        host = rest  # nur HTTPS: Zugangsdaten nie unverschluesselt senden
+        host = host.split('://', 1)[1]  # nur HTTPS: Zugangsdaten nie unverschluesselt senden
     return 'https://' + host
 
 
@@ -70,7 +70,7 @@ class _SafeRedirects(request.HTTPRedirectHandler):
 class _PinningHandler(request.HTTPSHandler):
     """HTTPS-Handler, der nach dem TLS-Handshake den Fingerabdruck prueft."""
 
-    def __init__(self, client: 'UdmClient') -> None:
+    def __init__(self, client: UdmClient) -> None:
         self.client = client
         super().__init__(context=client.ssl_context)
 
@@ -158,7 +158,9 @@ class UdmClient:
             headers['X-API-KEY'] = self.api_key
         elif self.csrf:
             headers['X-CSRF-Token'] = self.csrf
-        req = request.Request(self.host + path, data=data, headers=headers, method=method or ('POST' if data is not None else 'GET'))
+        # self.host ist durch normalize_host immer https://
+        req = request.Request(self.host + path, data=data, headers=headers,  # noqa: S310
+                              method=method or ('POST' if data is not None else 'GET'))
         try:
             with self.opener.open(req, timeout=self.timeout) as response:
                 token = response.headers.get('X-Updated-CSRF-Token') or response.headers.get('X-CSRF-Token')
@@ -183,12 +185,13 @@ class UdmClient:
                 if exc.code == 429:
                     raise UdmAuthError('Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig, bitte einige Minuten warten.') from exc
                 if exc.code == 499:
-                    raise UdmAuthError('Das Konto verlangt eine Zwei-Faktor-Anmeldung (2FA). Bitte ein lokales Konto ohne 2FA oder einen API-Schlüssel verwenden.') from exc
+                    raise UdmAuthError('Das Konto verlangt eine Zwei-Faktor-Anmeldung (2FA). '
+                                       'Bitte ein lokales Konto ohne 2FA oder einen API-Schlüssel verwenden.') from exc
             raise UdmError(f'HTTP {exc.code} bei {path}') from exc
         except error.URLError as exc:
             reason = exc.reason
             if isinstance(reason, CertificateMismatch):
-                raise reason
+                raise reason from None
             raise UdmError(describe_connection_error(self.host, reason)) from exc
         except ssl.SSLError as exc:
             raise UdmError(describe_connection_error(self.host, exc)) from exc

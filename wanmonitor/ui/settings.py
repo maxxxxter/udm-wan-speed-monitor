@@ -56,7 +56,7 @@ def style_ttk(root: tk.Misc, theme) -> ttk.Style:
 
 
 class SettingsWindow(tk.Toplevel):
-    def __init__(self, app: 'App', page: str = 'connection') -> None:
+    def __init__(self, app: App, page: str = 'connection') -> None:
         super().__init__(app.root)
         self.app = app
         self.title(_('Einstellungen'))
@@ -274,7 +274,8 @@ class SettingsWindow(tk.Toplevel):
         shown.trace_add('write', lambda *_a: units.set(next((c for c, n in unit_names.items() if n == shown.get()), 'bits')))
         self.unit_display = shown
         self._row(f, _('Einheiten'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(unit_names.values()), state='readonly', width=34),
-                  _('Bit wie beim Tarif und bei Speedtests, Byte wie bei Downloads im Browser oder in Steam. Binär zählt wie Windows-Explorer mit 1024.'))
+                  _('Bit wie beim Tarif und bei Speedtests, Byte wie bei Downloads im Browser oder in Steam. '
+                    'Binär zählt wie Windows-Explorer mit 1024.'))
         names = self.app.themes.names()
         theme = self._var('theme')
         self._row(f, _('Theme'), lambda p: ttk.Combobox(p, textvariable=theme, values=names, state='readonly', width=24))
@@ -380,7 +381,8 @@ class SettingsWindow(tk.Toplevel):
                   '6': _('alle 6 Stunden'), '12': _('alle 12 Stunden'), '24': _('täglich')}
         shown = tk.StringVar(value=labels.get(every.get(), labels['0']))
         shown.trace_add('write', lambda *_a: every.set(next((k for k, v in labels.items() if v == shown.get()), '0')))
-        self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()), state='readonly', width=18),
+        self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()),
+                                                                                   state='readonly', width=18),
                   _('Empfohlen. Startet erst, wenn höchstens 5 % des Tarifs auf der Leitung los sind (wartet bis zu 30 Minuten). '
                     'War trotzdem viel los, rechnet die App den fremden Verkehr heraus.'))
         ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
@@ -630,7 +632,7 @@ class SettingsWindow(tk.Toplevel):
         folder = str(paths.data_dir())
         try:
             if hasattr(os, 'startfile'):
-                os.startfile(folder)  # type: ignore[attr-defined]
+                os.startfile(folder)  # type: ignore[attr-defined]  # noqa: S606 (eigener Datenordner)
             else:
                 subprocess.Popen(['xdg-open', folder])
         except OSError:
@@ -782,7 +784,8 @@ class RouterDialog(tk.Toplevel):
                   style='Hint.TLabel', wraplength=380).grid(row=len(rows) + 2, column=0, columnspan=2, sticky='w')
         enabled = tk.BooleanVar(value=self.vars['enabled'].get() != 'off')
         ttk.Checkbutton(body, text=_('Aktiv'), variable=enabled,
-                        command=lambda: self.vars['enabled'].set('on' if enabled.get() else 'off')).grid(row=len(rows) + 3, column=1, sticky='w', padx=8, pady=3)
+                        command=lambda: self.vars['enabled'].set('on' if enabled.get() else 'off')).grid(
+            row=len(rows) + 3, column=1, sticky='w', padx=8, pady=3)
         self.message = ttk.Label(body, text='', style='Hint.TLabel')
         self.message.grid(row=len(rows) + 4, column=0, columnspan=2, sticky='w', pady=(8, 0))
         buttons = ttk.Frame(body)

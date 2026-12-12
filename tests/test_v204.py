@@ -127,7 +127,7 @@ def test_manual_update_check_states(monkeypatch):
     for result, state in ((None, 'none'), (updates.Release(version='9.9.9', url='u'), 'new')):
         monkeypatch.setattr(appmod.updates, 'latest', lambda r=result: r)
         got = []
-        appmod.App.check_updates_now(fake, lambda s, t: got.append(s))
+        appmod.App.check_updates_now(fake, lambda s, t, got=got: got.append(s))
         flush()
         assert got == [state]
 

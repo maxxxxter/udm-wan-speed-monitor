@@ -1,0 +1,18 @@
+# Strenge, aber praxistaugliche Regeln. Laufen in CI bei jedem PR.
+line-length = 150
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "RUF", "PLE", "PLW", "S"]
+ignore = [
+  "RUF001", "RUF002", "RUF003",  # deutsche Typografie (– „ “ …) ist gewollt
+  "SIM105",                      # try/except/pass ist hier lesbarer als contextlib.suppress
+  "S101",                        # assert in Tests
+  "S603", "S607",                # subprocess mit festen Programmen (ping, cmd) ist gewollt
+  "S110",                        # bewusstes Schlucken in UI-Rueckfallpfaden, jeweils kommentiert
+  "PLW0603",                     # module-globale Sprache/Schriften
+  "S311",                        # random nur fuer Demo-Daten und Animation, nie fuer Sicherheit
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["S", "RUF012", "B017", "PLW"]
