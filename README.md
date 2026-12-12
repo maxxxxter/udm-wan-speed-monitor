@@ -2,6 +2,9 @@
 
 [![Download](https://img.shields.io/badge/Download-Neueste%20Version-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Test und Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
+[![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-blue)](LICENSE)
+
+**Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [Projektseite](https://maxxxxter.github.io/udm-wan-speed-monitor/)
 
 Desktop-App für Windows, die live zeigt, was über die Internetleitungen deiner UniFi Dream Machine läuft:
 Download, Upload und Ping je WAN, welche Leitung gerade aktiv ist, wie viel vom gebuchten Tarif du nutzt
@@ -31,7 +34,7 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Mini-Fenster** zum Anpinnen und **Live-Werte im Infobereich-Symbol**.
 - **Sicherer**: Das Zertifikat der UDM wird beim ersten Verbinden gemerkt und danach bei jeder Verbindung geprüft.
   Version 1.x hat die Prüfung komplett abgeschaltet.
-- **Englische Oberfläche**, portabler Modus, Diagnose-Export, Einstellungen sichern und übertragen, Update-Hinweis.
+- **Oberfläche in 8 Sprachen** (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch), portabler Modus, Diagnose-Export, Einstellungen sichern und übertragen, Update-Hinweis.
 - **Anmeldung mit API-Schlüssel** (UniFi Network ab 9) statt Passwort, oder klassisch mit einem Nur-Anzeigen-Konto.
 - **Echtzeit** über den Event-Stream der UDM, ohne Dauer-Abfrage. Fällt er aus, fragt die App wie gewohnt ab.
 - **Großverbraucher**: Die Zeile füllt sich mit dem Anteil am Verkehr, ab 50 % rot mit Blitz. Flamme neben dem Namen
@@ -49,6 +52,13 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Home Assistant (MQTT mit Auto-Discovery)** und **Prometheus**-Endpunkt für Grafana.
 - **Pin-Nadel** in der Titelleiste: Fenster vorne halten oder nach hinten schicken.
 - **Theme „Silberpfeil“** in gebürstetem Metall.
+- **Verfügbarkeit und Ausfall-Liste**, **Heatmap nach Tageszeit** (wann ist die Leitung langsam?).
+- **Wochenbericht** als HTML, **Hinweis bei neuer öffentlicher IP**, **DNS-Check** (Cloudflare, Google, Quad9 im Vergleich).
+- **Ergebnis-Karte zum Teilen**: der letzte Speedtest als Bild im Look deines Themes.
+- **Stromsparmodus**: im Akkubetrieb oder bei verstecktem Fenster wird seltener gemessen.
+- Optional: **Ampel für Videocall und Gaming**, **Warnung bei neuen Geräten**, **Messung der Umschaltzeit** bei Failover.
+- **Webhook-Test** per Knopfdruck, mit Antwort des Dienstes direkt daneben.
+- **Automatische Updates**: neue Version herunterladen, Prüfsumme kontrollieren, ersetzen. Nur nach deiner Bestätigung.
 - **Demo-Modus** zum Ausprobieren ohne Router: `udm-wan-speed-monitor-2.0.0.exe --demo`
 
 Großverbraucher aufgeklappt:
@@ -63,6 +73,11 @@ Theme-Editor:
 
 ![Theme-Editor](assets/screenshot-2.0-theme-editor.png)
 
+Bufferbloat-Ratgeber und Heatmap:
+
+![Bufferbloat-Ratgeber](assets/screenshot-2.0-ratgeber.png)
+![Heatmap nach Tageszeit](assets/screenshot-2.0-heatmap.png)
+
 ## Einrichtung
 
 1. Auf der UDM unter *Einstellungen → Admins & Benutzer* ein **lokales** Konto anlegen, Rolle **Nur Anzeigen**, ohne 2FA.
@@ -73,6 +88,20 @@ Theme-Editor:
 
 Passwort und API-Schlüssel werden mit Windows-DPAPI verschlüsselt und ist nur auf deinem PC lesbar. Einstellungen aus Version 1.x
 werden automatisch übernommen.
+
+## Datenschutz
+
+- Alle Messwerte bleiben in einer SQLite-Datei auf deinem PC. Kein Konto, keine Cloud, keine Telemetrie.
+- Ins Internet gehen nur: der Ping zum eingestellten Ziel und die Update-Prüfung bei GitHub (abschaltbar).
+- Webhook, MQTT, Prometheus und DNS-Check laufen nur, wenn du sie selbst einschaltest.
+- Diagnose-Export und Einstellungs-Export enthalten nie Passwort oder API-Schlüssel.
+
+## Übersetzen
+
+Jede Sprache ist eine JSON-Datei in [`wanmonitor/locales/`](wanmonitor/locales/). Schlüssel ist der deutsche Text,
+Wert die Übersetzung, Platzhalter wie `{name}` bleiben stehen. Eigene Dateien kannst du in den Datenordner der App
+unter `locales/` legen, sie erscheinen dann in der Sprachauswahl. Neue Sprachen gern als Pull Request,
+`python -m pytest tests/test_i18n.py` prüft auf Vollständigkeit.
 
 ## Themes selbst bauen
 
@@ -129,4 +158,6 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 
 ## Lizenz
 
-CC BY 4.0, Maxxter. Weitergabe und Bearbeitung sind erlaubt, wenn der Urheber genannt wird.
+**GPL-3.0-or-later**, © Maxxter. Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
+forken und weitergeben. Wer eine eigene Version verteilt, muss deren Quellcode ebenfalls unter der GPL offenlegen
+und den Urheber nennen. Versionen bis 1.x wurden unter CC BY 4.0 veröffentlicht und bleiben es.
