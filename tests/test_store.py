@@ -47,23 +47,68 @@ def test_build_script_version_matches():
 
 
 def test_migrate_classic_copies_once(tmp_path):
+    import sqlite3
     from wanmonitor import paths
     source, target = tmp_path / 'alt', tmp_path / 'LocalState'
     (source / 'themes').mkdir(parents=True)
     target.mkdir()
     (source / 'config.json').write_text('{"host": "1.2.3.4"}', encoding='utf-8')
-    (source / 'history.sqlite').write_bytes(b'db')
+    writer = sqlite3.connect(source / 'history.sqlite')   # alte Fassung läuft weiter und hält WAL offen
+    writer.execute('PRAGMA journal_mode=WAL')
+    writer.execute('CREATE TABLE samples (v INTEGER)')
+    writer.executemany('INSERT INTO samples VALUES (?)', [(i,) for i in range(500)])
+    writer.commit()
     (source / 'themes' / 'Mein.udmtheme').write_text('{}', encoding='utf-8')
     (source / 'monitor.log').write_text('alt', encoding='utf-8')
-    assert paths.migrate_classic(source, target) is True
+    try:
+        assert paths.migrate_classic(source, target) is True
+    finally:
+        writer.close()
     assert (target / 'config.json').read_text(encoding='utf-8') == '{"host": "1.2.3.4"}'
-    assert (target / 'history.sqlite').read_bytes() == b'db'
+    copy = sqlite3.connect(target / 'history.sqlite')
+    assert copy.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 500
+    assert copy.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+    copy.close()
+    assert not (target / 'history.sqlite-wal').exists() and not (target / 'history.sqlite.migrating').exists()
     assert (target / 'themes' / 'Mein.udmtheme').exists()
     assert not (target / 'monitor.log').exists()
     assert (source / 'config.json').exists()   # Original bleibt
     (source / 'config.json').write_text('{"host": "neu"}', encoding='utf-8')
     assert paths.migrate_classic(source, target) is False   # nie ueber vorhandene Einstellungen
     assert 'neu' not in (target / 'config.json').read_text(encoding='utf-8')
+
+
+def test_migrate_retries_when_history_locked(tmp_path, monkeypatch):
+    import sqlite3
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{}', encoding='utf-8')
+    sqlite3.connect(source / 'history.sqlite').close()
+    real_connect = sqlite3.connect
+
+    def locked(*args, **kwargs):
+        if 'mode=ro' in str(args[0]):
+            raise sqlite3.OperationalError('database is locked')
+        return real_connect(*args, **kwargs)
+    monkeypatch.setattr(sqlite3, 'connect', locked)
+    assert paths.migrate_classic(source, target) is False
+    assert not (target / 'config.json').exists()   # kein Abschluss, nächster Start versucht es erneut
+    monkeypatch.setattr(sqlite3, 'connect', real_connect)
+    assert paths.migrate_classic(source, target) is True
+    assert (target / 'config.json').exists()
+
+
+def test_migrate_skips_broken_history(tmp_path):
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{}', encoding='utf-8')
+    (source / 'history.sqlite').write_bytes(b'kein sqlite' * 100)
+    assert paths.migrate_classic(source, target) is True
+    assert (target / 'config.json').exists() and not (target / 'history.sqlite').exists()
 
 
 def test_migrate_without_old_install(tmp_path):

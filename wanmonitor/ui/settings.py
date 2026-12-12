@@ -606,19 +606,24 @@ class SettingsWindow(tk.Toplevel):
         ttk.Label(f, text=_('Portabel: lege eine leere Datei „portable.flag“ neben die EXE, dann landen alle Daten im Ordner „Daten“.'),
                   style='Hint.TLabel', wraplength=520).pack(anchor='w')
         ttk.Label(f, text=_('Datenschutz'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
-        ttk.Label(f, text=_('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der Update-Check bei '
-                            'GitHub, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, '
-                            'Prometheus). Es gibt keine Telemetrie und kein Konto.'), style='Hint.TLabel', wraplength=520,
-                  justify='left').pack(anchor='w')
+        if store:
+            privacy = _('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur '
+                        'wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über '
+                        'den Microsoft Store. Es gibt keine Telemetrie und kein Konto.')
+        else:
+            privacy = _('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der Update-Check bei '
+                        'GitHub, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, '
+                        'Prometheus). Es gibt keine Telemetrie und kein Konto.')
+        ttk.Label(f, text=privacy, style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
         ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {PUBLISHER}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
-        upd = ttk.Frame(f)
-        if not store:
+        if not store:   # Store-Fassung: Updates kommen aus dem Store, kein eigener Knopf
+            upd = ttk.Frame(f)
             upd.pack(anchor='w', fill='x', pady=(10, 0))
-        self._update_button = FlatButton(upd, _('Nach Updates suchen'), self._check_updates, self.app.theme, padx=12, pady=5)
-        self._update_button.pack(side='left')
-        self._install_button = FlatButton(upd, _('Jetzt aktualisieren'), self._install_update, self.app.theme, padx=12, pady=5)
-        self._update_info = ttk.Label(upd, text='', style='Hint.TLabel')
-        self._update_info.pack(side='left', padx=(10, 0))
+            self._update_button = FlatButton(upd, _('Nach Updates suchen'), self._check_updates, self.app.theme, padx=12, pady=5)
+            self._update_button.pack(side='left')
+            self._install_button = FlatButton(upd, _('Jetzt aktualisieren'), self._install_update, self.app.theme, padx=12, pady=5)
+            self._update_info = ttk.Label(upd, text='', style='Hint.TLabel')
+            self._update_info.pack(side='left', padx=(10, 0))
         logout = ttk.Frame(f)
         logout.pack(anchor='w', pady=(10, 0))
         FlatButton(logout, _('Abmelden und Passwort löschen'), self._logout, self.app.theme, padx=12, pady=5).pack(side='left')

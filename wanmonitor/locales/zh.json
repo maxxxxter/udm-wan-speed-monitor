@@ -443,5 +443,6 @@
  "Speedtest nicht gestartet: {e}": "未能啟動速度測試：{e}",
  "{r} nicht erreichbar": "無法連線到 {r}",
  "Autostart in Windows einstellen …": "在 Windows 中設定開機自動啟動 …",
- "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "在 Store 版本中，請到「設定 › 應用程式 › 啟動」開啟開機自動啟動。更新會透過 Microsoft Store 提供。"
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "在 Store 版本中，請到「設定 › 應用程式 › 啟動」開啟開機自動啟動。更新會透過 Microsoft Store 提供。",
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "所有測量值都保留在這台電腦上。只有以下內容會連上網路:對測量目標的 ping、DNS 檢查(僅在你啟動時)以及你自己開啟的功能(Webhook、MQTT、Prometheus)。更新透過 Microsoft Store 提供。沒有遙測,也沒有帳號。"
 }

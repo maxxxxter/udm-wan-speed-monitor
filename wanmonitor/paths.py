@@ -23,7 +23,7 @@ def backup_path(path: Path) -> Path:
 
 
 CLASSIC_NAME = 'UDM WAN Speed Monitor'
-MIGRATE_ITEMS = ('config.json', 'history.sqlite', 'history.sqlite-wal', 'history.sqlite-shm', 'themes', 'locales')
+MIGRATE_DIRS = ('themes', 'locales')   # dazu history.sqlite (per SQLite-Sicherung) und zuletzt config.json
 _store_dir: Path | None = None
 _store_checked = False
 
@@ -49,19 +49,51 @@ def store_data_dir() -> Path | None:
 
 def migrate_classic(source: Path, target: Path) -> bool:
     """Beim ersten Start der Store-Fassung die Daten einer vorher installierten EXE/MSI-Fassung übernehmen
-    (Kopie, das Original bleibt). Nur wenn am Ziel noch keine Einstellungen liegen."""
+    (Kopie, das Original bleibt). Nur wenn am Ziel noch keine Einstellungen liegen.
+
+    Der Verlauf wird per SQLite-Sicherung kopiert, damit er auch dann stimmig ist, wenn die alte Fassung
+    gerade läuft und schreibt. config.json kommt zuletzt und markiert die fertige Übernahme: Scheitert
+    vorher etwas Vorübergehendes (Datei gesperrt), wird beim nächsten Start neu versucht."""
     import shutil
+    import sqlite3
     if (target / 'config.json').exists() or not (source / 'config.json').is_file():
         return False
-    for name in MIGRATE_ITEMS:
-        item = source / name
+    for name in MIGRATE_DIRS:
+        if (source / name).is_dir():
+            try:
+                shutil.copytree(source / name, target / name, dirs_exist_ok=True)
+            except OSError:
+                return False
+    history = source / 'history.sqlite'
+    if history.is_file():
+        partial = target / 'history.sqlite.migrating'
+        partial.unlink(missing_ok=True)
         try:
-            if item.is_dir():
-                shutil.copytree(item, target / name, dirs_exist_ok=True)
-            elif item.is_file():
-                shutil.copy2(item, target / name)
+            src = sqlite3.connect(f'{history.as_uri()}?mode=ro', uri=True, timeout=10)
+            try:
+                dst = sqlite3.connect(partial)
+                try:
+                    src.backup(dst)
+                finally:
+                    dst.close()
+            finally:
+                src.close()
+            partial.replace(target / 'history.sqlite')
+        except sqlite3.DatabaseError as exc:
+            partial.unlink(missing_ok=True)
+            if 'locked' in str(exc).lower() or 'busy' in str(exc).lower():
+                return False   # alte Fassung hält die Datenbank gerade fest: beim nächsten Start erneut
+            # sonst ist der alte Verlauf kaputt: ohne ihn weiter, die Einstellungen sind wichtiger
         except OSError:
-            pass   # eine einzelne Datei darf fehlen, der Rest wird trotzdem übernommen
+            partial.unlink(missing_ok=True)
+            return False
+    tmp = target / 'config.json.migrating'
+    try:
+        shutil.copy2(source / 'config.json', tmp)
+        tmp.replace(target / 'config.json')
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        return False
     return True
 
 
