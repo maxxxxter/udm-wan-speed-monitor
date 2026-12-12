@@ -1,0 +1,10 @@
+{
+  "description": "Ed25519 nach RFC 8032 7.1, TEST 1 (leere Nachricht).",
+  "input": {
+    "kind": "signature",
+    "public_key_b64": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+    "message_b64": "",
+    "signature_b64": "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw=="
+  },
+  "expected": true
+}

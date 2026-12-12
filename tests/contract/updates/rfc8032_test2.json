@@ -1,0 +1,10 @@
+{
+  "description": "Ed25519 nach RFC 8032 7.1, TEST 2 (ein Byte 0x72).",
+  "input": {
+    "kind": "signature",
+    "public_key_b64": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+    "message_b64": "cg==",
+    "signature_b64": "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA=="
+  },
+  "expected": true
+}

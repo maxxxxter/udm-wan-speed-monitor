@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Hell\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Hell"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Hell",
+    "author": "Marc Radler",
+    "dark": false,
+    "colors": {
+      "background": "#eef1f5",
+      "title_bar": "#ffffff",
+      "card": "#ffffff",
+      "graph_bg": "#f6f8fb",
+      "grid": "#dde3eb",
+      "border": "#d5dce6",
+      "text": "#10161f",
+      "muted": "#5b6878",
+      "down": "#0a7d32",
+      "up": "#0067c5",
+      "ping": "#b45309",
+      "plan": "#9333ea",
+      "ok": "#059669",
+      "warning": "#b45309",
+      "error": "#dc2626",
+      "accent": "#0a7d32"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.0,
+    "graph_style": "area",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 10,
+    "opacity": 1.0
+  }
+}

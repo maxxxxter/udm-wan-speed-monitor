@@ -1,0 +1,23 @@
+{
+  "description": "Integration-API ohne Uplink-Werte: kein Messwert (Fehler fuer den Nutzer).",
+  "input": {
+    "kind": "integration",
+    "now": 1773136800.0,
+    "devices": [
+      {
+        "id": "gw-1",
+        "model": "UDM-Pro",
+        "name": "UDM"
+      }
+    ],
+    "statistics": {
+      "uplink": {
+        "rxRateBps": "812"
+      }
+    }
+  },
+  "expected": {
+    "gateway_id": "gw-1",
+    "snapshot": null
+  }
+}

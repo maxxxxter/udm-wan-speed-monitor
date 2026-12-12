@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Neon\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Neon"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Neon",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#05070c",
+      "title_bar": "#0b1118",
+      "card": "#0f1724",
+      "graph_bg": "#09111a",
+      "grid": "#142537",
+      "border": "#1f2937",
+      "text": "#eff8ff",
+      "muted": "#6d7f98",
+      "down": "#39ff14",
+      "up": "#00e5ff",
+      "ping": "#ffd60a",
+      "plan": "#ff4fd8",
+      "ok": "#34d399",
+      "warning": "#fbbf24",
+      "error": "#f87171",
+      "accent": "#39ff14"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.0,
+    "graph_style": "area",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 10,
+    "opacity": 1.0
+  }
+}

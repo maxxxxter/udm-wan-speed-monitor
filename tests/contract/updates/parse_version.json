@@ -1,0 +1,43 @@
+{
+  "description": "Versionsnummern: hoechstens drei Zahlen, Text drumherum zaehlt nicht.",
+  "input": {
+    "kind": "parse_version",
+    "texts": [
+      "v2.0.7",
+      "2.0.10",
+      "2.1",
+      "v3.0.0-beta.2",
+      "kaputt",
+      "10.0.0.1.5"
+    ]
+  },
+  "expected": [
+    [
+      2,
+      0,
+      7
+    ],
+    [
+      2,
+      0,
+      10
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      0,
+      0
+    ],
+    [
+      0
+    ],
+    [
+      10,
+      0,
+      0
+    ]
+  ]
+}

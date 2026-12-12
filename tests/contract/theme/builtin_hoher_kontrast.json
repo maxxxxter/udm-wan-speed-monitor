@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Hoher Kontrast\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Hoher Kontrast"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Hoher Kontrast",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#000000",
+      "title_bar": "#000000",
+      "card": "#000000",
+      "graph_bg": "#000000",
+      "grid": "#3a3a3a",
+      "border": "#ffffff",
+      "text": "#ffffff",
+      "muted": "#d0d0d0",
+      "down": "#ffff00",
+      "up": "#00ffff",
+      "ping": "#ff8800",
+      "plan": "#ffffff",
+      "ok": "#00ff00",
+      "warning": "#ffff00",
+      "error": "#ff3030",
+      "accent": "#ffff00"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.0,
+    "graph_style": "line",
+    "finish": "flat",
+    "line_width": 3.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 0,
+    "opacity": 1.0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "RFC 8032 TEST 2 mit anderer Nachricht: ungueltig.",
+  "input": {
+    "kind": "signature",
+    "public_key_b64": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+    "message_b64": "cw==",
+    "signature_b64": "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA=="
+  },
+  "expected": false
+}

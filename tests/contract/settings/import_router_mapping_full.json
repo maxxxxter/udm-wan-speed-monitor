@@ -1,0 +1,56 @@
+{
+  "description": "Import, bei dem jeder hiesige Router zugeordnet wird: visible_wans wird umgeschrieben, ohne Doppelte, sortiert.",
+  "input": {
+    "mode": "import",
+    "keys": [
+      "wan_names",
+      "visible_wans"
+    ],
+    "current": {
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "visible_wans": [
+        1
+      ],
+      "routers": [
+        {
+          "id": 5,
+          "name": "Ferienhaus",
+          "host": "10.0.0.1"
+        }
+      ]
+    },
+    "file": {
+      "udm_wan_speed_monitor_settings": 1,
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "visible_wans": [
+        202,
+        1,
+        201,
+        2
+      ],
+      "routers": [
+        {
+          "id": 2,
+          "name": "Ferienhaus",
+          "host": "10.0.0.1"
+        }
+      ],
+      "wan_names": {
+        "202": "LTE"
+      }
+    }
+  },
+  "expected": {
+    "wan_names": {
+      "502": "LTE"
+    },
+    "visible_wans": [
+      1,
+      2,
+      501,
+      502
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "description": "Vorab-Check nach Bundesnetzagentur je Richtung: Maximal (2 Tage mit 90 %), Normal (90 % der Messungen), Minimal (hoechstens 1 Tag darunter). Bereinigter Wert = max(Speedtest, line_*). Tage in Ortszeit.",
+  "input": {
+    "kind": "tarif_report",
+    "tz": "Europe/Berlin",
+    "plan": {
+      "down": 1000,
+      "down_normal": 850,
+      "down_min": 600,
+      "up": 500
+    },
+    "tests": [
+      {
+        "time": 1773136800,
+        "down": 912.4,
+        "up": 486.1
+      },
+      {
+        "time": 1773140400,
+        "down": 700,
+        "line_down": 905,
+        "up": 300
+      },
+      {
+        "time": 1773223200,
+        "down": 580,
+        "up": 440
+      },
+      {
+        "time": 1773309600,
+        "down": 920,
+        "up": 470
+      },
+      {
+        "time": 1773309660,
+        "down": null,
+        "up": 10
+      }
+    ]
+  },
+  "expected": {
+    "down": {
+      "direction": "down",
+      "criteria": [
+        {
+          "name": "Maximal",
+          "target": 1000,
+          "passed": true,
+          "detail": "2 von 3 Tagen mit mindestens 90 % (900 Mbit/s)"
+        },
+        {
+          "name": "Normal",
+          "target": 850,
+          "passed": false,
+          "detail": "3 von 4 Messungen erreicht (75 %, nötig 90 %)"
+        },
+        {
+          "name": "Minimal",
+          "target": 600,
+          "passed": true,
+          "detail": "an 1 von 3 Tagen unterschritten (erlaubt: höchstens 1)"
+        }
+      ]
+    },
+    "up": {
+      "direction": "up",
+      "criteria": [
+        {
+          "name": "Maximal",
+          "target": 500,
+          "passed": true,
+          "detail": "2 von 3 Tagen mit mindestens 90 % (450 Mbit/s)"
+        },
+        {
+          "name": "Normal",
+          "target": null,
+          "passed": null,
+          "detail": "nicht eingetragen"
+        },
+        {
+          "name": "Minimal",
+          "target": null,
+          "passed": null,
+          "detail": "nicht eingetragen"
+        }
+      ]
+    }
+  }
+}

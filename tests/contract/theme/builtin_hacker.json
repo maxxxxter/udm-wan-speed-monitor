@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Hacker\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Hacker"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Hacker",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#000000",
+      "title_bar": "#020702",
+      "card": "#030a04",
+      "graph_bg": "#010501",
+      "grid": "#0a2a10",
+      "border": "#0f3d17",
+      "text": "#c8ffd4",
+      "muted": "#3fa055",
+      "down": "#00ff41",
+      "up": "#7dffa0",
+      "ping": "#e8ff3a",
+      "plan": "#00ff41",
+      "ok": "#00ff41",
+      "warning": "#e8ff3a",
+      "error": "#ff3b3b",
+      "accent": "#00ff41"
+    },
+    "font": "Consolas",
+    "number_scale": 1.0,
+    "graph_style": "line",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": true,
+    "layout": "standard",
+    "radius": 2,
+    "opacity": 1.0
+  }
+}

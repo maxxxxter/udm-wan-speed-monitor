@@ -1,0 +1,26 @@
+{
+  "description": "Gueltiges JSON, aber kein Objekt: wie kaputtes JSON.",
+  "input": {
+    "mode": "load_file",
+    "keys": [
+      "host",
+      "username",
+      "password",
+      "units",
+      "theme"
+    ],
+    "file_b64": "WzEsIDIsIDNd"
+  },
+  "expected": {
+    "config": {
+      "host": "",
+      "username": "",
+      "password": "",
+      "units": "bits",
+      "theme": "UniFi"
+    },
+    "files": [
+      "config.json.broken-ZEIT"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "description": "Echtzeit-Stream (/proxy/network/wss/s/<site>/events): nur device:sync und device:update mit Gateway-Objekten zaehlen.",
+  "input": {
+    "kind": "stream",
+    "messages": [
+      "{\"meta\": {\"message\": \"device:sync\"}, \"data\": [{\"type\": \"udm\", \"wan1\": {\"rx_bytes-r\": 1}}, {\"type\": \"uap\", \"name\": \"AP\"}]}",
+      "{\"meta\": {\"message\": \"device:update\"}, \"data\": [{\"type\": \"ucg\", \"wan2\": {\"tx_bytes-r\": 5}}, {\"type\": \"usw\", \"wan_x\": {}}]}",
+      "{\"meta\": {\"message\": \"sta:sync\"}, \"data\": [{\"type\": \"udm\"}]}",
+      "[1, 2]",
+      "kein json"
+    ]
+  },
+  "expected": [
+    [
+      {
+        "type": "udm",
+        "wan1": {
+          "rx_bytes-r": 1
+        }
+      }
+    ],
+    [
+      {
+        "type": "ucg",
+        "wan2": {
+          "tx_bytes-r": 5
+        }
+      }
+    ],
+    [],
+    [],
+    []
+  ]
+}

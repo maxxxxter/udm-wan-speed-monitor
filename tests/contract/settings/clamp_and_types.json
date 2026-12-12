@@ -1,0 +1,167 @@
+{
+  "description": "Falsche Typen fallen auf den Standard, Zahlen werden in ihre Grenzen gesetzt, unbekannte Schluessel verschwinden.",
+  "input": {
+    "raw": {
+      "poll_seconds": 0.2,
+      "history_days": 9999,
+      "billing_day": 31,
+      "window_width": 50,
+      "prometheus_port": 80,
+      "always_on_top": 1,
+      "tray_values": "yes",
+      "units": "furlongs",
+      "tls_mode": "off",
+      "chart_range": "24h",
+      "language": "fr",
+      "quality_target": "-rf",
+      "alert_low_mbps": true,
+      "heavy_share_pct": "30",
+      "unknown_key": 42,
+      "visible_wans": [
+        1,
+        2,
+        true,
+        0,
+        10000,
+        "3",
+        101
+      ],
+      "known_devices": [
+        "AA:BB:CC:DD:EE:FF",
+        5,
+        "aa:bb:cc:dd:ee:ff:00:11"
+      ],
+      "wan_names": {
+        "1": "  Glasfaser  ",
+        "2": 7,
+        "x": "weg",
+        "101": "Router 2 WAN 1 mit einem sehr langen Namen"
+      },
+      "plans": {
+        "1": {
+          "down": 1000,
+          "up": 500,
+          "down_min": -1,
+          "down_normal": "800"
+        },
+        "2": "kaputt"
+      },
+      "volume_limits": {
+        "1": 500,
+        "2": 0,
+        "3": 5000000000.0
+      },
+      "mqtt_port": 1883.7
+    }
+  },
+  "expected": {
+    "host": "",
+    "username": "",
+    "password_encrypted": "",
+    "remember_password": true,
+    "site": "default",
+    "poll_seconds": 1.0,
+    "tls_mode": "off",
+    "tls_fingerprint": "",
+    "auth_mode": "password",
+    "api_key_encrypted": "",
+    "realtime": true,
+    "routers": [],
+    "router_next_id": 1,
+    "language": "fr",
+    "theme": "UniFi",
+    "theme_light": "Hell",
+    "follow_windows_theme": false,
+    "units": "bits",
+    "chart_range": "24h",
+    "visible_wans": [
+      1,
+      2,
+      101
+    ],
+    "wan_names": {
+      "1": "Glasfaser",
+      "101": "Router 2 WAN 1 mit einem"
+    },
+    "always_on_top": false,
+    "start_minimized": false,
+    "minimize_to_tray": true,
+    "close_to_tray": false,
+    "mini_window": false,
+    "mini_desktop": false,
+    "mini_x": -1,
+    "mini_y": -1,
+    "tray_values": true,
+    "plans": {
+      "1": {
+        "down": 1000.0,
+        "up": 500.0
+      }
+    },
+    "volume_limits": {
+      "1": 500.0,
+      "3": 1000000.0
+    },
+    "billing_day": 28,
+    "alert_volume": true,
+    "quality_enabled": true,
+    "quality_target": "1.1.1.1",
+    "alert_loss_enabled": false,
+    "alert_loss_pct": 2.0,
+    "speedtest_every_hours": 0,
+    "brake_enabled": false,
+    "brake_rule": "Speedtest-Bremse",
+    "brake_active": false,
+    "brake_active_rule": "",
+    "top_clients": true,
+    "top_expanded": false,
+    "heavy_share_pct": 25.0,
+    "heavy_min_mbps": 10.0,
+    "plaintext_warn": true,
+    "plaintext_min_mb": 100.0,
+    "taskbar_widget": false,
+    "taskbar_x": -1,
+    "taskbar_y": -1,
+    "prometheus_enabled": false,
+    "prometheus_port": 1024,
+    "prometheus_lan": false,
+    "mqtt_enabled": false,
+    "mqtt_host": "",
+    "mqtt_port": 1883,
+    "mqtt_username": "",
+    "mqtt_password_encrypted": "",
+    "mqtt_prefix": "udm_wan",
+    "mqtt_tls": false,
+    "call_light": false,
+    "notify_new_devices": false,
+    "known_devices": [
+      "aa:bb:cc:dd:ee:ff",
+      "aa:bb:cc:dd:ee:ff"
+    ],
+    "failover_measure": false,
+    "notify_ip_change": true,
+    "weekly_report": true,
+    "weekly_last": 0.0,
+    "power_saver": true,
+    "history_enabled": true,
+    "history_days": 365,
+    "notify_offline": true,
+    "notify_failover": true,
+    "notify_recovered": true,
+    "alert_low_enabled": false,
+    "alert_low_mbps": 100.0,
+    "alert_low_minutes": 5,
+    "alert_latency_enabled": false,
+    "alert_latency_ms": 80.0,
+    "alert_latency_minutes": 2,
+    "alert_cooldown_minutes": 30,
+    "webhook_url": "",
+    "autostart": false,
+    "check_updates": true,
+    "skipped_version": "",
+    "window_width": 220,
+    "window_height": 360,
+    "window_x": 120,
+    "window_y": 120
+  }
+}

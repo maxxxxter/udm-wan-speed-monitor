@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Terminal\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Terminal"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Terminal",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#020a04",
+      "title_bar": "#031007",
+      "card": "#061409",
+      "graph_bg": "#03100a",
+      "grid": "#0d2a16",
+      "border": "#14401f",
+      "text": "#b9ffc9",
+      "muted": "#4f8a5e",
+      "down": "#33ff66",
+      "up": "#a6ff00",
+      "ping": "#ffe066",
+      "plan": "#33ff66",
+      "ok": "#34d399",
+      "warning": "#fbbf24",
+      "error": "#f87171",
+      "accent": "#33ff66"
+    },
+    "font": "Consolas",
+    "number_scale": 1.0,
+    "graph_style": "bars",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 0,
+    "opacity": 1.0
+  }
+}

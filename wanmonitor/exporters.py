@@ -32,7 +32,7 @@ def prometheus_text(state: dict[str, Any]) -> str:
         lines.append(f'# TYPE {name} {kind}')
         for labels, value in values:
             label_text = ','.join(f'{k}="{_escape(v)}"' for k, v in labels.items())
-            lines.append(f'{name}{{{label_text}}} {float(value):g}' if label_text else f'{name} {float(value):g}')
+            lines.append(f'{name}{{{label_text}}} {_number(value)}' if label_text else f'{name} {_number(value)}')
 
     wans = state.get('wans', [])
     lab = lambda w: {'wan': str(w['index']), 'name': w['name']}  # noqa: E731
@@ -47,6 +47,14 @@ def prometheus_text(state: dict[str, Any]) -> str:
     metric('udm_internet_jitter_ms', 'gauge', 'Jitter des eigenen Pings', [({}, quality.get('jitter_ms'))])
     metric('udm_internet_loss_percent', 'gauge', 'Paketverlust des eigenen Pings', [({}, quality.get('loss_pct'))])
     return '\n'.join(lines) + '\n'
+
+
+def _number(value: float) -> str:
+    """Volle Genauigkeit statt der 6 Stellen von %g: ganze Zahlen ohne Komma, sonst die kuerzeste exakte Form."""
+    number = float(value)
+    if number.is_integer() and abs(number) < 1e15:
+        return str(int(number))
+    return repr(number)
 
 
 def _escape(value: str) -> str:

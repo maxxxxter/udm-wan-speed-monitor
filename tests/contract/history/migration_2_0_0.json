@@ -1,0 +1,136 @@
+{
+  "description": "Verlauf aus 2.0.0 ohne Spalte seen und ohne Volumentabelle, mit offenem Ereignis: wird beim Oeffnen ergaenzt und abgeschlossen.",
+  "input": {
+    "setup_sql": [
+      "CREATE TABLE samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL, latency REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID",
+      "CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, wan INTEGER NOT NULL, kind TEXT NOT NULL, start REAL NOT NULL, \"end\" REAL, detail TEXT NOT NULL DEFAULT \"\")",
+      "INSERT INTO samples VALUES (1, 1773136800, 100000000, 10000000, 9), (1, 1773136810, 200000000, 20000000, NULL), (1, 1773137200, 50000000, 5000000, 8), (2, 1773136810, 1000, 1000, NULL)",
+      "INSERT INTO events (wan, kind, start, \"end\", detail) VALUES (2, 'offline', 1773136805, NULL, 'WAN 2 offline')"
+    ],
+    "queries": {
+      "events": {
+        "query": "events",
+        "since": 0,
+        "until": 1773137800
+      }
+    }
+  },
+  "expected": {
+    "queries": {
+      "events": [
+        [
+          1,
+          2,
+          "offline",
+          1773136805.0,
+          1773137200.0,
+          "WAN 2 offline (Ende unbekannt)"
+        ]
+      ]
+    },
+    "tables": {
+      "samples": [
+        [
+          "wan",
+          "ts",
+          "down",
+          "up",
+          "latency",
+          "seen"
+        ],
+        [
+          1,
+          1773136800,
+          100000000.0,
+          10000000.0,
+          9.0,
+          0.0
+        ],
+        [
+          1,
+          1773136810,
+          200000000.0,
+          20000000.0,
+          null,
+          10.0
+        ],
+        [
+          1,
+          1773137200,
+          50000000.0,
+          5000000.0,
+          8.0,
+          120.0
+        ],
+        [
+          2,
+          1773136810,
+          1000.0,
+          1000.0,
+          null,
+          0.0
+        ]
+      ],
+      "events": [
+        [
+          "id",
+          "wan",
+          "kind",
+          "start",
+          "end",
+          "detail"
+        ],
+        [
+          1,
+          2,
+          "offline",
+          1773136805.0,
+          1773137200.0,
+          "WAN 2 offline (Ende unbekannt)"
+        ]
+      ],
+      "observed": [
+        [
+          "day",
+          "wan",
+          "seconds"
+        ]
+      ],
+      "volume": [
+        [
+          "day",
+          "wan",
+          "down",
+          "up"
+        ],
+        [
+          "2026-03-10",
+          1,
+          437500000.0,
+          43750000.0
+        ],
+        [
+          "2026-03-10",
+          2,
+          1250.0,
+          1250.0
+        ]
+      ],
+      "quality": [
+        [
+          "ts",
+          "rtt",
+          "jitter",
+          "loss"
+        ]
+      ],
+      "consumers": [
+        [
+          "day",
+          "name",
+          "bytes"
+        ]
+      ]
+    }
+  }
+}

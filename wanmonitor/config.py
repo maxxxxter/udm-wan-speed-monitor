@@ -115,7 +115,7 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
                 config[key] = value.strip() if key == 'quality_target' else value
         elif key == 'routers':
             if isinstance(value, list):
-                config[key] = [_normalize_router(r) for r in value[:MAX_ROUTERS] if isinstance(r, dict)]
+                config[key] = [_normalize_router(r) for r in value if isinstance(r, dict)][:MAX_ROUTERS]
         elif key == 'known_devices':
             if isinstance(value, list):
                 config[key] = [str(v).lower()[:17] for v in value if isinstance(v, str)][:2000]

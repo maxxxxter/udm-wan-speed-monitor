@@ -1,0 +1,85 @@
+{
+  "description": "stat/sta zu Grossverbrauchern: tx = Download, rx = Upload (Sicht des Access Points), Byte/s mal 8, Name mit Rueckfall, Geraeteart.",
+  "input": {
+    "kind": "clients",
+    "limit": 4,
+    "stat_sta": {
+      "data": [
+        {
+          "name": "Gaming-PC",
+          "ip": "192.168.1.20",
+          "mac": "aa:bb:cc:00:00:01",
+          "tx_bytes-r": 75000000,
+          "rx_bytes-r": 2500000,
+          "is_wired": true
+        },
+        {
+          "hostname": "iPhone-von-Anna",
+          "mac": "aa:bb:cc:00:00:02",
+          "tx_bytes-r": 1000000,
+          "rx_bytes-r": 100000
+        },
+        {
+          "oui": "Synology",
+          "mac": "aa:bb:cc:00:00:03",
+          "wired-tx_bytes-r": 500000,
+          "wired-rx_bytes-r": 30000000,
+          "is_wired": true
+        },
+        {
+          "mac": "aa:bb:cc:00:00:04",
+          "tx_bytes-r": 10,
+          "rx_bytes-r": 10
+        },
+        {
+          "name": "Samsung TV",
+          "tx_bytes-r": 3000000,
+          "rx_bytes-r": 0
+        },
+        {
+          "name": "Kaputt",
+          "tx_bytes-r": "viel"
+        },
+        "kein Objekt"
+      ]
+    }
+  },
+  "expected": [
+    {
+      "name": "Gaming-PC",
+      "ip": "192.168.1.20",
+      "mac": "aa:bb:cc:00:00:01",
+      "down_bps": 600000000.0,
+      "up_bps": 20000000.0,
+      "wired": true,
+      "kind": "pc"
+    },
+    {
+      "name": "Synology",
+      "ip": "",
+      "mac": "aa:bb:cc:00:00:03",
+      "down_bps": 4000000.0,
+      "up_bps": 240000000.0,
+      "wired": true,
+      "kind": "server"
+    },
+    {
+      "name": "Samsung TV",
+      "ip": "",
+      "mac": "",
+      "down_bps": 24000000.0,
+      "up_bps": 0.0,
+      "wired": false,
+      "kind": "tv"
+    },
+    {
+      "name": "iPhone-von-Anna",
+      "ip": "",
+      "mac": "aa:bb:cc:00:00:02",
+      "down_bps": 8000000.0,
+      "up_bps": 800000.0,
+      "wired": false,
+      "kind": "phone"
+    }
+  ]
+}

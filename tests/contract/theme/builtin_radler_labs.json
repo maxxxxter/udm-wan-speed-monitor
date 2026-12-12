@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Radler Labs\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Radler Labs"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Radler Labs",
+    "author": "Radler Labs",
+    "dark": true,
+    "colors": {
+      "background": "#080f18",
+      "title_bar": "#0e1623",
+      "card": "#0e1623",
+      "graph_bg": "#080f18",
+      "grid": "#232e3f",
+      "border": "#3a4c63",
+      "text": "#eef2f7",
+      "muted": "#8a9aae",
+      "down": "#3c88fd",
+      "up": "#65adff",
+      "ping": "#c8d2de",
+      "plan": "#3a4c63",
+      "ok": "#65adff",
+      "warning": "#e5b552",
+      "error": "#f2766b",
+      "accent": "#3c88fd"
+    },
+    "font": "Martian Mono",
+    "number_scale": 1.0,
+    "graph_style": "area",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 0,
+    "opacity": 1.0
+  }
+}

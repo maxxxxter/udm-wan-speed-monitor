@@ -1,0 +1,39 @@
+{
+  "description": "Import fuer denselben Router (Schreibweise der Adresse egal): Geheimnisse bleiben erhalten.",
+  "input": {
+    "mode": "import",
+    "keys": [
+      "host",
+      "password",
+      "api_key",
+      "tls_fingerprint",
+      "mqtt_password",
+      "theme"
+    ],
+    "current": {
+      "host": "https://192.168.1.1/",
+      "username": "monitor",
+      "password": "alt",
+      "api_key": "k",
+      "tls_fingerprint": "abababababababababababababababababababababababababababababababab",
+      "mqtt_host": "broker",
+      "mqtt_password": "mq",
+      "routers": []
+    },
+    "file": {
+      "udm_wan_speed_monitor_settings": 1,
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "mqtt_host": "broker",
+      "theme": "Hell"
+    }
+  },
+  "expected": {
+    "host": "192.168.1.1",
+    "password": "alt",
+    "api_key": "k",
+    "tls_fingerprint": "abababababababababababababababababababababababababababababababab",
+    "mqtt_password": "mq",
+    "theme": "Hell"
+  }
+}

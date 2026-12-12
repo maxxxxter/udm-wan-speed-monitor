@@ -1,0 +1,45 @@
+{
+  "description": "GitHub-Release 2.0.7 bei laufender 2.0.6: nur Dateien von github.com, genau die EXE dieser Version, Pruefsummen und Signatur.",
+  "input": {
+    "kind": "release",
+    "running_version": "2.0.6",
+    "release": {
+      "tag_name": "v2.0.7",
+      "html_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/tag/v2.0.7",
+      "assets": [
+        {
+          "name": "SHA256SUMS.txt",
+          "browser_download_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/SHA256SUMS.txt"
+        },
+        {
+          "name": "SHA256SUMS.txt.sig",
+          "browser_download_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/SHA256SUMS.txt.sig"
+        },
+        {
+          "name": "udm-wan-speed-monitor-2.0.7-portable.zip",
+          "browser_download_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/udm-wan-speed-monitor-2.0.7-portable.zip"
+        },
+        {
+          "name": "udm-wan-speed-monitor-2.0.7.exe",
+          "browser_download_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/udm-wan-speed-monitor-2.0.7.exe"
+        },
+        {
+          "name": "UDM-WAN-Speed-Monitor-2.0.7.msi",
+          "browser_download_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/UDM-WAN-Speed-Monitor-2.0.7.msi"
+        },
+        {
+          "name": "udm-wan-speed-monitor-2.0.7.exe",
+          "browser_download_url": "https://evil.example/x.exe"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "version": "2.0.7",
+    "url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/tag/v2.0.7",
+    "exe_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/udm-wan-speed-monitor-2.0.7.exe",
+    "exe_name": "udm-wan-speed-monitor-2.0.7.exe",
+    "sums_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/SHA256SUMS.txt",
+    "sig_url": "https://github.com/maxxxxter/udm-wan-speed-monitor/releases/download/v2.0.7/SHA256SUMS.txt.sig"
+  }
+}

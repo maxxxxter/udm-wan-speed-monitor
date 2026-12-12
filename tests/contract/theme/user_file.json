@@ -1,0 +1,71 @@
+{
+  "description": "Eigene .udmtheme-Datei: ungueltige Farben und Werte werden durch das Fallback-Theme ersetzt, Zahlen begrenzt, Name bereinigt.",
+  "input": {
+    "fallback": "Graphit",
+    "raw": {
+      "schema": 1,
+      "name": "  Mein/Theme:*?  ",
+      "author": "Jemand",
+      "dark": false,
+      "colors": {
+        "background": "#FFFFFF",
+        "text": "rot",
+        "down": "#12ab3",
+        "up": "#00AA00",
+        "unknown": "#000000"
+      },
+      "font": "Comic Sans",
+      "number_scale": 5,
+      "graph_style": "bars",
+      "finish": "chrome",
+      "line_width": 0,
+      "grid_lines": 3.7,
+      "show_axis": 0,
+      "show_ping": false,
+      "rain": true,
+      "layout": "row",
+      "radius": 99,
+      "opacity": 0.1,
+      "builtin": true
+    }
+  },
+  "expected": {
+    "schema": 1,
+    "name": "MeinTheme",
+    "author": "Jemand",
+    "dark": false,
+    "colors": {
+      "background": "#ffffff",
+      "title_bar": "#141416",
+      "card": "#262629",
+      "graph_bg": "#202023",
+      "grid": "#333338",
+      "border": "#3a3a3f",
+      "text": "#f1f1f1",
+      "muted": "#8c8c92",
+      "down": "#f2f2f2",
+      "up": "#00aa00",
+      "ping": "#e4002b",
+      "plan": "#e4002b",
+      "ok": "#34d399",
+      "warning": "#fbbf24",
+      "error": "#f87171",
+      "accent": "#e4002b"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.8,
+    "graph_style": "bars",
+    "finish": "flat",
+    "line_width": 1.0,
+    "grid_lines": 3,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": false,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": true,
+    "layout": "row",
+    "radius": 24,
+    "opacity": 0.5
+  }
+}
