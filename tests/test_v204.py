@@ -1002,10 +1002,13 @@ def test_stream_close_aborts_a_pending_handshake(monkeypatch):
         def getpeercert(self, binary_form=False):
             return b''
 
+        def do_handshake(self):
+            pass
+
     raw = Raw()
     client = type('C', (), {'api_key': 'k', 'logged_in': True, 'host': 'https://udm', 'site': 'default', 'cookies': [],
                             'csrf': '', 'verify_mode': 'insecure',
-                            'ssl_context': type('S', (), {'wrap_socket': lambda self, s, server_hostname=None: s})()})()
+                            'ssl_context': type('S', (), {'wrap_socket': lambda self, s, **_kw: s})()})()
     monkeypatch.setattr(stream_mod.socket, 'create_connection', lambda *a, **k: raw)
     stream = stream_mod.EventStream(client)
     errors = []
