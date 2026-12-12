@@ -4,7 +4,7 @@
     Id="*"
     Name="UDM WAN Speed Monitor"
     Language="1031"
-    Version="2.0.3"
+    Version="2.0.4"
     Manufacturer="Radler Labs"
     UpgradeCode="AF536E61-D31B-43E3-BE84-9AB233D2F401">
     <Package
@@ -61,7 +61,7 @@
                        Type="string" Value="&quot;[INSTALLDIR]udm-wan-speed-monitor.exe&quot; --minimized" KeyPath="yes" />
       </Component>
       <Component Id="MainExecutableComponent" Guid="A53E61D2-EAB2-4D32-8B6C-11CCB5B5CC01">
-        <File Id="MainExecutable" Name="udm-wan-speed-monitor.exe" Source="..\dist\udm-wan-speed-monitor-2.0.3.exe" />
+        <File Id="MainExecutable" Name="udm-wan-speed-monitor.exe" Source="..\dist\udm-wan-speed-monitor-2.0.4.exe" />
         <RegistryValue Root="HKCU" Key="Software\Maxxter\UDM WAN Speed Monitor" Name="ExeInstalled" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
