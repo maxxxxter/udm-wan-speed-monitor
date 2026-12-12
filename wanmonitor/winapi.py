@@ -187,3 +187,19 @@ def hide_from_taskbar(window) -> None:
         ctypes.windll.user32.SetWindowLongW(hwnd, -20, (style | 0x00000080) & ~0x00040000)  # WS_EX_TOOLWINDOW, ohne APPWINDOW
     except (OSError, AttributeError):
         pass
+
+
+def on_battery() -> bool:
+    """True, wenn der PC gerade ohne Netzteil laeuft (Laptop im Akkubetrieb)."""
+    if sys.platform != 'win32':
+        return False
+    class PowerStatus(ctypes.Structure):
+        _fields_ = [('ACLineStatus', ctypes.c_ubyte), ('BatteryFlag', ctypes.c_ubyte), ('BatteryLifePercent', ctypes.c_ubyte),
+                    ('SystemStatusFlag', ctypes.c_ubyte), ('BatteryLifeTime', ctypes.c_ulong), ('BatteryFullLifeTime', ctypes.c_ulong)]
+    status = PowerStatus()
+    try:
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+            return False
+    except (AttributeError, OSError):
+        return False
+    return status.ACLineStatus == 0

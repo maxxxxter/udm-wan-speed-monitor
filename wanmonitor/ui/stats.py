@@ -11,13 +11,15 @@ from typing import TYPE_CHECKING
 
 from ..i18n import _, number
 from .settings import style_ttk
+from ..extras import weekly_profile, worst_hours
+from ..theme import blend
 from .widgets import FlatButton, format_bytes, format_duration
 
 if TYPE_CHECKING:
     from ..app import App
 
 KIND_LABELS = {'offline': 'Ausfall', 'unreachable': 'UDM nicht erreichbar', 'failover': 'Umschaltung',
-               'alert': 'Alarm', 'speedtest': 'Speedtest'}
+               'alert': 'Alarm', 'speedtest': 'Speedtest', 'ipchange': 'Neue IP-Adresse', 'newdevice': 'Neues Gerät'}
 
 
 class StatsWindow(tk.Toplevel):
@@ -45,7 +47,14 @@ class StatsWindow(tk.Toplevel):
         self.usage_tab = ttk.Frame(notebook, padding=10)
         self.events_tab = ttk.Frame(notebook, padding=10)
         notebook.add(self.usage_tab, text=_('Datenmenge'))
+        self.heat_tab = ttk.Frame(notebook, padding=10)
         notebook.add(self.events_tab, text=_('Ereignisse'))
+        notebook.add(self.heat_tab, text=_('Tageszeit'))
+        self.heat_canvas = tk.Canvas(self.heat_tab, bg=t.color('card'), highlightthickness=0)
+        self.heat_canvas.pack(fill='both', expand=True)
+        self.heat_canvas.bind('<Configure>', lambda _e: self.draw_heat())
+        self.heat_hint = ttk.Label(self.heat_tab, text='', style='Hint.TLabel')
+        self.heat_hint.pack(anchor='w', pady=(4, 0))
 
         bar = ttk.Frame(self.usage_tab)
         bar.pack(fill='x')
@@ -163,6 +172,47 @@ class StatsWindow(tk.Toplevel):
             canvas.create_rectangle(x, 4, x + 10, 14, fill=colors[n % 4], outline='')
             item = canvas.create_text(x + 15, 9, text=self.app.wan_label(wan), anchor='w', fill=t.color('text'), font=(t.font, 9))
             x = canvas.bbox(item)[2] + 16
+
+    def draw_heat(self) -> None:
+        """Ping nach Wochentag und Stunde (letzte 30 Tage): je roter, desto langsamer reagiert die Leitung."""
+        canvas = self.heat_canvas
+        canvas.delete('all')
+        t = self.app.theme
+        w, h = canvas.winfo_width(), canvas.winfo_height()
+        if w < 100 or h < 80:
+            return
+        rows = [(r[0], r[1]) for r in self.app.history.quality_series(time.time() - 30 * 86400)]
+        profile = weekly_profile(rows)
+        values = [v for row in profile for v in row if v is not None]
+        if not values:
+            canvas.create_text(w / 2, h / 2, text=_('Noch zu wenig Messwerte. Die Heatmap füllt sich mit der Zeit.'),
+                               fill=t.color('muted'), font=(t.font, 10))
+            self.heat_hint.configure(text='')
+            return
+        low, high = min(values), max(values)
+        left, top = 34, 8
+        cell_w = (w - left - 8) / 24
+        cell_h = (h - top - 22) / 7
+        days = _('Mo Di Mi Do Fr Sa So').split()
+        for d, row in enumerate(profile):
+            y = top + d * cell_h
+            canvas.create_text(left - 6, y + cell_h / 2, text=days[d], anchor='e', fill=t.color('muted'), font=(t.font, 9))
+            for hour, value in enumerate(row):
+                x = left + hour * cell_w
+                if value is None:
+                    color = blend(t.color('border'), t.color('card'), 0.35)
+                else:
+                    share = 0.0 if high <= low else (value - low) / (high - low)
+                    color = (blend(t.color('error'), t.color('warning'), (share - 0.5) * 2) if share > 0.5
+                             else blend(t.color('warning'), t.color('ok'), share * 2))
+                canvas.create_rectangle(x + 1, y + 1, x + cell_w - 1, y + cell_h - 1, fill=color, outline='')
+        for hour in range(0, 24, 3):
+            canvas.create_text(left + hour * cell_w + cell_w / 2, h - 10, text=f'{hour:02d}', fill=t.color('muted'), font=(t.font, 8))
+        worst = worst_hours(profile, 2)
+        text = _('Grün = schnell, Rot = langsam (Ping {a}–{b} ms).').format(a=f'{low:.0f}', b=f'{high:.0f}')
+        if worst:
+            text += ' ' + _('Am langsamsten: {w}.').format(w=', '.join(f'{days[d]} {hh:02d} Uhr' for d, hh, _v in worst))
+        self.heat_hint.configure(text=text)
 
     def export_events(self) -> None:
         target = filedialog.asksaveasfilename(parent=self, defaultextension='.csv', initialfile='udm-ereignisse.csv',

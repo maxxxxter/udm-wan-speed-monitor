@@ -366,7 +366,10 @@ class MainWindow:
         menu.add_command(label=_('Statistik und Ausfälle …'), command=app.open_stats)
         menu.add_command(label=_('Speedtest mit Bufferbloat-Test'), command=app.start_speedtest)
         menu.add_command(label=_('Bufferbloat-Ratgeber …'), command=app.open_advisor)
+        menu.add_command(label=_('Ergebnis als Bild teilen …'), command=app.share_result)
         menu.add_command(label=_('Tarif-Bericht erstellen …'), command=app.save_report)
+        menu.add_command(label=_('Wochenbericht öffnen'), command=app.open_weekly)
+        menu.add_command(label=_('DNS-Check …'), command=app.dns_check)
         menu.add_separator()
         menu.add_checkbutton(label=_('Großverbraucher anzeigen'), command=app.toggle_top_clients,
                              variable=tk.BooleanVar(value=app.config.get('top_clients')))
@@ -375,6 +378,8 @@ class MainWindow:
         menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
                              variable=tk.BooleanVar(value=app.config.get('always_on_top')))
         menu.add_separator()
+        if getattr(app, 'pending_release', None) is not None:
+            menu.add_command(label=_('Jetzt aktualisieren auf {v}').format(v=app.pending_release.version), command=app.install_update)
         menu.add_command(label=_('Diagnose speichern …'), command=app.save_diagnosis)
         menu.add_command(label=_('Über …'), command=app.show_about)
         menu.add_command(label=_('Beenden'), command=app.quit)

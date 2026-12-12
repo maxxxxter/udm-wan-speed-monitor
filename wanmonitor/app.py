@@ -6,6 +6,7 @@ import dataclasses
 import json
 import logging
 import threading
+import sys
 import time
 import tkinter as tk
 from collections import deque
@@ -21,6 +22,8 @@ from .alerts import AlertEngine, Notification, send_webhook
 from .history import History
 from .quality import Pinger, bufferbloat_grade, summarize
 from .shaping import BAD_GRADES, baseline, diagnose
+from .extras import DeviceWatcher, IpWatcher, call_light, failover_gap
+from . import winapi
 from .i18n import _, set_language
 from .monitor import Monitor, StateTracker
 from .theme import Theme, ThemeLibrary
@@ -76,6 +79,10 @@ class App:
         self.speedtest_load: dict[str, float] = {}
         self.volume_alerted: set[tuple[int, int, str]] = set()
         self.period_bytes: dict[int, float] = {}
+        self.ip_watcher = IpWatcher()
+        self.device_watcher = DeviceWatcher(self.config.get('known_devices'))
+        self.clients_seen = 0.0
+        self.power_saving = False
         self.mini = None
         self.settings_window = None
         self.editor_window = None
@@ -238,7 +245,7 @@ class App:
                 if cfg.has_credentials(entry):
                     self.monitors[index] = Monitor(self._router_factory(index), max(interval, 3.0), realtime, router=index)
         for monitor in self.monitors.values():
-            monitor.want_clients = bool(self.config['top_clients']) and monitor.router == 0
+            self._configure_clients(monitor)
         if self.monitor is not None:
             self.monitor.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
             monitor.start()
@@ -285,6 +292,7 @@ class App:
             self.integration_only = any(r.source == 'integration' for r in snapshot.readings)
         tracker = self.trackers.setdefault(router, StateTracker())
         changes = tracker.update(snapshot)
+        self._check_ip(snapshot)
         self._record_changes(changes)
         for note in self.alerts.from_changes(changes):
             self._notify(note)
@@ -365,7 +373,9 @@ class App:
                 if event_id:
                     self.history.close_event(event_id, change.timestamp)
             elif change.kind == 'failover':
-                self.history.open_event(change.wan, 'failover', change.timestamp, change.detail, end=change.timestamp)
+                event_id = self.history.open_event(change.wan, 'failover', change.timestamp, change.detail, end=change.timestamp)
+                if self.config['failover_measure'] and self.pinger is not None:
+                    self.root.after(60000, lambda c=change, e=event_id: self._measure_failover(c, e))
 
     def _on_brake(self, kind: str, payload) -> None:
         if kind == 'brake':
@@ -389,7 +399,37 @@ class App:
         plan = cfg.plan_for(self.config, wan, 'down') or 100e6
         return self.current_load() > plan * share
 
+    def _configure_clients(self, monitor) -> None:
+        devices = bool(self.config['notify_new_devices'])
+        monitor.want_clients = (bool(self.config['top_clients']) or devices) and monitor.router == 0
+        monitor.clients_limit = 500 if devices else 6
+
+    def _check_ip(self, snapshot: Snapshot) -> None:
+        for wan, old, new in self.ip_watcher.update(snapshot.readings):
+            if self.history is not None:
+                self.history.open_event(wan, 'ipchange', snapshot.timestamp, f'{old} → {new}', end=snapshot.timestamp)
+            if self.config['notify_ip_change']:
+                self._notify(Notification(f'ip:{wan}', _('Neue IP-Adresse auf {n}').format(n=self.wan_label(wan)),
+                                          _('{old} → {new}. Der Anbieter hat neu verbunden (Zwangstrennung).').format(old=old, new=new),
+                                          wan, 'info'), force=True)
+
     def _on_clients(self, clients: list[dict[str, Any]]) -> None:
+        now = time.time()
+        if self.history is not None and self.clients_seen and now - self.clients_seen < 60:
+            dt = now - self.clients_seen
+            self.history.add_consumers(now, {c['name']: (c['down_bps'] + c['up_bps']) / 8 * dt for c in clients[:20]})
+        self.clients_seen = now
+        if self.config['notify_new_devices'] and len(clients) > 6:
+            fresh = self.device_watcher.update(clients)
+            self.config['known_devices'] = sorted(self.device_watcher.known)
+            if fresh:
+                self.save_config()
+            for client in fresh[:3]:
+                self._notify(Notification(f"dev:{client.get('mac')}", _('Neues Gerät im Netz'),
+                                          f"{client['name']} · {client.get('ip') or '?'} · {client.get('mac')}", 0, 'info'), force=True)
+                if self.history is not None:
+                    self.history.open_event(0, 'newdevice', now, f"{client['name']} {client.get('ip') or ''} {client.get('mac')}", end=now)
+        clients = clients[:6]
         self.clients = clients
         if self.speedtest_started:
             # Geraete-Verkehr zaehlt den Speedtest der UDM nicht mit: alles hier ist fremde Last
@@ -650,7 +690,7 @@ class App:
         if reconnect:
             self.start_monitoring()
         for monitor in self.monitors.values():
-            monitor.want_clients = bool(self.config['top_clients']) and monitor.router == 0
+            self._configure_clients(monitor)
 
     def save_diagnosis(self) -> None:
         target = filedialog.asksaveasfilename(parent=self.root, defaultextension='.json', initialfile='udm-diagnose.json',
@@ -681,14 +721,41 @@ class App:
 
     def _check_updates(self) -> None:
         try:
-            result = updates.latest_release()
+            release = updates.latest()
         except Exception as exc:
             log.info('Update-Pruefung nicht moeglich: %s', exc)
             return
-        if result and result[0] != self.config.get('skipped_version'):
-            version, url = result
-            self.root.after(2000, lambda: self.status(
-                _('Neue Version {v} verfügbar: {u}').format(v=version, u=url), 'accent', hold=30))
+        if release and release.version != self.config.get('skipped_version'):
+            self.root.after(2000, lambda: self._offer_update(release))
+
+    def _offer_update(self, release) -> None:
+        self.pending_release = release
+        if not updates.can_self_update() or not release.exe_url:
+            self.status(_('Neue Version {v} verfügbar: {u}').format(v=release.version, u=release.url), 'accent', hold=30)
+            return
+        self.status(_('Neue Version {v} verfügbar. Menü › Jetzt aktualisieren').format(v=release.version), 'accent', hold=60)
+
+    def install_update(self) -> None:
+        release = getattr(self, 'pending_release', None)
+        if release is None:
+            return
+        if not messagebox.askyesno(APP_NAME, _('Version {v} herunterladen, prüfen und die App danach neu starten?').format(
+                v=release.version), parent=self.root):
+            return
+
+        def run() -> None:
+            try:
+                path = updates.download(release, Path(sys.executable).parent, progress=lambda f: self.root.after(
+                    0, lambda: self.status(_('Update wird geladen … {p} %').format(p=f'{f * 100:.0f}'), 'muted')))
+            except Exception as exc:
+                log.warning('Update fehlgeschlagen: %s', exc)
+                self.root.after(0, lambda: self.status(_('Update fehlgeschlagen: {e}').format(e=exc), 'error', hold=30))
+                return
+            def finish() -> None:
+                updates.apply_on_exit(path)
+                self.quit()
+            self.root.after(0, finish)
+        threading.Thread(target=run, daemon=True).start()
 
     # --- Leitungsqualitaet, Volumen, Zeitplan ----------------------------------------------------
     def start_quality(self) -> None:
@@ -704,6 +771,18 @@ class App:
                 self.pinger._probe = demo_ping
             self.pinger.start()
 
+    def _measure_failover(self, change, event_id: int) -> None:
+        if self.pinger is None:
+            return
+        gap = failover_gap(list(self.pinger.samples), change.timestamp)
+        if gap is None:
+            return
+        text = _('{s} s ohne Internet').format(s=f'{gap:.0f}')
+        if self.history is not None:
+            self.history.set_detail(event_id, f'{change.detail} {text}')
+        self._notify(Notification('failover-gap', _('Umschaltung auf {n}').format(n=self.wan_label(change.wan)),
+                                  _('Die Umschaltung hat {s} s gedauert.').format(s=f'{gap:.0f}'), change.wan, 'info'), force=True)
+
     def quality_text(self) -> tuple[str, str]:
         if self.pinger is None:
             return '', 'muted'
@@ -712,7 +791,12 @@ class App:
             return _('Messe Qualität …'), 'muted'
         jitter = '--' if q.jitter_ms is None else f'{q.jitter_ms:.0f}'
         level = 'error' if q.loss_pct >= 5 else 'warning' if q.loss_pct >= 1 or (q.jitter_ms or 0) >= 30 else 'muted'
-        return _('Jitter {j} ms · Verlust {l} %').format(j=jitter, l=f'{q.loss_pct:.0f}'), level
+        text = _('Jitter {j} ms · Verlust {l} %').format(j=jitter, l=f'{q.loss_pct:.0f}')
+        if self.config['call_light']:
+            light, light_level = call_light(q)
+            if light:
+                text, level = f'{light} · {text}', light_level if level == 'muted' or light_level == 'error' else level
+        return text, level
 
     def _tick_fast(self) -> None:
         """Alle 5 Sekunden: Zusatzzeile der Karten (Qualitaet, Monatsvolumen)."""
@@ -772,6 +856,8 @@ class App:
                             self._notify(Notification(f'vol:{wan}', _('Datenvolumen {n}').format(n=self.wan_label(wan)),
                                                       _('{p} % des Monatslimits verbraucht ({u} von {l}).').format(
                                                           p=level, u=format_bytes(used), l=format_bytes(limit)), wan), force=True)
+            self._power_saver()
+            self._weekly(now)
             hours = self.config['speedtest_every_hours']
             if hours and self.monitor is not None and not self.speedtest_started:
                 last = self.last_auto_speedtest
@@ -802,7 +888,7 @@ class App:
         self.refresh_series(force=True)
         self._grow(delta if self.config['top_clients'] else -delta)
         for monitor in self.monitors.values():
-            monitor.want_clients = bool(self.config['top_clients']) and monitor.router == 0
+            self._configure_clients(monitor)
         if self.config['top_clients'] and self.clients:
             self._on_clients(self.clients)
 
@@ -901,6 +987,100 @@ class App:
         import webbrowser
         webbrowser.open(Path(target).as_uri())
         self.status(_('Tarif-Bericht gespeichert und im Browser geöffnet.'), 'ok', hold=10)
+
+    # --- Strom sparen, Wochenbericht, Teilen, DNS ------------------------------------------------
+    def _power_saver(self) -> None:
+        """Im Akkubetrieb oder bei verstecktem Fenster seltener abfragen und den Ping drosseln."""
+        hidden = self.root.state() in ('withdrawn', 'iconic') and self.mini is None and self.taskbar is None
+        saving = bool(self.config['power_saver']) and (winapi.on_battery() or hidden)
+        if saving == self.power_saving:
+            return
+        self.power_saving = saving
+        base = float(self.config['poll_seconds'])
+        for monitor in self.monitors.values():
+            monitor.interval = base * 4 if saving else base
+        if self.pinger is not None:
+            self.pinger.interval = 5.0 if saving else 1.0
+        log.info('Stromsparmodus %s', 'an' if saving else 'aus')
+
+    def weekly_path(self) -> Path:
+        folder = paths.data_dir() / 'Berichte'
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder / f"woche-{time.strftime('%Y-%m-%d')}.html"
+
+    def write_weekly(self) -> tuple[Path, str] | None:
+        from . import weekly
+        if self.history is None:
+            return None
+        self.history.flush()
+        week = weekly.build(self.history, self.config, sorted(set(self.known_wans) or {1}), self.wan_label)
+        target = self.weekly_path()
+        target.write_text(weekly.render_html(week), encoding='utf-8')
+        return target, week.summary()
+
+    def _weekly(self, now: float) -> None:
+        if not self.config['weekly_report'] or self.history is None or self.demo:
+            return
+        last = float(self.config.get('weekly_last') or 0.0)
+        if not last:
+            self.config['weekly_last'] = now   # erste Woche erst sammeln
+            self.save_config()
+            return
+        if now - last < 7 * 86400:
+            return
+        result = self.write_weekly()
+        self.config['weekly_last'] = now
+        self.save_config()
+        if result:
+            self._notify(Notification('weekly', _('Wochenbericht'), result[1] or _('Bericht gespeichert.'), 0, 'info'), force=True)
+            self.status(_('Wochenbericht gespeichert: {p}').format(p=result[0]), 'ok', hold=20)
+
+    def open_weekly(self) -> None:
+        result = self.write_weekly()
+        if result is None:
+            messagebox.showinfo(APP_NAME, _('Der Wochenbericht braucht den gespeicherten Verlauf.'), parent=self.root)
+            return
+        import webbrowser
+        webbrowser.open(result[0].as_uri())
+
+    def share_result(self) -> None:
+        from .ui import share_card
+        tests = self.history.speedtests(0) if self.history is not None else []
+        if not tests:
+            messagebox.showinfo(APP_NAME, _('Noch kein Speedtest gespeichert. Starte zuerst einen Speedtest.'), parent=self.root)
+            return
+        test = tests[-1]
+        target = filedialog.asksaveasfilename(parent=self.root, defaultextension='.png', initialfile='speedtest.png',
+                                              filetypes=[('PNG', '*.png')])
+        if not target:
+            return
+        share_card.save(test, self.theme, self.wan_label(test['wan']), Path(target), cfg.plan_for(self.config, test['wan'], 'down') / 1e6)
+        self.status(_('Bild gespeichert: {p}').format(p=target), 'ok', hold=15)
+        if sys.platform == 'win32':
+            import os
+            os.startfile(target)  # noqa: S606 - eigene Datei im Standardprogramm zeigen
+
+    def dns_check(self) -> None:
+        from .extras import DNS_SERVERS, dns_check
+        servers = [(_('Router'), self.config['host'])] if self.config.get('host') else []
+        servers += list(DNS_SERVERS)
+        self.status(_('DNS-Check läuft …'), 'muted', hold=30)
+
+        def run() -> None:
+            result = dns_check(servers)
+            self.root.after(0, lambda: self._show_dns(result))
+        threading.Thread(target=run, daemon=True).start()
+
+    def _show_dns(self, result) -> None:
+        lines = []
+        for label, server, ms, failed in result:
+            value = _('keine Antwort') if ms is None else f'{ms:.0f} ms'
+            extra = _(' ({n} Fehler)').format(n=failed) if failed and ms is not None else ''
+            lines.append(f'{label} ({server}): {value}{extra}')
+        best = next((r for r in result if r[2] is not None), None)
+        advice = _('Am schnellsten: {n}. Eintragen in UniFi unter Einstellungen › Internet › DNS-Server.').format(n=best[0]) if best else ''
+        self.status(_('DNS-Check fertig.'), 'ok', hold=5)
+        messagebox.showinfo(_('DNS-Check'), _('Mittlere Antwortzeit:') + '\n\n' + '\n'.join(lines) + '\n\n' + advice, parent=self.root)
 
     # --- Stau und Ratgeber -----------------------------------------------------------------------
     def congestion_text(self) -> str:

@@ -53,6 +53,8 @@ class History:
             'CREATE TABLE IF NOT EXISTS volume (day TEXT NOT NULL, wan INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
             ' PRIMARY KEY (day, wan)) WITHOUT ROWID;'
             'CREATE TABLE IF NOT EXISTS quality (ts INTEGER PRIMARY KEY, rtt REAL, jitter REAL, loss REAL NOT NULL);'
+            'CREATE TABLE IF NOT EXISTS consumers (day TEXT NOT NULL, name TEXT NOT NULL, bytes REAL NOT NULL,'
+            ' PRIMARY KEY (day, name)) WITHOUT ROWID;'
         )
         # Ereignisse ohne Ende (App wurde waehrend eines Ausfalls beendet) abschliessen
         self.db.execute('UPDATE events SET "end" = start, detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
@@ -115,6 +117,7 @@ class History:
         self.db.execute('DELETE FROM events WHERE start < ?', (time.time() - 400 * 86400,))
         self.db.execute('DELETE FROM quality WHERE ts < ?', (limit,))
         self.db.execute('DELETE FROM volume WHERE day < ?', ((date.today() - timedelta(days=400)).isoformat(),))
+        self.db.execute('DELETE FROM consumers WHERE day < ?', ((date.today() - timedelta(days=60)).isoformat(),))
         self.commit()
 
     def series(self, wan: int, since: float, step: float) -> list[tuple[float, float, float, float | None]]:
@@ -156,6 +159,21 @@ class History:
 
     def quality_series(self, since: float) -> list[tuple[float, float | None, float | None, float]]:
         return [tuple(r) for r in self.db.execute('SELECT ts, rtt, jitter, loss FROM quality WHERE ts >= ? ORDER BY ts', (int(since),))]
+
+    def add_consumers(self, ts: float, amounts: dict[str, float]) -> None:
+        """Geschaetzte Bytes je Geraet aufaddieren (aus den Raten der Grossverbraucher-Liste)."""
+        day = datetime.fromtimestamp(ts).date().isoformat()
+        self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
+                            [(day, name, value) for name, value in amounts.items() if value > 0])
+
+    def top_consumers(self, since: float, limit: int = 5) -> list[tuple[str, float]]:
+        day = datetime.fromtimestamp(since).date().isoformat()
+        return [tuple(r) for r in self.db.execute('SELECT name, SUM(bytes) AS b FROM consumers WHERE day >= ? GROUP BY name '
+                                                  'ORDER BY b DESC LIMIT ?', (day, limit))]
+
+    def set_detail(self, event_id: int, detail: str) -> None:
+        self.db.execute('UPDATE events SET detail = ? WHERE id = ?', (detail, event_id))
+        self.commit()
 
     def speedtests(self, since: float, until: float | None = None) -> list[dict]:
         """Alle gespeicherten Speedtests als Dicts mit time, wan, down, up, latency (Mbit/s, ms) und optional grade."""

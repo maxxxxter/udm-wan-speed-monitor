@@ -176,3 +176,43 @@ def test_shaping_advice_and_diagnosis():
     assert diagnose(base, [90.0] * 10, 0.1, 0.1).kind == 'provider'
     assert diagnose(base, [20.0] * 10, 0.95, 0.1) is None
     assert diagnose(None, [90.0] * 10, 0.95, 0.1) is None
+
+
+def test_extras_watchers_gap_profile():
+    from types import SimpleNamespace as NS
+    from wanmonitor.extras import DeviceWatcher, IpWatcher, failover_gap, weekly_profile, worst_hours
+    ip = IpWatcher()
+    assert ip.update([NS(index=1, ip='1.1.1.1')]) == []
+    assert ip.update([NS(index=1, ip='2.2.2.2')]) == [(1, '1.1.1.1', '2.2.2.2')]
+    dev = DeviceWatcher([])
+    assert dev.update([{'mac': 'AA'}, {'mac': 'bb'}]) == []          # erster Lauf lernt nur
+    assert [c['mac'] for c in dev.update([{'mac': 'aa'}, {'mac': 'cc'}])] == ['cc']
+    samples = [(float(t), None if 100 <= t < 112 else 10.0) for t in range(0, 200)]
+    assert failover_gap(samples, 110) == 13.0   # letzte Antwort 99 s bis naechste 112 s
+    assert failover_gap([], 110) is None
+    profile = weekly_profile([(0.0, 10.0), (3600.0, 50.0)])
+    assert len(profile) == 7 and len(profile[0]) == 24
+    assert worst_hours(profile, 1)[0][2] == 50.0
+
+
+def test_update_release_parsing():
+    from wanmonitor import updates
+    data = {'tag_name': 'v99.0.0', 'html_url': 'https://github.com/x', 'assets': [
+        {'name': 'udm-wan-speed-monitor-99.0.0.exe', 'browser_download_url': 'https://github.com/a/b/releases/download/v99/x.exe'},
+        {'name': 'SHA256SUMS.txt', 'browser_download_url': 'https://github.com/a/b/releases/download/v99/SHA256SUMS.txt'},
+        {'name': 'evil.exe', 'browser_download_url': 'https://evil.example/x.exe'}]}
+    release = updates.parse_release(data)
+    assert release.version == '99.0.0' and release.exe_name.startswith('udm-wan') and release.sums_url
+    assert updates.parse_release({'tag_name': 'v0.1'}) is None
+    sums = 'a' * 64 + '  udm-wan-speed-monitor-99.0.0.exe\n' + 'b' * 64 + ' *other.exe'
+    assert updates.expected_hash(sums, 'udm-wan-speed-monitor-99.0.0.exe') == 'a' * 64
+    assert updates.expected_hash(sums, 'missing.exe') is None
+
+
+def test_share_card_renders(tmp_path):
+    from wanmonitor.theme import ThemeLibrary
+    from wanmonitor.ui import share_card
+    import time
+    theme = ThemeLibrary(tmp_path).get('UniFi')
+    img = share_card.render({'time': time.time(), 'wan': 1, 'down': 500.0, 'up': 40.0, 'latency': 9, 'grade': 'A'}, theme, 'WAN 1', 1000)
+    assert img.size == (1200, 630)

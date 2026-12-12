@@ -94,6 +94,7 @@ class Monitor:
         self.realtime = realtime
         self.router = router
         self.want_clients = False
+        self.clients_limit = 6
         self.brake_rule = ''          # Name der UniFi-Regel fuer die Speedtest-Bremse, leer = aus
         self.brake_since = 0.0
         self.stream_seen = 0.0
@@ -158,7 +159,7 @@ class Monitor:
                     self._stream_thread.start()
                 if (self.want_clients or speedtest_until) and time.time() >= clients_next and hasattr(client, 'clients'):
                     clients_next = time.time() + self.CLIENTS_EVERY
-                    self.results.put(('clients', client.clients(6)))
+                    self.results.put(('clients', client.clients(self.clients_limit)))
                 if speedtest_until and time.time() >= speedtest_next:
                     speedtest_next = time.time() + 5
                     status = client.speedtest_status()

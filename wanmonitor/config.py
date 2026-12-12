@@ -39,6 +39,9 @@ DEFAULTS: dict[str, Any] = {
     'prometheus_enabled': False, 'prometheus_port': 9877, 'prometheus_lan': False,
     'mqtt_enabled': False, 'mqtt_host': '', 'mqtt_port': 1883, 'mqtt_username': '', 'mqtt_password_encrypted': '',
     'mqtt_prefix': 'udm_wan',
+    # Extras: Ampel, Warnungen, Berichte, Strom sparen
+    'call_light': False, 'notify_new_devices': False, 'known_devices': [], 'failover_measure': False,
+    'notify_ip_change': True, 'weekly_report': True, 'weekly_last': 0.0, 'power_saver': True,
     # Verlauf
     'history_enabled': True, 'history_days': 30,
     # Benachrichtigungen und Alarme
@@ -95,6 +98,9 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
         elif key == 'routers':
             if isinstance(value, list):
                 config[key] = [_normalize_router(r) for r in value[:MAX_ROUTERS] if isinstance(r, dict)]
+        elif key == 'known_devices':
+            if isinstance(value, list):
+                config[key] = [str(v).lower()[:17] for v in value if isinstance(v, str)][:2000]
         elif isinstance(default, list):
             if isinstance(value, list):
                 config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 999]

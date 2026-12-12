@@ -1,25 +1,116 @@
-"""Update-Hinweis: fragt die neueste Version auf GitHub ab (ohne Konto, einmal pro Start)."""
+"""Updates: neueste Version auf GitHub finden, EXE laden, Pruefsumme pruefen und nach dem Beenden austauschen.
+
+Es wird nur die EXE aus dem offiziellen Release dieses Repos geladen. Vor dem Austausch muss ihre SHA-256-Summe
+mit der Zeile in ``SHA256SUMS.txt`` desselben Releases uebereinstimmen. Store-Installationen aktualisiert der Store.
+"""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
 from urllib import request
 
 from . import REPO, __version__
 
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
+HEADERS = {'Accept': 'application/vnd.github+json', 'User-Agent': 'udm-wan-speed-monitor'}
+ALLOWED_HOSTS = ('https://github.com/', 'https://objects.githubusercontent.com/', 'https://release-assets.githubusercontent.com/')
+
+
+@dataclass(slots=True)
+class Release:
+    version: str
+    url: str
+    exe_url: str = ''
+    exe_name: str = ''
+    sums_url: str = ''
 
 
 def parse_version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r'\d+', text)[:3]) or (0,)
 
 
+def parse_release(data: dict) -> Release | None:
+    tag = str(data.get('tag_name') or '')
+    if not tag or parse_version(tag) <= parse_version(__version__):
+        return None
+    release = Release(tag.lstrip('v'), str(data.get('html_url') or f'https://github.com/{REPO}/releases'))
+    for asset in data.get('assets') or []:
+        name, url = str(asset.get('name') or ''), str(asset.get('browser_download_url') or '')
+        if not url.startswith(ALLOWED_HOSTS):
+            continue
+        if name.lower().endswith('.exe') and 'setup' not in name.lower():
+            release.exe_url, release.exe_name = url, name
+        elif name == 'SHA256SUMS.txt':
+            release.sums_url = url
+    return release
+
+
+def latest(timeout: float = 6.0) -> Release | None:
+    with request.urlopen(request.Request(API, headers=HEADERS), timeout=timeout) as response:
+        return parse_release(json.loads(response.read().decode('utf-8')))
+
+
 def latest_release(timeout: float = 6.0) -> tuple[str, str] | None:
     """(Version, Link) der neuesten Version, wenn sie neuer ist als die laufende."""
-    req = request.Request(API, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'udm-wan-speed-monitor'})
-    with request.urlopen(req, timeout=timeout) as response:
-        data = json.loads(response.read().decode('utf-8'))
-    tag = str(data.get('tag_name') or '')
-    if tag and parse_version(tag) > parse_version(__version__):
-        return tag.lstrip('v'), str(data.get('html_url') or f'https://github.com/{REPO}/releases')
+    release = latest(timeout)
+    return (release.version, release.url) if release else None
+
+
+def expected_hash(sums: str, name: str) -> str | None:
+    for line in sums.splitlines():
+        parts = line.strip().split()
+        if len(parts) >= 2 and parts[-1].lstrip('*') == name and re.fullmatch(r'[0-9a-fA-F]{64}', parts[0]):
+            return parts[0].lower()
     return None
+
+
+def can_self_update() -> bool:
+    """Nur die portable/normale EXE tauscht sich selbst aus, nicht der Quellcode und nicht die Store-Version."""
+    exe = Path(sys.executable)
+    return bool(getattr(sys, 'frozen', False)) and 'WindowsApps' not in exe.parts and os.access(exe.parent, os.W_OK)
+
+
+def download(release: Release, folder: Path, progress=None, timeout: float = 30.0) -> Path:
+    if not (release.exe_url and release.sums_url):
+        raise ValueError('Im Release fehlen EXE oder Prüfsummen.')
+    with request.urlopen(request.Request(release.sums_url, headers=HEADERS), timeout=timeout) as response:
+        want = expected_hash(response.read().decode('utf-8', 'replace'), release.exe_name)
+    if not want:
+        raise ValueError('Keine Prüfsumme für die EXE gefunden.')
+    target = folder / (release.exe_name + '.download')
+    digest = hashlib.sha256()
+    with request.urlopen(request.Request(release.exe_url, headers=HEADERS), timeout=timeout) as response, open(target, 'wb') as out:
+        total = int(response.headers.get('Content-Length') or 0)
+        done = 0
+        while chunk := response.read(256 * 1024):
+            out.write(chunk)
+            digest.update(chunk)
+            done += len(chunk)
+            if progress and total:
+                progress(done / total)
+    if digest.hexdigest() != want:
+        target.unlink(missing_ok=True)
+        raise ValueError('Prüfsumme stimmt nicht, Update verworfen.')
+    return target
+
+
+def apply_on_exit(new_exe: Path) -> None:
+    """Startet ein kleines Skript, das auf das Ende der App wartet, die EXE austauscht und neu startet."""
+    current = Path(sys.executable)
+    script = new_exe.with_suffix('.cmd')
+    script.write_text(
+        '@echo off\r\n'
+        f'for /l %%i in (1,1,60) do (tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul || goto swap & timeout /t 1 >nul)\r\n'
+        ':swap\r\n'
+        f'move /y "{current}" "{current}.old" >nul\r\n'
+        f'move /y "{new_exe}" "{current}" >nul || move /y "{current}.old" "{current}" >nul\r\n'
+        f'start "" "{current}"\r\n'
+        f'del "{current}.old" >nul 2>&1\r\n'
+        'del "%~f0"\r\n', encoding='utf-8')
+    subprocess.Popen(['cmd.exe', '/c', str(script)], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True)

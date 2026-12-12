@@ -353,6 +353,8 @@ class SettingsWindow(tk.Toplevel):
         ttk.Label(row, text=_('ab')).pack(side='left')
         self._spin('alert_loss_pct', 0.1, 100, 0.5, 5)(row).pack(side='left', padx=4)
         ttk.Label(row, text=_('% in einer Minute')).pack(side='left')
+        self._check(f, 'call_light', _('Ampel „Videocall / Gaming“ anzeigen (optional)'),
+                    _('Zeigt in der Karte, ob Ping, Jitter und Verlust gerade für Zoom, Teams oder Online-Spiele reichen.'))
         ttk.Label(f, text=_('Speedtest'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
         ttk.Label(f, text=_('Empfohlen und immer aktiv: Bereinigter Speedtest. Die App misst während des Tests den gesamten Verkehr '
                             'am WAN-Anschluss und rechnet Downloads anderer Geräte (Steam, Usenet, Streaming) heraus. So stimmt das '
@@ -454,6 +456,12 @@ class SettingsWindow(tk.Toplevel):
         self._check(f, 'notify_offline', _('Leitung offline oder UDM nicht erreichbar'))
         self._check(f, 'notify_failover', _('Umschaltung auf eine andere Leitung'))
         self._check(f, 'notify_recovered', _('Leitung wieder online'))
+        self._check(f, 'notify_ip_change', _('Neue öffentliche IP-Adresse (Zwangstrennung)'))
+        self._check(f, 'weekly_report', _('Wochenbericht'), _('Einmal pro Woche als Benachrichtigung und HTML-Datei im Datenordner.'))
+        self._check(f, 'notify_new_devices', _('Neues, unbekanntes Gerät im Netz (optional)'),
+                    _('Beim ersten Mal lernt die App alle vorhandenen Geräte. Danach meldet sie jedes neue.'))
+        self._check(f, 'failover_measure', _('Dauer einer Umschaltung messen (optional)'),
+                    _('Wertet den Ping rund um die Umschaltung aus und meldet, wie lange das Internet weg war.'))
         ttk.Label(f, text=_('Alarme'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
         self._check(f, 'alert_low_enabled', _('Download der aktiven Leitung zu niedrig'))
         row = ttk.Frame(f)
@@ -509,7 +517,10 @@ class SettingsWindow(tk.Toplevel):
     def _page_system(self, f) -> None:
         self._head(f, _('System'))
         self._check(f, 'autostart', _('Mit Windows starten'), _('Eintrag unter HKCU\\…\\Run, ohne Konsolenfenster.'))
-        self._check(f, 'check_updates', _('Beim Start nach neuen Versionen suchen'), _('Fragt nur die öffentliche GitHub-Seite ab.'))
+        self._check(f, 'check_updates', _('Beim Start nach neuen Versionen suchen'),
+                    _('Fragt nur die öffentliche GitHub-Seite ab. Updates werden erst nach deiner Bestätigung geladen und vor dem '
+                      'Austausch per Prüfsumme kontrolliert.'))
+        self._check(f, 'power_saver', _('Strom sparen'), _('Im Akkubetrieb oder wenn das Fenster versteckt ist, fragt die App seltener ab.'))
         ttk.Label(f, text=_('Sichern und übertragen'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
         row = ttk.Frame(f)
         row.pack(anchor='w')
@@ -525,6 +536,11 @@ class SettingsWindow(tk.Toplevel):
                   style='Hint.TLabel', wraplength=520).pack(anchor='w', pady=(6, 0))
         ttk.Label(f, text=_('Portabel: lege eine leere Datei „portable.flag“ neben die EXE, dann landen alle Daten im Ordner „Daten“.'),
                   style='Hint.TLabel', wraplength=520).pack(anchor='w')
+        ttk.Label(f, text=_('Datenschutz'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
+        ttk.Label(f, text=_('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der Update-Check bei '
+                            'GitHub, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, '
+                            'Prometheus). Es gibt keine Telemetrie und kein Konto.'), style='Hint.TLabel', wraplength=520,
+                  justify='left').pack(anchor='w')
         ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
         logout = ttk.Frame(f)
         logout.pack(anchor='w', pady=(10, 0))
