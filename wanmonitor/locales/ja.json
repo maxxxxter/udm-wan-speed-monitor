@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "Webhook は正常に動作しています。",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook に到達しました（{d}）。メッセージが届いたか確認してください。",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook に失敗しました：{d}",
- "Zeichenregen im Graphen": "グラフに文字の雨"
+ "Zeichenregen im Graphen": "グラフに文字の雨",
+ "Ein/Aus": "オン/オフ",
+ "Ausfall-Router": "フェイルオーバールーター",
+ "Parallel": "並行",
+ "Rolle": "役割",
+ "Aktiv": "有効",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "フェイルオーバールーターは待機しています。通信を引き継ぐと通知されます。",
+ "{r} hat übernommen": "{r} が引き継ぎました",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "現在はフェイルオーバールーターが通信を処理しています。",
+ "{r} wieder in Bereitschaft": "{r} は待機に戻りました",
+ "Der Hauptrouter leitet den Verkehr wieder.": "メインルーターが再び通信を処理しています。"
 }

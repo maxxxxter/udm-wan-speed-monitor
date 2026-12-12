@@ -237,12 +237,13 @@ class App:
         self.alerts = AlertEngine(self.config, self._names())
         self.trackers = {}
         self.router_snaps = {}
+        self.standby_live = {}
         interval = float(self.config['poll_seconds'])
         realtime = bool(self.config['realtime']) and not self.demo
         self.monitors[0] = Monitor(self._client_factory, interval, realtime, router=0)
         if not self.demo:
             for index, entry in enumerate(self.config['routers'][:cfg.MAX_ROUTERS], start=1):
-                if cfg.has_credentials(entry):
+                if cfg.has_credentials(entry) and cfg.router_enabled(entry):
                     self.monitors[index] = Monitor(self._router_factory(index), max(interval, 3.0), realtime, router=index)
         for monitor in self.monitors.values():
             self._configure_clients(monitor)
@@ -292,6 +293,8 @@ class App:
             self.integration_only = any(r.source == 'integration' for r in snapshot.readings)
         tracker = self.trackers.setdefault(router, StateTracker())
         changes = tracker.update(snapshot)
+        if cfg.router_is_standby(self.config, router):
+            self._check_standby(router, snapshot)
         self._check_ip(snapshot)
         self._record_changes(changes)
         for note in self.alerts.from_changes(changes):
@@ -301,6 +304,26 @@ class App:
         readings = [r for key in sorted(self.router_snaps) for r in self.router_snaps[key].readings]
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
+
+    def _router_label(self, router: int) -> str:
+        routers = self.config['routers']
+        name = routers[router - 1].get('name') if 0 < router <= len(routers) else ''
+        return name or f'Router {router + 1}'
+
+    def _check_standby(self, router: int, snapshot: Snapshot) -> None:
+        """Ein Ausfall-Router leitet normalerweise nichts. Fuehrt eine seiner Leitungen Verkehr, hat er uebernommen."""
+        carrying = any(r.active and r.online and (r.down_bps or 0) > 50_000 for r in snapshot.readings)
+        before = self.standby_live.get(router)
+        self.standby_live[router] = carrying
+        if before is None or before == carrying or not self.config.get('notify_failover', True):
+            return
+        label = self._router_label(router)
+        if carrying:
+            self._notify(Notification(f'standby:{router}', _('{r} hat übernommen').format(r=label),
+                                      _('Der Ausfall-Router leitet jetzt den Verkehr.'), router * cfg.ROUTER_OFFSET + 1, 'warning'), force=True)
+        else:
+            self._notify(Notification(f'standby:{router}', _('{r} wieder in Bereitschaft').format(r=label),
+                                      _('Der Hauptrouter leitet den Verkehr wieder.'), router * cfg.ROUTER_OFFSET + 1, 'info'), force=True)
 
     def _on_router_problem(self, router: int, kind: str, payload) -> None:
         name = self.config['routers'][router - 1].get('name') if router - 1 < len(self.config['routers']) else ''

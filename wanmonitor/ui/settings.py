@@ -419,6 +419,7 @@ class SettingsWindow(tk.Toplevel):
         t = self.app.theme
         FlatButton(buttons, _('Hinzufügen …'), lambda: self._edit_router(None), t, padx=10, pady=4).pack(side='left')
         FlatButton(buttons, _('Bearbeiten …'), self._edit_selected_router, t, padx=10, pady=4).pack(side='left', padx=6)
+        FlatButton(buttons, _('Ein/Aus'), self._toggle_router, t, padx=10, pady=4).pack(side='left', padx=(0, 6))
         FlatButton(buttons, _('Entfernen'), self._remove_router, t, padx=10, pady=4).pack(side='left')
         ttk.Label(f, text=_('Höchstens {n} weitere Router.').format(n=cfg.MAX_ROUTERS), style='Hint.TLabel').pack(anchor='w', pady=(6, 0))
         self._fill_routers()
@@ -427,12 +428,22 @@ class SettingsWindow(tk.Toplevel):
         self.router_list.delete(0, 'end')
         for index, router in enumerate(self.routers, start=1):
             mode = _('API-Schlüssel') if router.get('auth_mode') == 'api_key' else router.get('username', '')
-            self.router_list.insert('end', f"{router.get('name') or f'Router {index + 1}'}  ·  {router.get('host')}  ·  {mode}")
+            role = _('Ausfall-Router') if router.get('role') == 'standby' else _('Parallel')
+            state = '' if cfg.router_enabled(router) else f"  ·  {_('aus')}"
+            self.router_list.insert('end', f"{router.get('name') or f'Router {index + 1}'}  ·  {router.get('host')}  ·  {role}  ·  {mode}{state}")
 
     def _edit_selected_router(self) -> None:
         selection = self.router_list.curselection()
         if selection:
             self._edit_router(selection[0])
+
+    def _toggle_router(self) -> None:
+        selection = self.router_list.curselection()
+        if selection:
+            router = self.routers[selection[0]]
+            router['enabled'] = 'off' if cfg.router_enabled(router) else 'on'
+            self._fill_routers()
+            self.router_list.selection_set(selection[0])
 
     def _remove_router(self) -> None:
         selection = self.router_list.curselection()
@@ -706,10 +717,20 @@ class RouterDialog(tk.Toplevel):
         modes.grid(row=len(rows), column=1, sticky='w', padx=8)
         ttk.Radiobutton(modes, text=_('Passwort'), value='password', variable=self.vars['auth_mode']).pack(side='left')
         ttk.Radiobutton(modes, text=_('API-Schlüssel'), value='api_key', variable=self.vars['auth_mode']).pack(side='left', padx=8)
+        ttk.Label(body, text=_('Rolle')).grid(row=len(rows) + 1, column=0, sticky='w', pady=3)
+        roles = ttk.Frame(body)
+        roles.grid(row=len(rows) + 1, column=1, sticky='w', padx=8)
+        ttk.Radiobutton(roles, text=_('Parallel'), value='parallel', variable=self.vars['role']).pack(side='left')
+        ttk.Radiobutton(roles, text=_('Ausfall-Router'), value='standby', variable=self.vars['role']).pack(side='left', padx=8)
+        ttk.Label(body, text=_('Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.'),
+                  style='Hint.TLabel', wraplength=380).grid(row=len(rows) + 2, column=0, columnspan=2, sticky='w')
+        enabled = tk.BooleanVar(value=self.vars['enabled'].get() != 'off')
+        ttk.Checkbutton(body, text=_('Aktiv'), variable=enabled,
+                        command=lambda: self.vars['enabled'].set('on' if enabled.get() else 'off')).grid(row=len(rows) + 3, column=1, sticky='w', padx=8, pady=3)
         self.message = ttk.Label(body, text='', style='Hint.TLabel')
-        self.message.grid(row=len(rows) + 1, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        self.message.grid(row=len(rows) + 4, column=0, columnspan=2, sticky='w', pady=(8, 0))
         buttons = ttk.Frame(body)
-        buttons.grid(row=len(rows) + 2, column=0, columnspan=2, sticky='e', pady=(10, 0))
+        buttons.grid(row=len(rows) + 5, column=0, columnspan=2, sticky='e', pady=(10, 0))
         FlatButton(buttons, _('Übernehmen'), self._save, t, role='accent', padx=14, pady=5).pack(side='right')
         FlatButton(buttons, _('Abbrechen'), self.destroy, t, padx=12, pady=5).pack(side='right', padx=8)
         self.bind('<Escape>', lambda _e: self.destroy())

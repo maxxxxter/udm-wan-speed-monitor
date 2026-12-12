@@ -287,7 +287,7 @@
  "alle 4 Stunden": "每 4 小時",
  "alle 6 Stunden": "每 6 小時",
  "alle Werte in Mbit/s, Limit in GB pro Monat": "所有數值為 Mbit/s，上限為每月 GB",
- "aus": "關",
+ "aus": "關閉",
  "stündlich": "每小時",
  "täglich": "每天",
  "z. B. 192.168.1.10 oder homeassistant.local": "例如 192.168.1.10 或 homeassistant.local",
@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "Webhook 運作正常。",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ 已連到 Webhook（{d}）。請確認訊息是否送達。",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook 失敗：{d}",
- "Zeichenregen im Graphen": "圖表中的字元雨"
+ "Zeichenregen im Graphen": "圖表中的字元雨",
+ "Ein/Aus": "開/關",
+ "Ausfall-Router": "備援路由器",
+ "Parallel": "並行",
+ "Rolle": "角色",
+ "Aktiv": "啟用",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "備援路由器處於待命。接手流量時會通知你。",
+ "{r} hat übernommen": "{r} 已接手",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "現在由備援路由器處理流量。",
+ "{r} wieder in Bereitschaft": "{r} 已回到待命",
+ "Der Hauptrouter leitet den Verkehr wieder.": "主路由器已重新處理流量。"
 }

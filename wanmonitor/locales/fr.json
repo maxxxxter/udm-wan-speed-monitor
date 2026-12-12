@@ -287,7 +287,7 @@
  "alle 4 Stunden": "toutes les 4 heures",
  "alle 6 Stunden": "toutes les 6 heures",
  "alle Werte in Mbit/s, Limit in GB pro Monat": "toutes les valeurs en Mbit/s, limite en Go par mois",
- "aus": "non",
+ "aus": "désactivé",
  "stündlich": "toutes les heures",
  "täglich": "tous les jours",
  "z. B. 192.168.1.10 oder homeassistant.local": "p. ex. 192.168.1.10 ou homeassistant.local",
@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "Le webhook fonctionne.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook atteint ({d}). Vérifie que le message est bien arrivé.",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Échec du webhook : {d}",
- "Zeichenregen im Graphen": "Pluie de caractères dans le graphique"
+ "Zeichenregen im Graphen": "Pluie de caractères dans le graphique",
+ "Ein/Aus": "Activer/désactiver",
+ "Ausfall-Router": "Routeur de secours",
+ "Parallel": "En parallèle",
+ "Rolle": "Rôle",
+ "Aktiv": "Actif",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "Un routeur de secours reste en veille. S’il prend le trafic, tu reçois une notification.",
+ "{r} hat übernommen": "{r} a pris le relais",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "Le routeur de secours achemine maintenant le trafic.",
+ "{r} wieder in Bereitschaft": "{r} de nouveau en veille",
+ "Der Hauptrouter leitet den Verkehr wieder.": "Le routeur principal achemine de nouveau le trafic."
 }

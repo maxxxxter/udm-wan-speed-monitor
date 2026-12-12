@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "O webhook funciona.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook alcançado ({d}). Confira se a mensagem chegou.",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Falha no webhook: {d}",
- "Zeichenregen im Graphen": "Chuva de caracteres no gráfico"
+ "Zeichenregen im Graphen": "Chuva de caracteres no gráfico",
+ "Ein/Aus": "Ligar/desligar",
+ "Ausfall-Router": "Router de reserva",
+ "Parallel": "Em paralelo",
+ "Rolle": "Função",
+ "Aktiv": "Ativo",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "Um router de reserva fica em espera. Se assumir o tráfego, recebes uma notificação.",
+ "{r} hat übernommen": "{r} assumiu",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "O router de reserva está agora a encaminhar o tráfego.",
+ "{r} wieder in Bereitschaft": "{r} novamente em espera",
+ "Der Hauptrouter leitet den Verkehr wieder.": "O router principal voltou a encaminhar o tráfego."
 }

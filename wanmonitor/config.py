@@ -115,14 +115,17 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
 
 
 ROUTER_FIELDS = {'name': '', 'host': '', 'auth_mode': 'password', 'username': '', 'password_encrypted': '',
-                 'api_key_encrypted': '', 'site': 'default', 'tls_mode': 'pin', 'tls_fingerprint': ''}
+                 'api_key_encrypted': '', 'site': 'default', 'tls_mode': 'pin', 'tls_fingerprint': '',
+                 'role': 'parallel', 'enabled': 'on'}
+ROUTER_CHOICES = {'role': ('parallel', 'standby'), 'enabled': ('on', 'off')}
 
 
 def _normalize_router(value: dict[str, Any]) -> dict[str, Any]:
     router = {}
     for key, default in ROUTER_FIELDS.items():
         item = value.get(key, default)
-        if not isinstance(item, str) or (key in CHOICES and item not in CHOICES[key]):
+        if not isinstance(item, str) or (key in CHOICES and item not in CHOICES[key]) \
+                or (key in ROUTER_CHOICES and item not in ROUTER_CHOICES[key]):
             item = default
         router[key] = item.strip()[:200] if key not in ('password_encrypted', 'api_key_encrypted') else item
     router['name'] = router['name'][:24]
@@ -257,6 +260,15 @@ def wan_name(config: dict[str, Any], wan: int) -> str:
 def volume_limit(config: dict[str, Any], wan: int) -> float:
     """Monatslimit in Byte, 0 wenn keins gesetzt ist."""
     return float(config.get('volume_limits', {}).get(str(wan), 0.0)) * 1e9
+
+
+def router_enabled(entry: dict[str, Any]) -> bool:
+    return entry.get('enabled', 'on') != 'off'
+
+
+def router_is_standby(config: dict[str, Any], router: int) -> bool:
+    routers = config.get('routers', [])
+    return 0 < router <= len(routers) and routers[router - 1].get('role') == 'standby'
 
 
 def has_credentials(entry: dict[str, Any]) -> bool:

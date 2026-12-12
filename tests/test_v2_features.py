@@ -245,3 +245,13 @@ def test_webhook_reports_result():
     results.clear()
     send_webhook('ftp://x', Notification('t', 'T', 'M', 0), lambda ok, detail: results.append(ok))
     assert results == [False]
+
+
+def test_router_role_and_switch():
+    from wanmonitor import config as cfg
+    r = cfg._normalize_router({'name': 'Backup', 'host': '10.0.0.2', 'role': 'standby', 'enabled': 'off'})
+    assert r['role'] == 'standby' and not cfg.router_enabled(r)
+    assert cfg._normalize_router({'role': 'boss', 'enabled': 'maybe'})['role'] == 'parallel'
+    assert cfg.router_enabled(cfg._normalize_router({}))
+    conf = {'routers': [r, cfg._normalize_router({'name': 'Büro'})]}
+    assert cfg.router_is_standby(conf, 1) and not cfg.router_is_standby(conf, 2) and not cfg.router_is_standby(conf, 0)

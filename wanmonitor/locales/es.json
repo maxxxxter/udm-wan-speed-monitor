@@ -287,7 +287,7 @@
  "alle 4 Stunden": "cada 4 horas",
  "alle 6 Stunden": "cada 6 horas",
  "alle Werte in Mbit/s, Limit in GB pro Monat": "todos los valores en Mbit/s, límite en GB al mes",
- "aus": "no",
+ "aus": "desactivado",
  "stündlich": "cada hora",
  "täglich": "cada día",
  "z. B. 192.168.1.10 oder homeassistant.local": "p. ej. 192.168.1.10 o homeassistant.local",
@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "El webhook funciona.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook alcanzado ({d}). Comprueba que el mensaje ha llegado.",
  "✗ Webhook fehlgeschlagen: {d}": "✗ El webhook ha fallado: {d}",
- "Zeichenregen im Graphen": "Lluvia de caracteres en el gráfico"
+ "Zeichenregen im Graphen": "Lluvia de caracteres en el gráfico",
+ "Ein/Aus": "Activar/desactivar",
+ "Ausfall-Router": "Router de respaldo",
+ "Parallel": "En paralelo",
+ "Rolle": "Función",
+ "Aktiv": "Activo",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "Un router de respaldo espera en reserva. Si asume el tráfico, recibes un aviso.",
+ "{r} hat übernommen": "{r} ha tomado el relevo",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "El router de respaldo lleva ahora el tráfico.",
+ "{r} wieder in Bereitschaft": "{r} de nuevo en reserva",
+ "Der Hauptrouter leitet den Verkehr wieder.": "El router principal vuelve a llevar el tráfico."
 }

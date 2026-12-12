@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "The webhook works.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook reached ({d}). Check that the message arrived.",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook failed: {d}",
- "Zeichenregen im Graphen": "Character rain in the graph"
+ "Zeichenregen im Graphen": "Character rain in the graph",
+ "Ein/Aus": "On/off",
+ "Ausfall-Router": "Failover router",
+ "Parallel": "Parallel",
+ "Rolle": "Role",
+ "Aktiv": "Active",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "A failover router waits on standby. If it takes over the traffic, you get a notification.",
+ "{r} hat übernommen": "{r} has taken over",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "The failover router is now carrying the traffic.",
+ "{r} wieder in Bereitschaft": "{r} back on standby",
+ "Der Hauptrouter leitet den Verkehr wieder.": "The main router is carrying the traffic again."
 }

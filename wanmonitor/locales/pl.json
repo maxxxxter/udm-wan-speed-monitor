@@ -404,5 +404,15 @@
  "Der Webhook funktioniert.": "Webhook działa.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook osiągnięty ({d}). Sprawdź, czy wiadomość dotarła.",
  "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook nie zadziałał: {d}",
- "Zeichenregen im Graphen": "Deszcz znaków na wykresie"
+ "Zeichenregen im Graphen": "Deszcz znaków na wykresie",
+ "Ein/Aus": "Wł./wył.",
+ "Ausfall-Router": "Router zapasowy",
+ "Parallel": "Równoległy",
+ "Rolle": "Rola",
+ "Aktiv": "Aktywny",
+ "Ein Ausfall-Router wartet in Bereitschaft. Übernimmt er den Verkehr, kommt eine Benachrichtigung.": "Router zapasowy czeka w gotowości. Gdy przejmie ruch, dostaniesz powiadomienie.",
+ "{r} hat übernommen": "{r} przejął ruch",
+ "Der Ausfall-Router leitet jetzt den Verkehr.": "Ruch idzie teraz przez router zapasowy.",
+ "{r} wieder in Bereitschaft": "{r} znów w gotowości",
+ "Der Hauptrouter leitet den Verkehr wieder.": "Ruch znów idzie przez główny router."
 }
