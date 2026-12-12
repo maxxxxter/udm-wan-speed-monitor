@@ -438,5 +438,6 @@
  "Neue Version {v} verfügbar.": "Nieuwe versie {v} beschikbaar.",
  "Bild nicht gespeichert: {e}": "Afbeelding niet opgeslagen: {e}",
  "DNS-Check fehlgeschlagen: {e}": "DNS-controle mislukt: {e}",
- "Diagnose nicht gespeichert: {e}": "Diagnose niet opgeslagen: {e}"
+ "Diagnose nicht gespeichert: {e}": "Diagnose niet opgeslagen: {e}",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ongeldig ping-doel. Vul een IP-adres of hostnaam in."
 }

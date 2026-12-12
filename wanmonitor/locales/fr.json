@@ -438,5 +438,6 @@
  "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible.",
  "Bild nicht gespeichert: {e}": "Image non enregistrée : {e}",
  "DNS-Check fehlgeschlagen: {e}": "Échec du test DNS : {e}",
- "Diagnose nicht gespeichert: {e}": "Diagnostic non enregistré : {e}"
+ "Diagnose nicht gespeichert: {e}": "Diagnostic non enregistré : {e}",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Cible de ping invalide. Saisissez une adresse IP ou un nom d’hôte."
 }

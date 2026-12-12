@@ -438,5 +438,6 @@
  "Neue Version {v} verfügbar.": "Dostępna nowa wersja {v}.",
  "Bild nicht gespeichert: {e}": "Nie zapisano obrazu: {e}",
  "DNS-Check fehlgeschlagen: {e}": "Test DNS nie powiódł się: {e}",
- "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}"
+ "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Nieprawidłowy cel pinga. Wpisz adres IP lub nazwę hosta."
 }

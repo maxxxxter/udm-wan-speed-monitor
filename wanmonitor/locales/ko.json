@@ -438,5 +438,6 @@
  "Neue Version {v} verfügbar.": "새 버전 {v}을(를) 사용할 수 있습니다.",
  "Bild nicht gespeichert: {e}": "이미지를 저장하지 못했습니다: {e}",
  "DNS-Check fehlgeschlagen: {e}": "DNS 검사 실패: {e}",
- "Diagnose nicht gespeichert: {e}": "진단을 저장하지 못했습니다: {e}"
+ "Diagnose nicht gespeichert: {e}": "진단을 저장하지 못했습니다: {e}",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 대상이 올바르지 않습니다. IP 주소 또는 호스트 이름을 입력하세요."
 }

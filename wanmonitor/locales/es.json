@@ -438,5 +438,6 @@
  "Neue Version {v} verfügbar.": "Nueva versión {v} disponible.",
  "Bild nicht gespeichert: {e}": "Imagen no guardada: {e}",
  "DNS-Check fehlgeschlagen: {e}": "Comprobación DNS fallida: {e}",
- "Diagnose nicht gespeichert: {e}": "Diagnóstico no guardado: {e}"
+ "Diagnose nicht gespeichert: {e}": "Diagnóstico no guardado: {e}",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping no válido. Introduce una dirección IP o un nombre de host."
 }
