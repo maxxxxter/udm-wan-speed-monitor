@@ -22,6 +22,7 @@ from .alerts import AlertEngine, Notification, send_webhook
 from .history import History
 from .quality import Pinger, bufferbloat_grade, summarize
 from .shaping import BAD_GRADES, baseline, diagnose
+from unifi_core.plaintext import PlaintextWatcher, plaintext_usage
 from .extras import DeviceWatcher, IpWatcher, call_light, failover_gap
 from . import winapi
 from .i18n import _, set_language
@@ -80,6 +81,8 @@ class App:
         self.volume_alerted: set[tuple[int, int, str]] = set()
         self.period_bytes: dict[int, float] = {}
         self.ip_watcher = IpWatcher()
+        self.plaintext_watch = PlaintextWatcher()
+        self.client_names: dict[str, str] = {}
         self.device_watcher = DeviceWatcher(self.config.get('known_devices'))
         self.clients_seen = 0.0
         self.power_saving = False
@@ -424,8 +427,35 @@ class App:
 
     def _configure_clients(self, monitor) -> None:
         devices = bool(self.config['notify_new_devices'])
-        monitor.want_clients = (bool(self.config['top_clients']) or devices) and monitor.router == 0
-        monitor.clients_limit = 500 if devices else 6
+        plaintext = bool(self.config['plaintext_warn'])
+        monitor.want_clients = (bool(self.config['top_clients']) or devices or plaintext) and monitor.router == 0
+        monitor.want_plaintext = plaintext and monitor.router == 0
+        monitor.clients_limit = 500 if devices or plaintext else 6
+        if not plaintext:
+            self.plaintext_watch.active.clear()
+
+    def _on_plaintext(self, payload) -> None:
+        self.plaintext_watch.threshold = float(self.config['plaintext_min_mb']) * 1e6
+        self.plaintext_watch.update(plaintext_usage(payload), time.time())
+        top = getattr(self.window, 'top', None)
+        if top is not None:
+            top.draw()
+        self.window.update_plaintext()
+
+    def plaintext_finding(self, mac: str):
+        if not mac or not self.config['plaintext_warn']:
+            return None
+        return self.plaintext_watch.active.get(mac.lower())
+
+    def plaintext_lines(self) -> list[str]:
+        if not self.config['plaintext_warn']:
+            return []
+        lines = []
+        for mac, finding in sorted(self.plaintext_watch.active.items(), key=lambda kv: -kv[1].amount):
+            name = self.client_names.get(mac, mac)
+            lines.append(_('{device}: {amount} über {protocol} in den letzten Minuten').format(
+                device=name, amount=format_bytes(finding.amount), protocol=finding.protocol))
+        return lines[:5]
 
     def _check_ip(self, snapshot: Snapshot) -> None:
         for wan, old, new in self.ip_watcher.update(snapshot.readings):
@@ -452,6 +482,9 @@ class App:
                                           f"{client['name']} · {client.get('ip') or '?'} · {client.get('mac')}", 0, 'info'), force=True)
                 if self.history is not None:
                     self.history.open_event(0, 'newdevice', now, f"{client['name']} {client.get('ip') or ''} {client.get('mac')}", end=now)
+        for client in clients:
+            if client.get('mac'):
+                self.client_names[str(client['mac']).lower()] = client['name']
         clients = clients[:6]
         self.clients = clients
         if self.speedtest_started:

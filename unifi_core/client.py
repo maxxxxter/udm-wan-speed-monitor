@@ -268,9 +268,20 @@ class UdmClient:
             return []
         return top_clients(data, limit)
 
+    def dpi_by_app(self) -> Any:
+        """Verkehrserkennung je Geraet und Anwendung (fuer die Klartext-Warnung). Leer, wenn nicht verfuegbar."""
+        if self.integration_only:
+            return []
+        try:
+            return self.api('stat/stadpi', {'type': 'by_app'})
+        except (_LegacyRejected, UdmError):
+            return []
+
     def raw(self) -> dict[str, Any]:
         """Rohdaten fuer die Diagnose-Datei."""
-        return {'device': self.api('stat/device'), 'health': self.api('stat/health')}
+        data = {'device': self.api('stat/device'), 'health': self.api('stat/health')}
+        data['stadpi'] = self.dpi_by_app()
+        return data
 
     def start_speedtest(self) -> None:
         try:

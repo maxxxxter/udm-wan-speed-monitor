@@ -311,6 +311,15 @@ class SettingsWindow(tk.Toplevel):
         ttk.Label(row, text=_('% der Leitung und mindestens')).pack(side='left')
         self._spin('heavy_min_mbps', 0, 100000, 5, 6)(row).pack(side='left', padx=4)
         ttk.Label(row, text='Mbit/s').pack(side='left')
+        ttk.Label(f, text=_('Unverschlüsselter Verkehr'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
+        self._check(f, 'plaintext_warn', _('Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt'),
+                    _('Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur '
+                      'das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.'))
+        row = ttk.Frame(f)
+        row.pack(anchor='w', padx=(24, 0), pady=(4, 0))
+        ttk.Label(row, text=_('Ab')).pack(side='left')
+        self._spin('plaintext_min_mb', 10, 100000, 10, 6)(row).pack(side='left', padx=4)
+        ttk.Label(row, text=_('MB in 10 Minuten')).pack(side='left')
 
     def _page_plans(self, f) -> None:
         self._head(f, _('Gebuchter Tarif'), _('Trage ein, was dein Anbieter verspricht. Dann zeigt jede Leitung die Auslastung in Prozent '

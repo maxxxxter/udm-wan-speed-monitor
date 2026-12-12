@@ -21,6 +21,7 @@ Diese Anleitung prüft die Teile, die sich ohne echte UniFi-Hardware nicht teste
 | 7 | Failover (optional) | Kabel der Hauptleitung ziehen: Benachrichtigung „Umschaltung“, Lücke wird gemessen |
 | 8 | Speedtest-Bremse (experimentell) | Nur wenn eingeschaltet: Regel erscheint während des Tests in UniFi und ist danach wieder weg |
 | 9 | Diagnose-Export | ZIP enthält keine Passwörter und keinen API-Schlüssel |
+| 10 | Unverschlüsselter Verkehr | Verkehrserkennung in UniFi an. Am PC eine große Datei über `http://` laden (z. B. einen Linux-Spiegel ohne https). Nach 1 bis 2 Minuten erscheint unten rechts und am Gerät ein offenes Schloss. Die Diagnose-Datei enthält den Abschnitt `stadpi`. Bitte mitschicken: Daran prüfe ich, wie diese UDM HTTP benennt |
 
 ## Rückmeldung
 

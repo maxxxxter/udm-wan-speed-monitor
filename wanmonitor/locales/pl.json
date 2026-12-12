@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} przejął ruch",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "Ruch idzie teraz przez router zapasowy.",
  "{r} wieder in Bereitschaft": "{r} znów w gotowości",
- "Der Hauptrouter leitet den Verkehr wieder.": "Ruch znów idzie przez główny router."
+ "Der Hauptrouter leitet den Verkehr wieder.": "Ruch znów idzie przez główny router.",
+ "Großer Verkehr unverschlüsselt": "Duży ruch nieszyfrowany",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "To, co jest tak przesyłane, można po drodze odczytać i zmienić. Hasła i dane płatnicze wpisuj tylko na stronach z kłódką (https), a pliki pobieraj ze znanych źródeł.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: {amount} przez {protocol} w ostatnich minutach",
+ "Unverschlüsselter Verkehr": "Ruch nieszyfrowany",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Pokaż otwartą kłódkę, gdy urządzenie przesyła dużo bez szyfrowania",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Korzysta z rozpoznawania ruchu w UDM (włącz w UniFi). Aplikacja nie widzi treści, tylko protokół, np. HTTP lub FTP. Podpisane aktualizacje, jak Windows Update czy Steam, się nie liczą.",
+ "Ab": "Od",
+ "MB in 10 Minuten": "MB w 10 minut"
 }

@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} ha preso il controllo",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "Ora il traffico passa dal router di riserva.",
  "{r} wieder in Bereitschaft": "{r} di nuovo in attesa",
- "Der Hauptrouter leitet den Verkehr wieder.": "Il traffico passa di nuovo dal router principale."
+ "Der Hauptrouter leitet den Verkehr wieder.": "Il traffico passa di nuovo dal router principale.",
+ "Großer Verkehr unverschlüsselt": "Molto traffico non cifrato",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "Ciò che viene trasmesso così può essere letto e modificato lungo il percorso. Inserisci password e dati di pagamento solo su pagine con il lucchetto (https) e scarica file da fonti note.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: {amount} tramite {protocol} negli ultimi minuti",
+ "Unverschlüsselter Verkehr": "Traffico non cifrato",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Mostra un lucchetto aperto quando un dispositivo trasmette molto senza cifratura",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Usa il riconoscimento del traffico della tua UDM (attivalo in UniFi). L'app non vede i contenuti, solo il protocollo, ad esempio HTTP o FTP. Gli aggiornamenti firmati come Windows Update o Steam non contano.",
+ "Ab": "Da",
+ "MB in 10 Minuten": "MB in 10 minuti"
 }

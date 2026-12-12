@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} has taken over",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "The failover router is now carrying the traffic.",
  "{r} wieder in Bereitschaft": "{r} back on standby",
- "Der Hauptrouter leitet den Verkehr wieder.": "The main router is carrying the traffic again."
+ "Der Hauptrouter leitet den Verkehr wieder.": "The main router is carrying the traffic again.",
+ "Großer Verkehr unverschlüsselt": "Heavy unencrypted traffic",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "What is sent this way can be read and altered on the way. Only enter passwords and payment details on pages with a padlock (https), and get downloads from known sources.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: {amount} via {protocol} in the last few minutes",
+ "Unverschlüsselter Verkehr": "Unencrypted traffic",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Show an open padlock when a device sends a lot unencrypted",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Uses your UDM's traffic identification (turn it on in UniFi). The app sees no content, only the protocol, such as HTTP or FTP. Signed updates like Windows Update or Steam don't count.",
+ "Ab": "From",
+ "MB in 10 Minuten": "MB in 10 minutes"
 }

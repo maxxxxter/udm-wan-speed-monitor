@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} が引き継ぎました",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "現在はフェイルオーバールーターが通信を処理しています。",
  "{r} wieder in Bereitschaft": "{r} は待機に戻りました",
- "Der Hauptrouter leitet den Verkehr wieder.": "メインルーターが再び通信を処理しています。"
+ "Der Hauptrouter leitet den Verkehr wieder.": "メインルーターが再び通信を処理しています。",
+ "Großer Verkehr unverschlüsselt": "暗号化されていない大量の通信",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "この方法で送られる内容は途中で読まれたり改ざんされたりする可能性があります。パスワードや支払い情報は鍵マーク（https）のあるページでのみ入力し、ダウンロードは信頼できる提供元から行ってください。",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: 直近数分で {protocol} 経由 {amount}",
+ "Unverschlüsselter Verkehr": "暗号化されていない通信",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "端末が暗号化なしで大量に通信したときに開いた鍵を表示",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "UDMのトラフィック識別を使用します（UniFiで有効化）。アプリは内容を見ず、HTTPやFTPなどのプロトコルのみを確認します。Windows UpdateやSteamなど署名付きの更新は対象外です。",
+ "Ab": "しきい値",
+ "MB in 10 Minuten": "MB（10分間）"
 }

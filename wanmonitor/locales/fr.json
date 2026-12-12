@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} a pris le relais",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "Le routeur de secours achemine maintenant le trafic.",
  "{r} wieder in Bereitschaft": "{r} de nouveau en veille",
- "Der Hauptrouter leitet den Verkehr wieder.": "Le routeur principal achemine de nouveau le trafic."
+ "Der Hauptrouter leitet den Verkehr wieder.": "Le routeur principal achemine de nouveau le trafic.",
+ "Großer Verkehr unverschlüsselt": "Beaucoup de trafic non chiffré",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "Ce qui transite ainsi peut être lu et modifié en chemin. Ne saisissez mots de passe et données de paiement que sur des pages avec cadenas (https) et téléchargez depuis des sources connues.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device} : {amount} via {protocol} ces dernières minutes",
+ "Unverschlüsselter Verkehr": "Trafic non chiffré",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Afficher un cadenas ouvert quand un appareil transmet beaucoup en clair",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Utilise l'identification du trafic de votre UDM (à activer dans UniFi). L'appli ne voit aucun contenu, seulement le protocole, comme HTTP ou FTP. Les mises à jour signées comme Windows Update ou Steam ne comptent pas.",
+ "Ab": "À partir de",
+ "MB in 10 Minuten": "Mo en 10 minutes"
 }

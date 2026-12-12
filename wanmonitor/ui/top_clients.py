@@ -47,6 +47,17 @@ def draw_flame(canvas: tk.Canvas, x: float, y: float, size: float, outer: str, i
     canvas.create_polygon(inner_pts, smooth=True, fill=inner, outline='')
 
 
+def draw_padlock(canvas: tk.Canvas, x: float, y: float, size: float, color: str, bg: str, tags: str = '') -> None:
+    """Offenes Schloss: Koerper unten, Buegel nach rechts aufgeklappt. (x, y) ist die Mitte."""
+    s = size
+    body = (x - s * 0.40, y - s * 0.05, x + s * 0.40, y + s * 0.50)
+    canvas.create_arc(x - s * 0.05, y - s * 0.62, x + s * 0.55, y + s * 0.02, start=0, extent=180, style='arc',
+                      outline=color, width=max(1.5, s * 0.13), tags=tags)
+    canvas.create_line(x + s * 0.50, y - s * 0.30, x + s * 0.50, y - s * 0.12, fill=color, width=max(1.5, s * 0.13), tags=tags)
+    canvas.create_rectangle(*body, fill=color, outline=color, tags=tags)
+    canvas.create_oval(x - s * 0.07, y + s * 0.12, x + s * 0.07, y + s * 0.26, fill=bg, outline=bg, tags=tags)
+
+
 def draw_bolt(canvas: tk.Canvas, x: float, y: float, size: float, color: str) -> None:
     s = size
     pts = [x + s * 0.15, y - s / 2, x - s * 0.3, y + s * 0.05, x - s * 0.02, y + s * 0.05, x - s * 0.15, y + s / 2,
@@ -169,6 +180,10 @@ class TopPanel(tk.Frame):
             if row['flame'] and bbox and t.show_heat_marks:
                 size = 15 if row['flame'] == 'big' else 10
                 draw_flame(c, bbox[2] + 4 + size * 0.31, bbox[3] - 1, size, t.color('warning'), blend('#ffffff', t.color('warning'), 0.55))
+                bbox = (bbox[0], bbox[1], bbox[2] + size + 6, bbox[3])
+            finding = self.app.plaintext_finding(row.get('mac', ''))
+            if finding is not None and bbox:
+                draw_padlock(c, bbox[2] + 10, (bbox[1] + bbox[3]) / 2, 13, t.color('warning'), card)
             detail = ' · '.join(p for p in (row['ip'], _('LAN') if row['wired'] else _('WLAN'), f"{row['share'] * 100:.0f} %") if p)
             c.create_text(x, y1 - 3, text=detail, anchor='sw', fill=t.color('muted'), font=(t.font, -11))
             c.create_text(w - 8, y0 + 3, text=f"↓ {format_rate(row['down_bps'])}", anchor='ne', fill=t.color('down'), font=(t.font, -13))

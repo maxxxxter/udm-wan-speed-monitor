@@ -33,6 +33,7 @@ DEFAULTS: dict[str, Any] = {
     'brake_enabled': False, 'brake_rule': 'Speedtest-Bremse', 'brake_active': False,
     # Grossverbraucher
     'top_clients': True, 'top_expanded': False, 'heavy_share_pct': 25.0, 'heavy_min_mbps': 10.0,
+    'plaintext_warn': True, 'plaintext_min_mb': 100.0,
     # Taskleisten-Anzeige
     'taskbar_widget': False, 'taskbar_x': -1, 'taskbar_y': -1,
     # Weitergabe an Prometheus und MQTT / Home Assistant
@@ -69,7 +70,7 @@ LIMITS: dict[str, tuple[float, float]] = {
     'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
     'window_width': (220, 10000), 'window_height': (120, 10000),
     'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
-    'heavy_min_mbps': (0, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
+    'heavy_min_mbps': (0, 100000), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
 }
 SECRET_KEYS = {'password', 'password_encrypted', 'api_key', 'api_key_encrypted', 'mqtt_password', 'mqtt_password_encrypted'}
 ROUTER_OFFSET = 100  # WAN 2 von Router 1 heisst intern 102

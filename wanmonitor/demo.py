@@ -49,7 +49,7 @@ class DemoClient:
         rows = [
             {'name': 'Gaming-PC', 'ip': '192.168.1.24', 'mac': '', 'wired': True, 'kind': 'pc',
              'down_bps': 120e6 + 480e6 * burst, 'up_bps': 6e6 + 12e6 * burst},
-            {'name': 'Wohnzimmer-TV', 'ip': '192.168.1.40', 'mac': '', 'wired': False, 'kind': 'tv',
+            {'name': 'Wohnzimmer-TV', 'ip': '192.168.1.40', 'mac': 'aa:bb:cc:00:00:40', 'wired': False, 'kind': 'tv',
              'down_bps': 230e6 + self.random.uniform(0, 20e6), 'up_bps': 0.4e6},
             {'name': 'NAS Keller', 'ip': '192.168.1.5', 'mac': '', 'wired': True, 'kind': 'server',
              'down_bps': 4e6, 'up_bps': 45e6 + self.random.uniform(0, 10e6)},
@@ -62,6 +62,13 @@ class DemoClient:
         ]
         rows.sort(key=lambda c: c['down_bps'] + c['up_bps'], reverse=True)
         return rows[:limit]
+
+    def dpi_by_app(self) -> dict[str, Any]:
+        # Der Fernseher laedt im Demo-Modus ueber unverschluesseltes HTTP nach (z. B. eine alte Mediathek-App)
+        t = time.time() - self.start
+        return {'data': [{'mac': 'aa:bb:cc:00:00:40', 'by_app': [
+            {'app_name': 'HTTP', 'rx_bytes': 4e6 * t, 'tx_bytes': 0.1e6 * t},
+            {'app_name': 'HTTPS', 'rx_bytes': 20e6 * t, 'tx_bytes': 1e6 * t}]}]}
 
     def raw(self) -> dict[str, Any]:
         return {'demo': True}

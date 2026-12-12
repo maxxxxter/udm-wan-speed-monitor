@@ -13,7 +13,7 @@ from ..i18n import _, number
 from ..theme import Theme, blend
 from ..winapi import IS_WINDOWS
 from .chart import Chart, Point
-from .top_clients import TopPanel
+from .top_clients import TopPanel, draw_padlock
 from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, PinButton, format_rate, paint_metal_edge, round_rect
 
 if TYPE_CHECKING:
@@ -251,6 +251,11 @@ class MainWindow:
         self.status = tk.Label(foot, text=self.status_text, bg=t.color('background'), fg=t.color(self.status_level),
                                anchor='w', font=(t.font, 9))
         self.status.pack(side='left', fill='x', expand=True)
+        self.lock = tk.Canvas(foot, width=20, height=18, highlightthickness=0, bd=0, bg=t.color('background'), cursor='hand2')
+        self.lock.bind('<Enter>', self._lock_tip_show)
+        self.lock.bind('<Leave>', self._lock_tip_hide)
+        self.lock.bind('<Button-1>', self._lock_tip_show)
+        self._lock_tip: tk.Toplevel | None = None
         grip = tk.Label(foot, text='◢', bg=t.color('background'), fg=t.color('accent') if self.top is not None else t.color('muted'),
                         cursor='size_nw_se' if IS_WINDOWS else 'bottom_right_corner', font=(t.font, 9))
         grip.pack(side='right')
@@ -258,6 +263,7 @@ class MainWindow:
         grip.bind('<B1-Motion>', self._resize_move)
         grip.bind('<ButtonRelease-1>', self._grip_release)
         self.grip = grip
+        self.update_plaintext()
         tk.Label(foot, text=f'{LICENSE_LINE}  ·  v{__version__}', bg=t.color('background'), fg=t.color('muted'),
                  font=(t.font, 9)).pack(side='right', padx=8)
         try:
@@ -313,6 +319,61 @@ class MainWindow:
     def update_series(self, series: dict[int, list[Point]], span: float, now: float) -> None:
         for wan, card in self.cards.items():
             card.set_series(series.get(wan, []), span, now)
+
+    def update_plaintext(self) -> None:
+        """Offenes Schloss unten rechts, solange ein Geraet viel unverschluesselt uebertraegt."""
+        lock = getattr(self, 'lock', None)
+        if lock is None:
+            return
+        try:
+            lock.delete('all')
+            if self.app.plaintext_lines():
+                t = self.theme
+                draw_padlock(lock, 9, 9, 14, t.color('warning'), t.color('background'))
+                if not lock.winfo_ismapped():
+                    lock.pack(side='right', padx=(4, 4), after=self.grip)
+            else:
+                lock.pack_forget()
+                self._lock_tip_hide()
+        except tk.TclError:
+            pass
+
+    def _lock_tip_show(self, _event=None) -> None:
+        lines = self.app.plaintext_lines()
+        if not lines or self._lock_tip is not None:
+            return
+        t = self.theme
+        tip = tk.Toplevel(self.root)
+        tip.overrideredirect(True)
+        try:
+            tip.attributes('-topmost', True)
+        except tk.TclError:
+            pass
+        frame = tk.Frame(tip, bg=t.color('card'), highlightthickness=1, highlightbackground=t.color('warning'))
+        frame.pack()
+        tk.Label(frame, text=_('Großer Verkehr unverschlüsselt'), bg=t.color('card'), fg=t.color('warning'),
+                 font=(t.font, 10, 'bold'), anchor='w').pack(fill='x', padx=10, pady=(8, 2))
+        for line in lines:
+            tk.Label(frame, text=line, bg=t.color('card'), fg=t.color('text'), font=(t.font, 9), anchor='w',
+                     justify='left').pack(fill='x', padx=10)
+        tk.Label(frame, text=_('Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und '
+                               'Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus '
+                               'bekannten Quellen holen.'), bg=t.color('card'), fg=t.color('muted'), font=(t.font, 9),
+                 wraplength=360, justify='left', anchor='w').pack(fill='x', padx=10, pady=(6, 8))
+        tip.update_idletasks()
+        x = self.lock.winfo_rootx() + 20 - tip.winfo_width()
+        y = self.lock.winfo_rooty() - tip.winfo_height() - 6
+        tip.geometry(f'+{max(0, x)}+{max(0, y)}')
+        tip.bind('<Button-1>', lambda _e: self._lock_tip_hide())
+        self._lock_tip = tip
+
+    def _lock_tip_hide(self, _event=None) -> None:
+        if self._lock_tip is not None:
+            try:
+                self._lock_tip.destroy()
+            except tk.TclError:
+                pass
+            self._lock_tip = None
 
     def set_status(self, text: str, level: str = 'muted') -> None:
         self.status_text, self.status_level = text, level

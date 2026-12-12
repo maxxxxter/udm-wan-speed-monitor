@@ -255,3 +255,28 @@ def test_router_role_and_switch():
     assert cfg.router_enabled(cfg._normalize_router({}))
     conf = {'routers': [r, cfg._normalize_router({'name': 'Büro'})]}
     assert cfg.router_is_standby(conf, 1) and not cfg.router_is_standby(conf, 2) and not cfg.router_is_standby(conf, 0)
+
+
+def test_plaintext_detection_and_watcher():
+    from unifi_core.plaintext import PlaintextWatcher, is_plaintext, plaintext_usage
+    assert is_plaintext('HTTP') and is_plaintext('FTP') and is_plaintext('Telnet')
+    assert not is_plaintext('HTTPS') and not is_plaintext('Windows Update') and not is_plaintext('SFTP')
+    assert not is_plaintext('Steam (HTTP)') and not is_plaintext('')
+
+    def payload(http):
+        return {'data': [{'mac': 'AA:BB', 'by_app': [{'app_name': 'HTTP', 'rx_bytes': http, 'tx_bytes': 0},
+                                                      {'app_name': 'HTTPS', 'rx_bytes': 9e9, 'tx_bytes': 0}]}]}
+    assert plaintext_usage(payload(5e6)) == {'aa:bb': {'HTTP': 5e6}}
+    w = PlaintextWatcher(threshold=100e6, window=600, hold=900)
+    assert w.update(plaintext_usage(payload(0)), 0) == []
+    assert w.update(plaintext_usage(payload(50e6)), 60) == []
+    fresh = w.update(plaintext_usage(payload(160e6)), 120)
+    assert len(fresh) == 1 and fresh[0].protocol == 'HTTP' and fresh[0].amount == 110e6  # erster Wert 0 zaehlt nicht als Messpunkt
+    assert w.update(plaintext_usage(payload(170e6)), 180) == []      # schon gemeldet, kein zweiter Alarm
+    assert 'aa:bb' in w.active
+    w.update({}, 180 + 901)
+    assert 'aa:bb' not in w.active
+    # Zaehler-Reset nach Neuverbindung loest nichts aus
+    w2 = PlaintextWatcher(threshold=100e6)
+    w2.update(plaintext_usage(payload(500e6)), 0)
+    assert w2.update(plaintext_usage(payload(1e6)), 60) == []

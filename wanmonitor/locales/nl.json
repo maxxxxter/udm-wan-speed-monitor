@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} heeft het overgenomen",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "De failover-router leidt nu het verkeer.",
  "{r} wieder in Bereitschaft": "{r} weer stand-by",
- "Der Hauptrouter leitet den Verkehr wieder.": "De hoofdrouter leidt het verkeer weer."
+ "Der Hauptrouter leitet den Verkehr wieder.": "De hoofdrouter leidt het verkeer weer.",
+ "Großer Verkehr unverschlüsselt": "Veel onversleuteld verkeer",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "Wat zo wordt verstuurd, kan onderweg worden meegelezen en veranderd. Voer wachtwoorden en betaalgegevens alleen in op pagina's met een slotje (https) en download van bekende bronnen.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: {amount} via {protocol} in de laatste minuten",
+ "Unverschlüsselter Verkehr": "Onversleuteld verkeer",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Open slotje tonen als een apparaat veel onversleuteld verstuurt",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Gebruikt de verkeersherkenning van je UDM (inschakelen in UniFi). De app ziet geen inhoud, alleen het protocol, zoals HTTP of FTP. Ondertekende updates zoals Windows Update of Steam tellen niet mee.",
+ "Ab": "Vanaf",
+ "MB in 10 Minuten": "MB in 10 minuten"
 }

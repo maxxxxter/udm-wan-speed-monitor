@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} assumiu",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "O router de reserva está agora a encaminhar o tráfego.",
  "{r} wieder in Bereitschaft": "{r} novamente em espera",
- "Der Hauptrouter leitet den Verkehr wieder.": "O router principal voltou a encaminhar o tráfego."
+ "Der Hauptrouter leitet den Verkehr wieder.": "O router principal voltou a encaminhar o tráfego.",
+ "Großer Verkehr unverschlüsselt": "Muito tráfego sem encriptação",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "O que é enviado assim pode ser lido e alterado pelo caminho. Introduza palavras-passe e dados de pagamento apenas em páginas com cadeado (https) e descarregue de fontes conhecidas.",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}: {amount} via {protocol} nos últimos minutos",
+ "Unverschlüsselter Verkehr": "Tráfego sem encriptação",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Mostrar um cadeado aberto quando um dispositivo transmite muito sem encriptação",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Usa a identificação de tráfego da sua UDM (ative no UniFi). A app não vê conteúdos, só o protocolo, como HTTP ou FTP. Atualizações assinadas como Windows Update ou Steam não contam.",
+ "Ab": "A partir de",
+ "MB in 10 Minuten": "MB em 10 minutos"
 }

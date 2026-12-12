@@ -414,5 +414,13 @@
  "{r} hat übernommen": "{r} 已接手",
  "Der Ausfall-Router leitet jetzt den Verkehr.": "現在由備援路由器處理流量。",
  "{r} wieder in Bereitschaft": "{r} 已回到待命",
- "Der Hauptrouter leitet den Verkehr wieder.": "主路由器已重新處理流量。"
+ "Der Hauptrouter leitet den Verkehr wieder.": "主路由器已重新處理流量。",
+ "Großer Verkehr unverschlüsselt": "大量未加密流量",
+ "Was dabei übertragen wird, kann unterwegs mitgelesen und verändert werden. Passwörter und Zahlungsdaten nur auf Seiten mit Schloss (https) eingeben, Downloads lieber aus bekannten Quellen holen.": "以此方式傳輸的內容可能在途中被讀取或竄改。請只在有鎖頭（https）的頁面輸入密碼與付款資料，並從可信來源下載。",
+ "{device}: {amount} über {protocol} in den letzten Minuten": "{device}：最近幾分鐘經由 {protocol} 傳輸 {amount}",
+ "Unverschlüsselter Verkehr": "未加密流量",
+ "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "裝置大量未加密傳輸時顯示打開的鎖頭",
+ "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "使用 UDM 的流量識別（請在 UniFi 中開啟）。本程式看不到內容，只看協定，例如 HTTP 或 FTP。Windows Update、Steam 等已簽署的更新不計入。",
+ "Ab": "超過",
+ "MB in 10 Minuten": "MB（10 分鐘內）"
 }
