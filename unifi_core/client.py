@@ -37,6 +37,10 @@ class _LegacyRejected(UdmError):
     """Der API-Schluessel gilt fuer diesen klassischen Endpunkt nicht."""
 
 
+class RuleLookupError(UdmError):
+    """Traffic-Regel nicht lesbar oder nicht gefunden: es wurde nichts geschrieben."""
+
+
 class CertificateMismatch(UdmError):
     def __init__(self, expected: str, actual: str) -> None:
         super().__init__(f'Zertifikat der UDM hat sich geaendert (erwartet {short_fp(expected)}, erhalten {short_fp(actual)}).')
@@ -330,20 +334,28 @@ class UdmClient:
             return _items(self._open(f'/proxy/network/v2/api/site/{site}/trafficrules'))
 
     def set_traffic_rule(self, name: str, enabled: bool) -> bool:
-        """Schaltet eine vom Nutzer angelegte Regel ein oder aus. Sucht sie ueber Beschreibung oder Namen."""
+        """Schaltet eine vom Nutzer angelegte Regel ein oder aus. Sucht sie ueber Beschreibung oder Namen.
+
+        Gibt zurueck, ob tatsaechlich geschaltet wurde (False: war schon so). Scheitert schon das Lesen,
+        kommt ``RuleLookupError``: dann wurde nichts veraendert."""
         wanted = name.strip().lower()
-        rule = next((r for r in self.traffic_rules()
-                     if str(r.get('description') or r.get('name') or '').strip().lower() == wanted), None)
+        try:
+            rules = self.traffic_rules()
+        except CertificateMismatch:
+            raise
+        except (UdmError, OSError, ValueError) as exc:
+            raise RuleLookupError(str(exc)) from exc
+        rule = next((r for r in rules if str(r.get('description') or r.get('name') or '').strip().lower() == wanted), None)
         if rule is None:
-            raise UdmError(f'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.')
+            raise RuleLookupError(f'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.')
         if bool(rule.get('enabled')) == enabled:
-            return enabled
+            return False
         rule = dict(rule, enabled=enabled)
         site = urlparse.quote(self.site, safe='')
         with self._lock:
             self._open(f"/proxy/network/v2/api/site/{site}/trafficrules/{urlparse.quote(str(rule.get('_id')), safe='')}",
                        rule, method='PUT')
-        return enabled
+        return True
 
     def clients(self, limit: int = 10) -> list[dict[str, Any]]:
         """Die Geraete mit dem meisten Verkehr gerade jetzt (bit/s)."""

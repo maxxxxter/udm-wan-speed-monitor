@@ -316,7 +316,12 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             self.remember_geometry()
         except tk.TclError:
             pass
-        self.stop_monitoring(wait=5.0)   # eine aktive Speedtest-Bremse noch loesen
+        try:
+            self.root.withdraw()   # Fenster sofort weg, waehrend eine aktive Bremse noch geloest wird
+        except tk.TclError:
+            pass
+        # Einschalten und Loesen koennen je bis zum HTTP-Timeout (6 s) dauern: so lange darf das Beenden warten
+        self.stop_monitoring(wait=13.0)
         if self.pinger is not None:
             self.pinger.stop()
         self.stop_exporters()

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 
 from unifi_core import CertificateMismatch, Snapshot, UdmAuthError, UdmClient, UdmError
+from unifi_core.client import RuleLookupError
 from unifi_core.parser import parse
 
 log = logging.getLogger('wanmon')
@@ -105,6 +106,7 @@ class Monitor:
         self._stop = threading.Event()
         # schuetzt das Schalten der Bremse: Beenden wartet, bis ein laufendes Einschalten fertig ist, und loest dann
         self._brake_lock = threading.RLock()
+        self._brake_busy = False
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -127,9 +129,11 @@ class Monitor:
                             self._brake(client, False)
                 finally:
                     client.logout()
+            # nur warten, wenn die Bremse aktiv ist oder gerade geschaltet wird; ein reines Abmelden haelt nicht auf
+            must_wait = wait > 0 and bool(self.brake_since or self._brake_busy)
             worker = threading.Thread(target=finish, daemon=True)
             worker.start()
-            if wait > 0:
+            if must_wait:
                 worker.join(wait)
         self.client = None
 
@@ -165,9 +169,13 @@ class Monitor:
                     if command == 'speedtest':
                         if self.brake_rule:
                             with self._brake_lock:
-                                if stop.is_set():
-                                    break
-                                self._brake(client, True)
+                                self._brake_busy = True
+                                try:
+                                    if stop.is_set():
+                                        break
+                                    self._brake(client, True)
+                                finally:
+                                    self._brake_busy = False
                         if stop.is_set():   # waehrenddessen beendet: nicht mehr testen, Bremse wieder loesen
                             with self._brake_lock:
                                 if self.brake_since:
@@ -268,12 +276,23 @@ class Monitor:
         if enabled:
             self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
         try:
-            client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
-            self.brake_since = time.time() if enabled else 0.0
-            self.results.put(('brake', enabled))
+            changed = client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
+        except RuleLookupError as exc:
+            # nichts geschrieben: beim Einschalten bleibt alles wie es war; beim Loesen spaeter erneut versuchen
+            log.warning('Speedtest-Bremse: %s', exc)
+            self.brake_since = 0.0 if enabled else time.time() - self.BRAKE_LIMIT + 30
+            self.results.put(('brake_error', str(exc)))
+            return
         except Exception as exc:
             log.warning('Speedtest-Bremse: %s', exc)
             # Zustand auf dem Router unklar (auch ein gescheitertes Einschalten kann gegriffen haben):
             # als aktiv behalten, die Notbremse loest in 30 s erneut
             self.brake_since = time.time() - self.BRAKE_LIMIT + 30
             self.results.put(('brake_error', str(exc)))
+            return
+        if enabled and not changed:
+            # war schon an (vom Nutzer so gewollt): nicht unsere Regel, also spaeter auch nicht abschalten
+            self.brake_since = 0.0
+            return
+        self.brake_since = time.time() if enabled else 0.0
+        self.results.put(('brake', enabled))
