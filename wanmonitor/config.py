@@ -25,7 +25,10 @@ DEFAULTS: dict[str, Any] = {
     'language': 'de', 'theme': 'UniFi', 'theme_light': 'Hell', 'follow_windows_theme': False,
     'units': 'bits', 'chart_range': '5m', 'visible_wans': [], 'wan_names': {},
     'always_on_top': False, 'start_minimized': False, 'minimize_to_tray': True, 'close_to_tray': False,
-    'mini_window': False, 'mini_desktop': False, 'mini_x': -1, 'mini_y': -1, 'tray_values': True,
+    'mini_window': False, 'mini_desktop': False, 'mini_x': -1, 'mini_y': -1,
+    'mini_width': 0, 'mini_height': 0,  # eigene Groesse des Mini-Fensters/Widgets in Pixeln, 0 = automatisch
+    'main_desktop': False,  # Hauptfenster am Desktop festgepinnt (hinter allen Fenstern)
+    'tray_values': True,
     # Tarif (Mbit/s, 0 = aus): down, up und optional down_normal, down_min, up_normal, up_min
     'plans': {},
     # Datenvolumen: Limit in GB je WAN, Stichtag des Abrechnungszeitraums
@@ -72,7 +75,7 @@ RANGES: dict[str, tuple[float, float]] = {  # (Bereich in Sekunden, Breite einer
 LIMITS: dict[str, tuple[float, float]] = {
     'poll_seconds': (1.0, 60.0), 'history_days': (1, 365), 'alert_low_mbps': (0.1, 100000), 'alert_low_minutes': (1, 240),
     'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
-    'window_width': (220, 10000), 'window_height': (120, 10000),
+    'window_width': (220, 10000), 'window_height': (120, 10000), 'mini_width': (0, 10000), 'mini_height': (0, 10000),
     'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
     'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 100), 'plaintext_min_mb': (10, 100000),
     'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),

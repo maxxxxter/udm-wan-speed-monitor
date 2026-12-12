@@ -60,6 +60,9 @@ Jede Fassung **muss** beim Lesen genau so normalisieren (Fälle `settings/empty`
 | `mini_desktop` | bool | `false` |  |
 | `mini_x` | int | `-1` |  |
 | `mini_y` | int | `-1` |  |
+| `mini_width` | int | `0` | 0–10000, 0 = automatische Größe |
+| `mini_height` | int | `0` | 0–10000, 0 = automatische Größe |
+| `main_desktop` | bool | `false` | Hauptfenster hinter allen Fenstern am Desktop |
 | `tray_values` | bool | `true` |  |
 | `plans` | Objekt | `{}` |  |
 | `volume_limits` | Objekt | `{}` |  |

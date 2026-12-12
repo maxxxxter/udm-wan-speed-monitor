@@ -24,7 +24,7 @@ from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
 from .ui.widgets import resolve_font, set_default_units
-from .winapi import is_packaged, repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
+from .winapi import is_packaged, pin_to_desktop, repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 from .app_parts.dialogs import DialogsMixin
 from .app_parts.features import FeaturesMixin
@@ -110,7 +110,10 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.theme.font = resolve_font(root, self.theme.font)
         self.window = MainWindow(self, root)
         self.window.build(self._visible_wans())
+        self._desktop_keeper: str | None = None
         root.after(50, lambda: show_in_taskbar(root))
+        if self.config.get('main_desktop'):
+            root.after(200, self._apply_main_desktop)
         root.protocol('WM_DELETE_WINDOW', self.on_close_button)
         self.tray.start()
         if self.config['mini_window']:
@@ -272,6 +275,9 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         """Pin-Nadel: anheften haelt das Fenster vorne, loesen schickt es hinter die anderen Fenster."""
         pinned = not self.config['always_on_top']
         self.config['always_on_top'] = pinned
+        if pinned and self.config.get('main_desktop'):
+            self.config['main_desktop'] = False   # vorne halten löst das Festpinnen am Desktop
+            self._apply_main_desktop()
         self.root.attributes('-topmost', pinned)
         if pinned:
             self.root.lift()
@@ -294,6 +300,31 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             if self.snapshot is not None and self.is_stale(self.display_index(self.snapshot)):
                 self.mini.show_no_data()   # sonst bliebe bis zu neuen Werten der Ausgangstext stehen
         self.save_config()
+
+    def toggle_main_desktop(self) -> None:
+        """Hauptfenster am Desktop festpinnen: ganz hinten über dem Hintergrundbild, ohne Taskleisten-Eintrag,
+        frei in der Größe und mit allen Infos. Nochmal wählen löst es wieder."""
+        self.config['main_desktop'] = not self.config.get('main_desktop')
+        if self.config['main_desktop'] and self.config.get('always_on_top'):
+            self.toggle_topmost()   # vorne halten und hinten festpinnen schließen sich aus
+        self.save_config()
+        self._apply_main_desktop()
+
+    def _apply_main_desktop(self) -> None:
+        if self._desktop_keeper is not None:
+            self.root.after_cancel(self._desktop_keeper)
+            self._desktop_keeper = None
+        if self.config.get('main_desktop'):
+            self.root.attributes('-topmost', False)
+            self.root.update_idletasks()
+            self._keep_main_behind()
+        else:
+            pin_to_desktop(self.root, False)
+            show_in_taskbar(self.root)
+
+    def _keep_main_behind(self) -> None:
+        pin_to_desktop(self.root, True)
+        self._desktop_keeper = self.root.after(2000, self._keep_main_behind)
 
     def toggle_desktop_widget(self) -> None:
         """Mini-Fenster als Desktop-Widget: ein, oder wieder aus, wenn es schon als Widget laeuft."""
