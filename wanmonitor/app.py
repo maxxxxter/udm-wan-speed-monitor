@@ -162,6 +162,22 @@ class App:
         """Ab diesem Alter in Sekunden gelten die Werte eines Routers als veraltet."""
         return max(30.0, 5 * float(self.config['poll_seconds']))
 
+    def report_wans(self) -> list[int]:
+        """Leitungen fuer Statistik und Wochenbericht: bekannte plus alle mit gespeicherten Daten."""
+        wans = set(self.known_wans)
+        if self.history is not None:
+            wans.update(self.history.wan_indexes())
+        return sorted(wans or {1})
+
+    def display_index(self, snapshot: Snapshot) -> int:
+        """Leitung fuer Tray, Taskleiste und Mini-Fenster: die aktive, sonst die erste mit frischen Werten."""
+        if snapshot.active_index:
+            return snapshot.active_index
+        for reading in snapshot.readings:
+            if not self.is_stale(reading.index) and reading.online is not False:
+                return reading.index
+        return snapshot.readings[0].index if snapshot.readings else 1
+
     def is_stale(self, wan: int) -> bool:
         """True, wenn der Router dieser Leitung seit einer Weile keine Werte geliefert hat."""
         router = wan // cfg.ROUTER_OFFSET
@@ -408,7 +424,7 @@ class App:
         self.window.update_snapshot(snapshot)
         if self.config['chart_range'] == '5m':
             self.refresh_series(live_only=True)
-        active = snapshot.get(snapshot.active_index or (wans[0] if wans else 0))
+        active = snapshot.get(self.display_index(snapshot))
         status = _('Verbunden mit {g}').format(g=snapshot.gateway) if snapshot.gateway else _('Verbunden')
         if self.demo:
             status = _('Demo-Modus: Beispieldaten, kein Router verbunden')
@@ -423,7 +439,7 @@ class App:
         if mqtt is not None:
             mqtt.publish(self.export_state())
         if self.mini is not None:
-            index = snapshot.active_index or (wans[0] if wans else 1)
+            index = self.display_index(snapshot)
             buffer = list(self.live.get(index, []))
             self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
 
@@ -948,6 +964,9 @@ class App:
         if self.exiting:
             return
         try:
+            if self.snapshot is not None:
+                # Auch wenn gar kein Router mehr meldet, sollen die Karten veraltete Werte als "keine Daten" zeigen.
+                self.window.update_snapshot(self.snapshot)
             active = self.snapshot.active_index if self.snapshot else None
             quality, q_level = self.quality_text()
             congestion = self.congestion_text()
@@ -1160,7 +1179,7 @@ class App:
         if self.history is None:
             return None
         self.history.flush()
-        week = weekly.build(self.history, self.config, sorted(set(self.known_wans) or {1}), self.wan_label)
+        week = weekly.build(self.history, self.config, self.report_wans(), self.wan_label)
         target = self.weekly_path()
         target.write_text(weekly.render_html(week), encoding='utf-8')
         return target, week.summary()

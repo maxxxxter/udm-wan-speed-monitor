@@ -139,6 +139,10 @@ class WanCard(tk.Frame):
             self.down.configure(text=f'{ARROW_DOWN} --')
             self.up.configure(text=f'{ARROW_UP} --')
             self.chip.configure(text=_('keine Daten'), fg=t.color('muted'), bg=t.color('card'))
+            self.ping.configure(text=f"{_('Ping')} --")
+            for meter, label in ((self.down_meter, self.down_util), (self.up_meter, self.up_util)):
+                meter.set(0, t.color('muted'))
+                label.configure(text='')
             return
         self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_bps, units)}')
         self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_bps, units)}')

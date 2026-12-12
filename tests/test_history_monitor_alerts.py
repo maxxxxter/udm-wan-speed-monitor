@@ -32,11 +32,12 @@ def test_tracker_unreachable():
 def test_alert_low_download_after_minutes_with_cooldown():
     config = normalize({'alert_low_enabled': True, 'alert_low_mbps': 100, 'alert_low_minutes': 5, 'alert_cooldown_minutes': 30})
     engine = AlertEngine(config, {1: 'Glasfaser'})
-    assert engine.from_snapshot(snap(0, down=50e6)) == []
-    assert engine.from_snapshot(snap(200, down=50e6)) == []
+    for ts in range(0, 300, 30):                                     # Messwerte alle 30 s
+        assert engine.from_snapshot(snap(ts, down=50e6)) == []
     notes = engine.from_snapshot(snap(301, down=50e6))
     assert len(notes) == 1 and 'Glasfaser' in notes[0].title
-    assert engine.from_snapshot(snap(700, down=50e6)) == []         # Abklingzeit
+    for ts in range(330, 720, 30):                                   # Abklingzeit
+        assert engine.from_snapshot(snap(ts, down=50e6)) == []
     assert engine.from_snapshot(snap(800, down=500e6)) == []
 
 

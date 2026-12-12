@@ -88,7 +88,7 @@ class StatsWindow(tk.Toplevel):
         self.refresh()
 
     def wans(self) -> list[int]:
-        return sorted(set(self.app.known_wans) or {1})
+        return self.app.report_wans()
 
     def refresh(self) -> None:
         t = self.app.theme

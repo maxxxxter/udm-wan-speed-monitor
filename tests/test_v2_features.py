@@ -382,3 +382,24 @@ def test_export_state_marks_stale_router_offline():
     assert not fresh['stale'] and fresh['online'] and fresh['active']
     assert old['stale'] and old['online'] is False and old['active'] is False and old['down_bps'] == 0.0
     assert 'udm_wan_up{wan="101"' in prometheus_text(state) and 'stale' in state_payload(state)
+
+
+def test_history_wan_indexes(tmp_path):
+    import time
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+    h = History(tmp_path / 'h.sqlite')
+    h.add(Snapshot(time.time(), [WanReading(1, 1e6, 1e6, 5, True, True), WanReading(101, 1e6, 1e6, 5, True, False)], 'gw'))
+    h.flush()
+    assert {1, 101} <= set(h.wan_indexes())
+    h.close()
+
+
+def test_alert_timer_resets_after_gap():
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.alerts import AlertEngine
+    engine = AlertEngine({'alert_low_enabled': True, 'alert_low_mbps': 100, 'alert_low_minutes': 5, 'poll_seconds': 2.0})
+    slow = lambda ts: Snapshot(ts, [WanReading(1, 1e6, 1e6, 5, True, True)], 'gw')
+    engine.from_snapshot(slow(1000.0))
+    assert engine.from_snapshot(slow(1000.0 + 400)) == []   # Pause zaehlt nicht
+    assert engine.since_low[1] == 1400.0

@@ -58,7 +58,7 @@ class MiniWindow(tk.Toplevel):
             widget.bind('<Button-3>', self._menu)
 
     def update_values(self, snapshot: Snapshot, points: list[Point], span: float, now: float) -> None:
-        index = snapshot.active_index or (snapshot.readings[0].index if snapshot.readings else None)
+        index = self.app.display_index(snapshot)
         reading = snapshot.get(index) if index else None
         if reading is None:
             return

@@ -32,6 +32,7 @@ class AlertEngine:
         self.since_low: dict[int, float] = {}
         self.since_latency: dict[int, float] = {}
         self.last_sent: dict[str, float] = {}
+        self.last_seen: dict[int, float] = {}
 
     def name(self, wan: int) -> str:
         return self.names.get(wan) or f'WAN {wan}'
@@ -70,8 +71,15 @@ class AlertEngine:
         result = []
         low_enabled = self.config.get('alert_low_enabled')
         lat_enabled = self.config.get('alert_latency_enabled')
+        gap = max(60.0, 5 * float(self.config.get('poll_seconds', 2.0)))
         for reading in snapshot.readings:
             wan = reading.index
+            # Nach einer Messpause zaehlt die Pause nicht mit: Zeitmessung fuer Alarme neu beginnen
+            last = self.last_seen.get(wan)
+            self.last_seen[wan] = now
+            if last is not None and now - last > gap:
+                self.since_low.pop(wan, None)
+                self.since_latency.pop(wan, None)
             # Nur die aktive Leitung (oder, falls unbekannt, jede online-Leitung) bewerten
             if reading.active is False or reading.online is False:
                 self.since_low.pop(wan, None)

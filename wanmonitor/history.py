@@ -120,6 +120,11 @@ class History:
         self.db.execute('DELETE FROM consumers WHERE day < ?', ((date.today() - timedelta(days=60)).isoformat(),))
         self.commit()
 
+    def wan_indexes(self) -> list[int]:
+        """Alle Leitungen, zu denen Messwerte oder Volumen gespeichert sind."""
+        rows = self.db.execute('SELECT wan FROM samples GROUP BY wan UNION SELECT wan FROM volume').fetchall()
+        return sorted({int(r[0]) for r in rows})
+
     def series(self, wan: int, since: float, step: float) -> list[tuple[float, float, float, float | None]]:
         """Mittelwerte ab ``since`` in Schritten von ``step`` Sekunden: (Zeit, Download, Upload, Ping)."""
         step = max(BUCKET, int(step))
