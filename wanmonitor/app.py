@@ -32,7 +32,7 @@ from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
 from .ui.widgets import format_bytes, format_rate, resolve_font, set_default_units
-from .winapi import set_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
+from .winapi import repair_autostart, set_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 log = logging.getLogger('wanmon')
 LIVE_SECONDS = 330
@@ -124,7 +124,7 @@ class App:
         root.after(200, self._drain)
         root.after(15000, self._export_tick)
         if self.config['autostart'] and not demo:
-            set_autostart(True)   # Pfad im Autostart auffrischen, falls die EXE nach einem Update anders heisst
+            repair_autostart()   # nur reparieren, wenn der Eintrag fehlt oder ins Leere zeigt
         if self.config['check_updates'] and not demo:
             threading.Thread(target=self._check_updates, daemon=True).start()
         if self.config['taskbar_widget']:
@@ -437,8 +437,9 @@ class App:
         if active is not None:
             units = self.config['units']
             tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_bps, units)}  ↑ {format_rate(active.up_bps, units)}'
-            self.tray.update(active.down_bps, active.up_bps, tip)
-            self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
+            if not self.is_stale(active.index):
+                self.tray.update(active.down_bps, active.up_bps, tip)
+                self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
             if self.taskbar is not None:
                 self.taskbar.update_values(active.down_bps, active.up_bps)
         mqtt = self.exporters.get('mqtt')

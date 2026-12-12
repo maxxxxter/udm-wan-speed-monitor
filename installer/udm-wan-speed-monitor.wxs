@@ -22,6 +22,12 @@
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/maxxxxter/udm-wan-speed-monitor" />
     <Property Id="ARPHELPLINK" Value="https://github.com/maxxxxter/udm-wan-speed-monitor" />
 
+    <!-- Hat der Nutzer den Autostart in der App eingeschaltet, zeigt der Run-Eintrag nach dem Update auf die neue EXE -->
+    <Property Id="AUTOSTART_SET">
+      <RegistrySearch Id="AutostartSearch" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                      Name="UDM WAN Speed Monitor" Type="raw" />
+    </Property>
+
     <Icon Id="AppIcon" SourceFile="..\udm-wan-speed-monitor-v2.ico" />
 
     <Directory Id="TARGETDIR" Name="SourceDir">
@@ -37,6 +43,11 @@
     </Directory>
 
     <DirectoryRef Id="INSTALLDIR">
+      <Component Id="AutostartComponent" Guid="F980E098-B035-43D0-81E4-5861A544B5C6">
+        <Condition>AUTOSTART_SET</Condition>
+        <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="UDM WAN Speed Monitor"
+                       Type="string" Value="&quot;[INSTALLDIR]udm-wan-speed-monitor.exe&quot; --minimized" KeyPath="yes" />
+      </Component>
       <Component Id="MainExecutableComponent" Guid="A53E61D2-EAB2-4D32-8B6C-11CCB5B5CC01">
         <File Id="MainExecutable" Name="udm-wan-speed-monitor.exe" Source="..\dist\udm-wan-speed-monitor-2.0.1.exe" />
         <RegistryValue Root="HKCU" Key="Software\Maxxter\UDM WAN Speed Monitor" Name="ExeInstalled" Type="integer" Value="1" KeyPath="yes" />
@@ -96,6 +107,7 @@
 
     <Feature Id="MainFeature" Title="UDM WAN Speed Monitor" Level="1">
       <ComponentRef Id="MainExecutableComponent" />
+      <ComponentRef Id="AutostartComponent" />
       <ComponentRef Id="IconComponent" />
       <ComponentRef Id="RegistryComponent" />
       <ComponentRef Id="InstallDirCleanupComponent" />

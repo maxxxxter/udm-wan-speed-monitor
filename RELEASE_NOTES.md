@@ -16,7 +16,7 @@ Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start
 - Statistik und Wochenbericht finden Leitungen auch in Verläufen aus älteren Versionen
 - Leitungen entfernter Router verschwinden aus Statistik und Wochenbericht
 - Installer und install.ps1 legen das Programm unter festem Namen `udm-wan-speed-monitor.exe` ab, Autostart und Verknüpfungen überstehen so künftige Updates
-- Autostart-Eintrag wird bei jedem Start aufgefrischt
+- Autostart bleibt nach einem Update mit dem Installer erhalten und wird repariert, falls er ins Leere zeigt
 
 ---
 
