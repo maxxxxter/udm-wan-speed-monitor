@@ -120,7 +120,8 @@ def test_manual_update_check_states(monkeypatch):
     from wanmonitor.app_parts import dialogs as dlgmod
     calls = []
     pending = []  # after() erst nach dem Ende von run() ausfuehren, wie im echten Tk-Mainloop
-    fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: pending.append(fn)), _offer_update=lambda r: calls.append(r))
+    fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: pending.append(fn)), _offer_update=lambda r: calls.append(r),
+                           ui_call=lambda fn, *a: pending.append(lambda: fn(*a)))
 
     def flush():
         while pending:
@@ -1038,3 +1039,23 @@ def test_stream_close_aborts_a_pending_handshake(monkeypatch):
     stream.close()
     worker.join(2)
     assert not worker.is_alive() and raw.closed.is_set() and stream.sock is None and errors
+
+
+def test_router_address_becomes_dns_server_ip():
+    """Audit 36: die Router-Adresse aus den Einstellungen wird zur IP fuer den DNS-Test."""
+    from wanmonitor.extras import router_dns_ip
+
+    assert router_dns_ip('https://192.168.1.1:443') == '192.168.1.1'
+    assert router_dns_ip('192.168.1.1') == '192.168.1.1'
+    assert router_dns_ip('https://[fd00::1]:8443/') == ''     # DNS-Test fragt nur ueber IPv4
+    assert router_dns_ip('https://[fd00::1') == ''              # ungueltig: kein Abbruch des ganzen Tests
+    assert router_dns_ip('https://udm.local') == ''
+    assert router_dns_ip('') == ''
+
+
+def test_new_devices_also_in_small_networks():
+    """Audit 26: auch Netze mit wenigen Geraeten werden ueberwacht, gekuerzte Listen aber nicht ausgewertet."""
+    from wanmonitor.monitor import ClientList
+
+    assert ClientList([{'mac': 'a'}] * 3, 500).complete
+    assert not ClientList([{'mac': 'a'}] * 6, 6).complete

@@ -258,7 +258,7 @@ class SettingsWindow(tk.Toplevel):
                 text = _('Verbunden mit {g}. Gefunden: {w}').format(g=snapshot.gateway or 'UDM', w=', '.join(parts))
             except Exception as exc:
                 text = _('Fehler: {e}').format(e=exc)
-            self.after(0, lambda: self.test_result.winfo_exists() and self.test_result.configure(text=text))
+            self.app.ui_call(lambda: self.test_result.winfo_exists() and self.test_result.configure(text=text))
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -542,7 +542,7 @@ class SettingsWindow(tk.Toplevel):
                 text = (_('✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.') if ok
                         else _('✗ Webhook fehlgeschlagen: {d}')).format(d=detail)
                 self.webhook_result.configure(text=text, foreground=self.app.theme.color('ok' if ok else 'error'))
-            self.after(0, show)
+            self.app.ui_call(show)   # done kommt aus dem Sende-Thread
         send_webhook(url, note, done)
 
     def _test_notification(self) -> None:

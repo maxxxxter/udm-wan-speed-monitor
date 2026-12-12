@@ -24,6 +24,18 @@ class StateChange:
     quiet: bool = False   # nur fuer den Verlauf, keine Benachrichtigung (z. B. schon beim Start offline)
 
 
+class ClientList(list):
+    """Geraeteliste mit der angefragten Hoechstzahl: nur eine vollstaendige Liste taugt zum Erkennen neuer Geraete."""
+
+    def __init__(self, items, limit: int) -> None:
+        super().__init__(items)
+        self.limit = limit
+
+    @property
+    def complete(self) -> bool:
+        return len(self) < self.limit
+
+
 class StateTracker:
     """Vergleicht aufeinanderfolgende Momentaufnahmen und meldet Zustandswechsel.
 
@@ -216,7 +228,8 @@ class Monitor:
                     self._stream_thread.start()
                 if (self.want_clients or speedtest_until) and time.time() >= clients_next and hasattr(client, 'clients'):
                     clients_next = time.time() + self.CLIENTS_EVERY
-                    self.results.put(('clients', client.clients(self.clients_limit)))
+                    limit = self.clients_limit
+                    self.results.put(('clients', ClientList(client.clients(limit), limit)))
                 if self.want_plaintext and time.time() >= plaintext_next and hasattr(client, 'dpi_by_app'):
                     plaintext_next = time.time() + 60
                     self.results.put(('plaintext', client.dpi_by_app()))

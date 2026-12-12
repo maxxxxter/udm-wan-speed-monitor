@@ -63,6 +63,19 @@ def dns_query(server: str, name: str, timeout: float = 2.0) -> float | None:
             return None
 
 
+def router_dns_ip(host: str) -> str:
+    """IPv4-Adresse des Routers aus der Adresse in den Einstellungen ("https://192.168.1.1:443" -> "192.168.1.1").
+    Leer bei einem Namen, einer IPv6-Adresse (die DNS-Abfrage nutzt nur IPv4) oder einer ungueltigen Adresse."""
+    import ipaddress
+    from urllib.parse import urlsplit
+    text = host.strip()
+    try:
+        name = urlsplit(text if '://' in text else f'https://{text}').hostname or ''
+        return name if ipaddress.ip_address(name).version == 4 else ''
+    except ValueError:
+        return ''
+
+
 def dns_check(servers: list[tuple[str, str]], names=DNS_NAMES, rounds: int = 2) -> list[tuple[str, str, float | None, int]]:
     """Median-Antwortzeit je Server, sortiert (schnellster zuerst). Liefert (Name, IP, ms, Fehler)."""
     result = []
