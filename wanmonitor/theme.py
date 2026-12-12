@@ -43,7 +43,7 @@ FONTS = ('Segoe UI', 'Segoe UI Variable Display', 'Bahnschrift', 'Consolas', 'Ca
 @dataclass
 class Theme:
     name: str = 'UniFi'
-    author: str = 'Maxxter'
+    author: str = 'Marc Radler'
     dark: bool = True
     colors: dict[str, str] = field(default_factory=dict)
     font: str = 'Segoe UI'
@@ -122,7 +122,7 @@ PRESETS: dict[str, dict[str, Any]] = {
 
 def builtin(name: str) -> Theme:
     preset = PRESETS[name]
-    theme = Theme(name=name, author='Maxxter', builtin=True)
+    theme = Theme(name=name, author='Marc Radler', builtin=True)
     for key, value in preset.items():
         setattr(theme, key, dict(value) if isinstance(value, dict) else value)
     return theme

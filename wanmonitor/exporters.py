@@ -127,7 +127,7 @@ DISCONNECT = b'\xe0\x00'
 def discovery_messages(prefix: str, wans: list[dict[str, Any]], device_name: str = 'UDM WAN Speed Monitor') -> list[tuple[str, str]]:
     """Home-Assistant-Discovery: ein Sensor je Wert, alle aus ``<prefix>/state``."""
     node = prefix.replace('/', '_')
-    device = {'identifiers': [node], 'name': device_name, 'manufacturer': 'Maxxter', 'model': 'UDM WAN Speed Monitor'}
+    device = {'identifiers': [node], 'name': device_name, 'manufacturer': 'Radler Labs', 'model': 'UDM WAN Speed Monitor'}
     messages = []
 
     def sensor(key: str, name: str, template: str, unit: str, device_class: str | None = None, icon: str | None = None) -> None:

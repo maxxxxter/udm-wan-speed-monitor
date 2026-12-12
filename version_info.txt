@@ -19,7 +19,7 @@ VSVersionInfo(
             StringStruct('FileDescription', 'UDM WAN Speed Monitor for Windows 11'),
             StringStruct('FileVersion', '2.0.5.0'),
             StringStruct('InternalName', 'udm-wan-speed-monitor'),
-            StringStruct('LegalCopyright', 'Copyright (C) Radler Labs (Maxxter), GPL-3.0-or-later'),
+            StringStruct('LegalCopyright', 'Copyright (C) Radler Labs (Marc Radler), GPL-3.0-or-later'),
             StringStruct('OriginalFilename', 'udm-wan-speed-monitor-2.0.5.exe'),
             StringStruct('ProductName', 'UDM WAN Speed Monitor'),
             StringStruct('ProductVersion', '2.0.5.0')

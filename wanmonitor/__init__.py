@@ -2,7 +2,7 @@
 
 __version__ = '2.0.5'
 APP_NAME = 'UDM WAN Speed Monitor'
-AUTHOR = 'Maxxter'
+AUTHOR = 'Marc Radler'
 PUBLISHER = 'Radler Labs'
 WEBSITE = 'https://radler-labs.de'
 REPO = 'maxxxxter/udm-wan-speed-monitor'
