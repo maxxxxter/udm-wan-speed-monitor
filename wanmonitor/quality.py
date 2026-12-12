@@ -7,6 +7,7 @@ ueber das Windows-Programm ``ping`` (ICMP) oder, falls das nicht geht, per TCP-V
 from __future__ import annotations
 
 import logging
+import ipaddress
 import re
 import socket
 import statistics
@@ -62,13 +63,26 @@ def _no_window() -> dict:
     return {}
 
 
-_HOST = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9.:\-]{0,252})$')
+_LABEL = re.compile(r'[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?')
 
 
 def valid_target(target: str) -> bool:
-    """Nur Hostnamen und IP-Adressen. Kein fuehrendes '-', sonst haelt ping das Ziel fuer eine Option
-    (Ziel kann aus einer importierten Einstellungsdatei stammen)."""
-    return bool(_HOST.match(target or ''))
+    """Nur IP-Adressen (auch IPv6 mit Zone, z. B. fe80::1%12) und Hostnamen (auch mit Unterstrich und
+    Umlauten). Kein fuehrendes '-', sonst haelt ping das Ziel fuer eine Option; das Ziel kann aus einer
+    importierten Einstellungsdatei stammen."""
+    if not isinstance(target, str) or not target or target != target.strip() or len(target) > 253:
+        return False
+    try:
+        ipaddress.ip_address(target)
+        return True
+    except ValueError:
+        pass
+    try:
+        ascii_name = target.encode('idna').decode('ascii')
+    except UnicodeError:
+        return False
+    labels = ascii_name[:-1].split('.') if ascii_name.endswith('.') else ascii_name.split('.')
+    return all(_LABEL.fullmatch(label) for label in labels)
 
 
 def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
