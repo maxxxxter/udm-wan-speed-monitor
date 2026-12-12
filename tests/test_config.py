@@ -5,7 +5,7 @@ from wanmonitor import config as cfg, paths
 
 def test_normalize_rejects_garbage():
     c = cfg.normalize({'poll_seconds': 0.01, 'units': 'furlongs', 'always_on_top': 'yes', 'evil': 1,
-                       'plans': {'1': {'down': 1000, 'up': -5}, 'x': {}}, 'visible_wans': [1, 'a', 1000, True]})
+                       'plans': {'1': {'down': 1000, 'up': -5}, 'x': {}}, 'visible_wans': [1, 'a', 10000, True]})
     assert c['poll_seconds'] == 1.0 and c['units'] == 'bits' and c['always_on_top'] is False
     assert 'evil' not in c
     assert c['plans'] == {'1': {'down': 1000.0}}

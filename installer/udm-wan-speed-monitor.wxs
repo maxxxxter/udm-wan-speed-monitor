@@ -29,12 +29,13 @@
     </Property>
 
     <!-- Beim Deinstallieren den Autostart-Eintrag immer entfernen, auch wenn er erst nach der Installation in der App
-         eingeschaltet wurde (dann gehoert er zu keiner Komponente). Nicht bei einem Upgrade: dort uebernimmt die neue Version. -->
+         eingeschaltet wurde (dann gehoert er zu keiner Komponente). Nicht bei einem Upgrade: dort uebernimmt die neue Version.
+         Der Befehl wird erst nach InstallValidate gesetzt, weil REMOVE="ALL" bei Entfernen ueber Features erst dort feststeht. -->
     <CustomAction Id="SetRemoveAutostartCmd" Property="RemoveAutostartValue" Execute="immediate"
                   Value="&quot;[SystemFolder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v &quot;UDM WAN Speed Monitor&quot; /f" />
     <CustomAction Id="RemoveAutostartValue" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
-      <Custom Action="SetRemoveAutostartCmd" After="CostFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="SetRemoveAutostartCmd" After="InstallValidate">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="RemoveAutostartValue" Before="RemoveRegistryValues">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
     </InstallExecuteSequence>
 

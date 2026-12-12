@@ -71,12 +71,12 @@ LIMITS: dict[str, tuple[float, float]] = {
     'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
     'window_width': (220, 10000), 'window_height': (120, 10000),
     'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
-    'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 10), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
+    'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 100), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
 }
 SECRET_KEYS = {'password', 'password_encrypted', 'api_key', 'api_key_encrypted', 'mqtt_password', 'mqtt_password_encrypted'}
 ROUTER_OFFSET = 100  # WAN 2 des Routers mit Kennung 1 heisst intern 102
 MAX_ROUTERS = 4
-MAX_ROUTER_ID = 9    # Kennungen 1..9, damit WAN-Nummern dreistellig bleiben (visible_wans erlaubt bis 999)
+MAX_ROUTER_ID = 99   # Kennungen 1..99; WAN-Nummern bis 9999. So grosszuegig, dass Kennungen praktisch nie wiederverwendet werden
 
 
 def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
@@ -105,7 +105,7 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
                 config[key] = [str(v).lower()[:17] for v in value if isinstance(v, str)][:2000]
         elif isinstance(default, list):
             if isinstance(value, list):
-                config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 999]
+                config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 9999]
         elif isinstance(default, dict):
             if isinstance(value, dict):
                 config[key] = _normalize_map(key, value)
@@ -120,7 +120,7 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
 
 
 def ensure_router_ids(config: dict[str, Any], legacy: bool = False) -> None:
-    """Gibt jedem weiteren Router eine feste Kennung (1..9). Vorhandene bleiben, auch wenn ein anderer Router
+    """Gibt jedem weiteren Router eine feste Kennung (1..99). Vorhandene bleiben, auch wenn ein anderer Router
     entfernt wird; daran haengen die WAN-Nummern (Kennung * 100 + WAN) im Verlauf und in den Einstellungen.
     Neue Router bekommen moeglichst eine noch nie vergebene Kennung, damit sie keinen fremden Verlauf erben.
     ``legacy``: Einstellungen aus 2.0.1 oder aelter, dort war die Nummer die Position in der Liste."""
@@ -336,9 +336,43 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
     result['tls_mode'] = before.get('tls_mode', result.get('tls_mode'))
     result['routers'] = current.get('routers', [])
     result['router_next_id'] = before.get('router_next_id', result.get('router_next_id', 1))
-    # Leitungseinstellungen fuer Router, die es hier nicht gibt, nicht an einen spaeteren Router vererben
-    prune_router_wans(result, set(range(1, MAX_ROUTER_ID + 1)) - set(router_ids(result)))
+    # Leitungseinstellungen weiterer Router gehoeren zu deren Kennung in der exportierten Datei. Ueber Adresse und Name
+    # auf die hiesigen Kennungen abbilden; Leitungen von Routern, die es hier nicht gibt, fallen weg.
+    _remap_router_wans(result, loaded.get('routers'), current.get('routers', []))
     return result
+
+
+def _remap_router_wans(config: dict[str, Any], exported: Any, local: list[dict[str, Any]]) -> None:
+    mapping: dict[int, int] = {}
+    if isinstance(exported, list):
+        for position, router in enumerate(exported, start=1):
+            if not isinstance(router, dict):
+                continue
+            rid = router.get('id')
+            source = rid if isinstance(rid, int) and not isinstance(rid, bool) else position   # Export aus 2.0.1: Position
+            key = (normalize_host_key(router.get('host')), str(router.get('name', '')).strip()[:24])
+            match = next((r for r in local if (normalize_host_key(r.get('host')), r.get('name', '')) == key), None)
+            if match is not None and isinstance(match.get('id'), int):
+                mapping[source] = match['id']
+
+    def move(wan: Any) -> int | None:
+        try:
+            number = int(wan)
+        except (TypeError, ValueError):
+            return None
+        router, index = divmod(number, ROUTER_OFFSET)
+        if not router:
+            return number
+        target = mapping.get(router)
+        return None if target is None else target * ROUTER_OFFSET + index
+    for key in ('wan_names', 'plans', 'volume_limits'):
+        moved = {}
+        for wan, value in config.get(key, {}).items():
+            target = move(wan)
+            if target is not None:
+                moved[str(target)] = value
+        config[key] = moved
+    config['visible_wans'] = sorted({t for t in (move(w) for w in config.get('visible_wans', [])) if t is not None})
 
 
 def normalize_host_key(host: Any) -> str:

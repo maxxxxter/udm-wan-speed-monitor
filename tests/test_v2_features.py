@@ -439,9 +439,9 @@ def test_router_ids_stable():
     ids = cfg.router_ids(bad)
     assert ids[0] == 2 and len(set(ids)) == 3 and all(1 <= i <= cfg.MAX_ROUTER_ID for i in ids)
     # Sind alle Kennungen verbraucht, wird die kleinste freie wiederverwendet
-    full = {'router_next_id': 10, 'routers': [{'id': 9}, {}]}
+    full = {'router_next_id': cfg.MAX_ROUTER_ID + 1, 'routers': [{'id': cfg.MAX_ROUTER_ID}, {}]}
     cfg.ensure_router_ids(full)
-    assert cfg.router_ids(full) == [9, 1]
+    assert cfg.router_ids(full) == [cfg.MAX_ROUTER_ID, 1]
     # Leitungseinstellungen entfernter Router werden aufgeraeumt
     conf.update(wan_names={'1': 'Haupt', '101': 'alt', '201': 'B1'}, plans={'102': {'down': 50}}, volume_limits={'101': 5.0},
                 visible_wans=[1, 101, 201])
@@ -463,3 +463,22 @@ def test_router_ids_reserve_and_import():
     assert cfg.router_ids(conf) == [1, 5]
     cfg.reserve_router_ids(conf, [])
     assert conf['router_next_id'] == 6
+
+
+def test_import_maps_router_wans(tmp_path):
+    """Import: Leitungseinstellungen folgen dem Router (Adresse + Name), nicht der Kennung der anderen Installation."""
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 3, 'routers': [{'name': 'B', 'host': '10.0.0.2', 'id': 1},
+                                                          {'name': 'C', 'host': '10.0.0.3', 'id': 2}]})
+    exported = {'udm_wan_speed_monitor_settings': 1,
+                'routers': [{'name': 'B', 'host': '10.0.0.2', 'id': 2}, {'name': 'C', 'host': '10.0.0.3', 'id': 3},
+                            {'name': 'X', 'host': '10.0.0.9', 'id': 4}],
+                'wan_names': {'1': 'Haupt', '201': 'B1', '301': 'C1', '401': 'X1'},
+                'plans': {'301': {'down': 100}}, 'visible_wans': [1, 201, 401]}
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps(exported), encoding='utf-8')
+    r = cfg.import_settings(cur, f)
+    assert r['wan_names'] == {'1': 'Haupt', '101': 'B1', '201': 'C1'}
+    assert r['plans'] == {'201': {'down': 100.0}} and r['visible_wans'] == [1, 101]
+    assert cfg.router_ids(r) == [1, 2]

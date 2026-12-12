@@ -171,10 +171,10 @@ class App:
         """Leitungen fuer Statistik und Wochenbericht: bekannte plus alle mit gespeicherten Daten."""
         wans = set(self.known_wans)
         if self.history is not None:
-            # Seit 2.0.2 haben Router feste Kennungen: Leitungen entfernter Router sicher ausblenden
-            current = {0, *cfg.router_ids(self.config)}
-            wans.update(w for w in self.history.wan_indexes() if w // cfg.ROUTER_OFFSET in current)
-        return sorted(wans or {1})
+            wans.update(self.history.wan_indexes())
+        # Seit 2.0.2 haben Router feste Kennungen: Leitungen entfernter Router sicher ausblenden
+        current = {0, *cfg.router_ids(self.config)}
+        return sorted({w for w in wans if w // cfg.ROUTER_OFFSET in current} or {1})
 
     def display_index(self, snapshot: Snapshot) -> int:
         """Leitung fuer Tray, Taskleiste und Mini-Fenster: die aktive, sonst die erste mit frischen Werten."""
