@@ -480,8 +480,20 @@ def test_import_maps_router_wans(tmp_path):
     f.write_text(json.dumps(exported), encoding='utf-8')
     r = cfg.import_settings(cur, f)
     assert r['wan_names'] == {'1': 'Haupt', '101': 'B1', '201': 'C1'}
-    assert r['plans'] == {'201': {'down': 100.0}} and r['visible_wans'] == [1, 101]
+    # Sichtbarkeit verweist auf den hier fehlenden Router X: bisherige Auswahl dieses PCs bleibt
+    assert r['plans'] == {'201': {'down': 100.0}} and r['visible_wans'] == []
     assert cfg.router_ids(r) == [1, 2]
+    exported['visible_wans'] = [1, 201]
+    f.write_text(json.dumps(exported), encoding='utf-8')
+    assert cfg.import_settings(cur, f)['visible_wans'] == [1, 101]
+    # Mehrdeutig (gleiche Adresse und Name, anderer Standort): Site entscheidet, doppelte Treffer werden nicht zugeordnet
+    cur2 = cfg.normalize({'router_next_id': 3, 'routers': [{'name': '', 'host': '10.0.0.5', 'site': 'a', 'id': 1},
+                                                           {'name': '', 'host': '10.0.0.5', 'site': 'b', 'id': 2}]})
+    exp2 = {'udm_wan_speed_monitor_settings': 1,
+            'routers': [{'name': '', 'host': '10.0.0.5', 'site': 'b', 'id': 4}, {'name': '', 'host': '10.0.0.5', 'site': 'a', 'id': 5}],
+            'plans': {'401': {'down': 100}, '501': {'down': 500}}}
+    f.write_text(json.dumps(exp2), encoding='utf-8')
+    assert cfg.import_settings(cur2, f)['plans'] == {'101': {'down': 500.0}, '201': {'down': 100.0}}
 
 
 def test_import_keeps_local_routers(tmp_path):

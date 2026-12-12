@@ -343,17 +343,26 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
 
 
 def _remap_router_wans(config: dict[str, Any], exported: Any, local: list[dict[str, Any]], current: dict[str, Any]) -> None:
-    mapping: dict[int, int] = {}
+    def identity(router: dict[str, Any]) -> tuple[str, str, str]:
+        return (normalize_host_key(router.get('host')), str(router.get('name', '')).strip()[:24],
+                str(router.get('site') or 'default').strip())
+    # Nur eindeutige Paare zuordnen: gibt es dieselbe Identitaet mehrfach, lieber nichts uebernehmen als falsch
+    local_by_key: dict[tuple, list[int]] = {}
+    for router in local:
+        if isinstance(router.get('id'), int):
+            local_by_key.setdefault(identity(router), []).append(router['id'])
+    exported_by_key: dict[tuple, list[int]] = {}
     if isinstance(exported, list):
         for position, router in enumerate(exported, start=1):
-            if not isinstance(router, dict):
-                continue
-            rid = router.get('id')
-            source = rid if isinstance(rid, int) and not isinstance(rid, bool) else position   # Export aus 2.0.1: Position
-            key = (normalize_host_key(router.get('host')), str(router.get('name', '')).strip()[:24])
-            match = next((r for r in local if (normalize_host_key(r.get('host')), r.get('name', '')) == key), None)
-            if match is not None and isinstance(match.get('id'), int):
-                mapping[source] = match['id']
+            if isinstance(router, dict):
+                rid = router.get('id')
+                source = rid if isinstance(rid, int) and not isinstance(rid, bool) else position   # Export aus 2.0.1: Position
+                exported_by_key.setdefault(identity(router), []).append(source)
+    mapping: dict[int, int] = {}
+    for key, sources in exported_by_key.items():
+        targets = local_by_key.get(key, [])
+        if len(sources) == 1 and len(targets) == 1:
+            mapping[sources[0]] = targets[0]
 
     def move(wan: Any) -> int | None:
         try:
@@ -365,33 +374,31 @@ def _remap_router_wans(config: dict[str, Any], exported: Any, local: list[dict[s
             return number
         target = mapping.get(router)
         return None if target is None else target * ROUTER_OFFSET + index
+
+    untouched = {r['id'] for r in local if isinstance(r.get('id'), int)} - set(mapping.values())
+
+    def mine(wan: Any) -> bool:
+        try:
+            return int(wan) // ROUTER_OFFSET in untouched
+        except (TypeError, ValueError):
+            return False
     for key in ('wan_names', 'plans', 'volume_limits'):
         moved = {}
         for wan, value in config.get(key, {}).items():
             target = move(wan)
             if target is not None:
                 moved[str(target)] = value
+        # Hiesige Router, die in der Datei nicht (eindeutig) vorkommen, behalten ihre Leitungseinstellungen
+        moved.update({k: v for k, v in current.get(key, {}).items() if mine(k)})
         config[key] = moved
+    # Sichtbarkeit nur uebernehmen, wenn sie sich vollstaendig auf hiesige Leitungen abbilden laesst und kein
+    # hiesiger Router aussen vor bleibt; sonst bleibt die bisherige Auswahl dieses PCs
     imported_visible = config.get('visible_wans', [])
-    config['visible_wans'] = sorted({t for t in (move(w) for w in imported_visible) if t is not None})
-    # Hiesige Router, die in der Datei nicht vorkommen, behalten ihre Leitungseinstellungen und bleiben sichtbar
-    untouched = {r['id'] for r in local if isinstance(r.get('id'), int)} - set(mapping.values())
-    if untouched:
-        def mine(wan: Any) -> bool:
-            try:
-                return int(wan) // ROUTER_OFFSET in untouched
-            except (TypeError, ValueError):
-                return False
-        for key in ('wan_names', 'plans', 'volume_limits'):
-            config[key].update({k: v for k, v in current.get(key, {}).items() if mine(k)})
-        if imported_visible:
-            own = current.get('visible_wans', [])
-            if own:
-                config['visible_wans'] = sorted(set(config['visible_wans']) | {w for w in own if mine(w)})
-            else:
-                config['visible_wans'] = []   # deren Leitungen sind hier nicht einzeln bekannt: lieber alles zeigen
-    if imported_visible and not config['visible_wans']:
-        config['visible_wans'] = []
+    mapped = [move(w) for w in imported_visible]
+    if not imported_visible or (not untouched and all(m is not None for m in mapped)):
+        config['visible_wans'] = sorted({m for m in mapped if m is not None})
+    else:
+        config['visible_wans'] = list(current.get('visible_wans', []))
 
 
 def normalize_host_key(host: Any) -> str:
