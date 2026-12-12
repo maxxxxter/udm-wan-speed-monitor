@@ -86,10 +86,9 @@ class PollingMixin:
         for monitor in self.monitors.values():
             monitor.start()
         main = self.monitors.get(0)
-        if main is not None:
-            main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
-            if self.config['brake_active'] and not self.demo:
-                main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
+        self._apply_brake_setting()
+        if main is not None and self.config['brake_active'] and not self.demo:
+            main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
         if self.monitors:
             self.window.set_status(_('Verbinde …'), 'muted')
         else:
@@ -266,6 +265,12 @@ class PollingMixin:
                 index = self.display_index(snapshot)
                 buffer = list(self.live.get(index, []))
                 self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
+
+    def _apply_brake_setting(self) -> None:
+        """Regel der Speedtest-Bremse an die laufende Abfrage geben (auch nach Aenderung ohne Neuverbindung)."""
+        main = self.monitors.get(0)
+        if main is not None:
+            main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
 
     def _close_open_events(self, now: float) -> None:
         if self.history is not None:

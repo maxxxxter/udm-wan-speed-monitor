@@ -103,6 +103,7 @@ class Monitor:
         self.brake_since = 0.0
         self.stream_seen = 0.0
         self._stream_thread: threading.Thread | None = None
+        self._stream_obj = None   # laufender Event-Stream, damit stop() ihn sofort schliessen kann
         self.results: queue.Queue = queue.Queue()
         self.commands: queue.Queue = queue.Queue()
         self._stop = threading.Event()
@@ -121,6 +122,9 @@ class Monitor:
         """Abfrage beenden. Eine aktive Speedtest-Bremse wird geloest; ``wait`` > 0 wartet darauf hoechstens so
         viele Sekunden (beim Beenden der App, damit keine drosselnde Regel auf dem Router stehen bleibt)."""
         self._stop.set()
+        stream = self._stream_obj
+        if stream is not None:   # blockiertes Lesen sofort beenden, sonst haelt der Stream die Verbindung bis zum Timeout
+            stream.close()
         client = self.client
         if client is not None:
             def finish() -> None:
@@ -238,6 +242,9 @@ class Monitor:
         failures = 0
         while not stop.is_set() and failures < 5:
             stream = EventStream(client)
+            self._stream_obj = stream
+            if stop.is_set():
+                break
             try:
                 for gateway in stream.gateways():
                     if stop.is_set():
@@ -259,6 +266,7 @@ class Monitor:
                 failures += 1
                 log.exception('Unerwarteter Fehler im Event-Stream')
             stop.wait(min(60, 5 * failures))
+        self._stream_obj = None
         if failures >= 5:
             log.info('Event-Stream nicht verfuegbar, bleibe bei der regelmaessigen Abfrage')
 

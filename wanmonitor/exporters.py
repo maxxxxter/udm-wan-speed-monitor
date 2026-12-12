@@ -53,6 +53,17 @@ def _escape(value: str) -> str:
     return str(value).replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ')
 
 
+
+def recv_exact(sock, count: int) -> bytes:
+    """Genau ``count`` Byte lesen (TCP darf Antworten zerteilen). Kuerzer nur, wenn die Gegenseite schliesst."""
+    data = b''
+    while len(data) < count:
+        chunk = sock.recv(count - len(data))
+        if not chunk:
+            break
+        data += chunk
+    return data
+
 class PrometheusServer:
     def __init__(self, port: int, state: Callable[[], dict[str, Any]], bind: str = '127.0.0.1') -> None:
         provider = state
@@ -182,17 +193,27 @@ class MqttPublisher:
         if now - self.last < self.every and not force:
             return
         self.last = now
-        try:
-            self.queue.put_nowait(state)
-        except queue.Full:
-            pass
+        while True:
+            try:
+                self.queue.put_nowait(state)
+                return
+            except queue.Full:
+                try:   # Verbindung haengt: den aeltesten Stand verwerfen, der neueste zaehlt
+                    self.queue.get_nowait()
+                except queue.Empty:
+                    pass
 
     def stop(self) -> None:
         self._stop.set()
-        try:
-            self.queue.put_nowait(None)
-        except queue.Full:
-            pass
+        while True:
+            try:
+                self.queue.put_nowait(None)
+                return
+            except queue.Full:
+                try:
+                    self.queue.get_nowait()
+                except queue.Empty:
+                    pass
 
     def _run(self) -> None:
         sock: socket.socket | None = None
@@ -212,7 +233,7 @@ class MqttPublisher:
                         sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
                     sock.sendall(connect_packet(f'udm-wan-{socket.gethostname()}'[:23], self.username, self.password,
                                                 will=(f'{self.prefix}/status', 'offline')))
-                    ack = sock.recv(4)
+                    ack = recv_exact(sock, 4)
                     if len(ack) < 4 or ack[0] != 0x20 or ack[3] != 0:
                         raise OSError(f'MQTT-Anmeldung abgelehnt (Code {ack[3] if len(ack) > 3 else "?"})')
                     sock.sendall(publish_packet(f'{self.prefix}/status', 'online', retain=True))

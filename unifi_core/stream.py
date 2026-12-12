@@ -40,6 +40,8 @@ def encode_frame(payload: bytes, opcode: int = 0x1, mask: bytes | None = None) -
     return header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
 
 
+MAX_MESSAGE = 32 * 1024 * 1024   # groesste Nachricht, die wir annehmen (auch ueber Fragmente)
+
 class FrameReader:
     """Setzt Frames aus einem Byte-Strom zusammen, inklusive Fragmentierung."""
 
@@ -64,7 +66,7 @@ class FrameReader:
             length = struct.unpack('!H', self._read(2))[0]
         elif length == 127:
             length = struct.unpack('!Q', self._read(8))[0]
-        if length > 32 * 1024 * 1024:
+        if length > MAX_MESSAGE:
             raise StreamClosed('Nachricht zu gross')
         mask = self._read(4) if second & 0x80 else None
         payload = self._read(length)
@@ -85,6 +87,8 @@ class FrameReader:
                 continue
             if opcode in (0x1, 0x2, 0x0):
                 parts.append(payload)
+                if sum(len(p) for p in parts) > MAX_MESSAGE:   # auch zerstueckelt nicht unbegrenzt sammeln
+                    raise StreamClosed('Nachricht zu gross')
                 if fin:
                     text = b''.join(parts).decode('utf-8', 'replace')
                     parts = []
