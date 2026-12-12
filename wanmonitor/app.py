@@ -239,6 +239,8 @@ class App:
         if self.mini is not None:
             self.mini.build()
             self.mini.resize()
+        if self.taskbar is not None:
+            self.taskbar.place_on_taskbar()  # Einheit oder Schrift kann sich geaendert haben
         style_title_bar(self.root, theme.dark, theme.color('title_bar'), theme.color('text'))
 
     def select_theme(self, name: str) -> None:

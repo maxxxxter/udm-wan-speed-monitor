@@ -55,9 +55,10 @@ class MiniWindow(tk.Toplevel):
         self._place(width, height, *self._pos)
 
     def _place(self, width: int, height: int, x: int, y: int) -> None:
-        # Nicht ueber den rechten oder unteren Rand des Hauptbildschirms hinauswachsen (linke/obere Monitore bleiben erlaubt)
-        x = min(x, max(0, self.winfo_screenwidth() - width)) if x >= 0 else x
-        y = min(y, max(0, self.winfo_screenheight() - height)) if y >= 0 else y
+        # Nicht ueber den Rand der gesamten Monitorflaeche hinauswachsen; Zusatzmonitore bleiben erlaubt
+        left, top, right, bottom = winapi.virtual_screen() or (0, 0, self.winfo_screenwidth(), self.winfo_screenheight())
+        x = max(left, min(x, right - width))
+        y = max(top, min(y, bottom - height))
         self._pos = (x, y)
         self.geometry(f'{width}x{height}+{x}+{y}')
 
