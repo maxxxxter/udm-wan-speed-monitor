@@ -429,7 +429,7 @@ def test_history_prunes_during_long_runs(tmp_path):
     from wanmonitor.history import History
 
     history = History(tmp_path / 'h.sqlite', days=1)
-    history.db.execute('INSERT INTO samples VALUES (1, ?, 1, 1, NULL)', (int(time.time()) - 5 * 86400,))
+    history.db.execute('INSERT INTO samples (wan, ts, down, up, latency) VALUES (1, ?, 1, 1, NULL)', (int(time.time()) - 5 * 86400,))
     history._pruned -= 7 * 3600
     history.commit()
     assert history.db.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 0
@@ -488,7 +488,7 @@ def test_availability_counts_overlaps_once_and_partial_days(tmp_path):
     history = History(tmp_path / 'h.sqlite')
     start = time.time() // BUCKET * BUCKET - 1000
     for i in range(100):                       # 1000 s beobachtet
-        history.db.execute('INSERT INTO samples VALUES (1, ?, 1, 1, NULL)', (int(start + i * BUCKET),))
+        history.db.execute('INSERT INTO samples (wan, ts, down, up, latency) VALUES (1, ?, 1, 1, NULL)', (int(start + i * BUCKET),))
     history.db.execute('INSERT INTO observed VALUES (?, 1, 80000)', (time.strftime('%Y-%m-%d'),))  # ganzer Tag, darf nicht zaehlen
     history.open_event(1, 'offline', start + 100, end=start + 300)
     history.open_event(1, 'offline', start + 200, end=start + 400)   # ueberlappt: zusammen 300 s
@@ -503,7 +503,7 @@ def test_open_event_after_crash_ends_at_last_sample(tmp_path):
     path = tmp_path / 'h.sqlite'
     history = History(path)
     history.open_event(1, 'offline', 1000.0)
-    history.db.execute('INSERT INTO samples VALUES (1, 1500, 0, 0, NULL)')
+    history.db.execute('INSERT INTO samples (wan, ts, down, up, latency) VALUES (1, 1500, 0, 0, NULL)')
     history.db.commit()
     history.db.close()
     again = History(path)
@@ -653,86 +653,6 @@ def test_stop_without_brake_does_not_wait_for_logout():
     assert time.monotonic() - started < 1
 
 
-def test_mqtt_reads_whole_connack_and_keeps_newest_state(monkeypatch):
-    """Audit 18/19: CONNACK darf zerteilt ankommen; bei voller Warteschlange zaehlt der neueste Stand."""
-    from wanmonitor import exporters
-
-    class Sock:
-        def __init__(self):
-            self.parts = [b'\x20', b'\x02\x00', b'\x00']
-        def recv(self, n):
-            return self.parts.pop(0) if self.parts else b''
-    assert exporters.recv_exact(Sock(), 4) == b'\x20\x02\x00\x00'
-
-    monkeypatch.setattr(exporters.threading, 'Thread', lambda *a, **k: type('T', (), {'start': lambda self: None})())
-    mqtt = exporters.MqttPublisher('localhost', every=0)
-    for i in range(8):
-        mqtt.publish({'n': i})
-    items = []
-    while not mqtt.queue.empty():
-        items.append(mqtt.queue.get_nowait())
-    assert items[-1] == {'n': 7} and len(items) == 5
-
-
-def test_router_answers_and_stream_messages_are_limited(monkeypatch):
-    """Audit 21: zu grosse HTTP-Antworten und zerstueckelte Riesen-Nachrichten werden abgelehnt."""
-    from unifi_core import client as clientmod, stream as streammod
-
-    monkeypatch.setattr(streammod, 'MAX_MESSAGE', 10)
-    frames = [bytes([0x01, 6]) + b'abcdef', bytes([0x00, 6]) + b'ghijkl', bytes([0x80, 1]) + b'm']
-    data = iter(frames)
-    reader = streammod.FrameReader(lambda n: next(data, b''))
-    with pytest.raises(streammod.StreamClosed):
-        list(reader.messages(lambda p: None))
-
-    monkeypatch.setattr(clientmod, 'MAX_BODY', 4)
-
-    class Response:
-        headers = {}
-        def __enter__(self):
-            return self
-        def __exit__(self, *a):
-            return False
-        def read(self, n=-1):
-            return b'0123456789'[:n]
-
-    c = clientmod.UdmClient('https://udm.local', '', '', verify_mode='ca', api_key='k')
-    monkeypatch.setattr(c.opener, 'open', lambda req, timeout=None: Response())
-    with pytest.raises(clientmod.UdmError, match='zu gross'):
-        c._open('/proxy/network/integration/v1/sites')
-
-
-def test_theme_names_never_share_a_file(tmp_path):
-    """Audit 32: 'A/B' und 'A_B' landen nicht in derselben Datei."""
-    from wanmonitor.theme import ThemeLibrary
-
-    library = ThemeLibrary(tmp_path)
-    first = library.get('UniFi')
-    first.name = 'A/B'
-    library.save(first)
-    second = library.get('UniFi')
-    second.name = 'A_B'
-    saved = library.save(second)
-    assert saved.name != 'A_B' or library._file('A/B') != library._file('A_B')
-    assert len(list(tmp_path.glob('*'))) == 2
-
-
-def test_language_files_follow_portable_data_dir(tmp_path, monkeypatch):
-    """Audit 39: eigene Sprachdateien liegen im selben Datenordner wie die Einstellungen."""
-    from wanmonitor import i18n
-
-    monkeypatch.setenv('WANMON_DATA_DIR', str(tmp_path))
-    assert tmp_path / 'locales' in i18n._folders()
-
-
-def test_logging_survives_unwritable_log(monkeypatch, tmp_path):
-    """Audit 30: eine gesperrte Protokolldatei verhindert den Start nicht."""
-    from wanmonitor import __main__ as entry
-
-    monkeypatch.setattr(entry.paths, 'log_path', lambda: tmp_path / 'fehlt' / 'x' / 'log.txt')
-    entry.setup_logging()
-
-
 def test_brake_ownership_survives_failed_release_and_restart():
     """Runde 3, P2: scheitert das Loesen, bleibt die Regel unsere, auch wenn ein neuer Test sie 'schon an' findet.
     Runde 3, P1: Was beim Beenden noch unseres ist, wird gespeichert und beim naechsten Start geloest."""
@@ -764,6 +684,17 @@ def test_brake_ownership_survives_failed_release_and_restart():
     while not mon.results.empty():
         items.append(mon.results.get())
     assert ('brake', True) in items and items[-1] == ('brake', False)
+
+
+def _history_with_polls(tmp_path, start, step, count, wan=1, rate=8e6):
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+
+    history = History(tmp_path / 'h.sqlite')
+    for i in range(count):
+        history.add(Snapshot(start + i * step, [WanReading(wan, rate, 0.0)]))
+    history.flush()
+    return history
 
 
 def test_availability_with_slow_polling_and_window_before_first_value(tmp_path):
@@ -853,3 +784,83 @@ def test_quit_keeps_pending_brake_release_marker(monkeypatch):
     app.exiting, main.brake_released = False, True
     App.quit(app)
     assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
+
+
+def test_mqtt_reads_whole_connack_and_keeps_newest_state(monkeypatch):
+    """Audit 18/19: CONNACK darf zerteilt ankommen; bei voller Warteschlange zaehlt der neueste Stand."""
+    from wanmonitor import exporters
+
+    class Sock:
+        def __init__(self):
+            self.parts = [b'\x20', b'\x02\x00', b'\x00']
+        def recv(self, n):
+            return self.parts.pop(0) if self.parts else b''
+    assert exporters.recv_exact(Sock(), 4) == b'\x20\x02\x00\x00'
+
+    monkeypatch.setattr(exporters.threading, 'Thread', lambda *a, **k: type('T', (), {'start': lambda self: None})())
+    mqtt = exporters.MqttPublisher('localhost', every=0)
+    for i in range(8):
+        mqtt.publish({'n': i})
+    items = []
+    while not mqtt.queue.empty():
+        items.append(mqtt.queue.get_nowait())
+    assert items[-1] == {'n': 7} and len(items) == 5
+
+
+def test_router_answers_and_stream_messages_are_limited(monkeypatch):
+    """Audit 21: zu grosse HTTP-Antworten und zerstueckelte Riesen-Nachrichten werden abgelehnt."""
+    from unifi_core import client as clientmod, stream as streammod
+
+    monkeypatch.setattr(streammod, 'MAX_MESSAGE', 10)
+    frames = [bytes([0x01, 6]) + b'abcdef', bytes([0x00, 6]) + b'ghijkl', bytes([0x80, 1]) + b'm']
+    data = iter(frames)
+    reader = streammod.FrameReader(lambda n: next(data, b''))
+    with pytest.raises(streammod.StreamClosed):
+        list(reader.messages(lambda p: None))
+
+    monkeypatch.setattr(clientmod, 'MAX_BODY', 4)
+
+    class Response:
+        headers = {}
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self, n=-1):
+            return b'0123456789'[:n]
+
+    c = clientmod.UdmClient('https://udm.local', '', '', verify_mode='ca', api_key='k')
+    monkeypatch.setattr(c.opener, 'open', lambda req, timeout=None: Response())
+    with pytest.raises(clientmod.UdmError, match='zu gross'):
+        c._open('/proxy/network/integration/v1/sites')
+
+
+def test_theme_names_never_share_a_file(tmp_path):
+    """Audit 32: 'A/B' und 'A_B' landen nicht in derselben Datei."""
+    from wanmonitor.theme import ThemeLibrary
+
+    library = ThemeLibrary(tmp_path)
+    first = library.get('UniFi')
+    first.name = 'A/B'
+    library.save(first)
+    second = library.get('UniFi')
+    second.name = 'A_B'
+    saved = library.save(second)
+    assert saved.name != 'A_B' or library._file('A/B') != library._file('A_B')
+    assert len(list(tmp_path.glob('*'))) == 2
+
+
+def test_language_files_follow_portable_data_dir(tmp_path, monkeypatch):
+    """Audit 39: eigene Sprachdateien liegen im selben Datenordner wie die Einstellungen."""
+    from wanmonitor import i18n
+
+    monkeypatch.setenv('WANMON_DATA_DIR', str(tmp_path))
+    assert tmp_path / 'locales' in i18n._folders()
+
+
+def test_logging_survives_unwritable_log(monkeypatch, tmp_path):
+    """Audit 30: eine gesperrte Protokolldatei verhindert den Start nicht."""
+    from wanmonitor import __main__ as entry
+
+    monkeypatch.setattr(entry.paths, 'log_path', lambda: tmp_path / 'fehlt' / 'x' / 'log.txt')
+    entry.setup_logging()
