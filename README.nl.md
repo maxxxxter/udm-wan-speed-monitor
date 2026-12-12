@@ -30,7 +30,7 @@ De bestanden zijn nog niet ondertekend, daarom kan Windows SmartScreen bij de ee
 - **Bufferbloat, jitter, verlies**: cijfer A+ tot F bij elke test, Smart Queues-adviseur met voor/na-vergelijking en live congestiewaarschuwing met oorzaak.
 - **Storingen en alarmen**: Windows-meldingen bij storing, omschakeling, nieuw publiek IP-adres of trage lijn. Optioneel via webhook (ntfy, Discord, Home Assistant) met test in één klik.
 - **Rapporten**: abonnementsrapport volgens de criteria van de Duitse toezichthouder, weekrapport, beschikbaarheid in %, heatmap per tijdstip, maandvolume met limiet.
-- **Thema’s**: UniFi (standaard), metallic Silberpfeil, Neon, Grafiet, Licht, Hoog contrast, Terminal, Hacker. Maak, importeer en deel je eigen thema’s in de editor.
+- **Thema’s**: UniFi (standaard), metallic Silberpfeil, Neon, Grafiet, Licht, Hoog contrast, Terminal, Hacker, Radler Labs. Maak, importeer en deel je eigen thema’s in de editor.
 - **Meerdere routers en reserverouter**: hoofdrouter plus tot 4 andere in één venster. Elke router draait parallel of als reserverouter die meldt wanneer hij het overneemt, en is uit te schakelen zonder hem te verwijderen.
 - **Open slot**: een klein slotje verschijnt als een apparaat veel onversleuteld verkeer (HTTP, FTP, Telnet, mail zonder TLS) naar internet stuurt. De app ziet nooit inhoud, alleen wat de verkeersherkenning van de UDM meldt.
 - **Meer**: tot 4 routers, aanmelden met API-sleutel of alleen-lezen account, MQTT met Home Assistant-discovery, Prometheus-endpoint, speld, taakbalkweergave, minivenster, DNS-check, resultaatkaart, energiebesparing, automatische updates, 11 talen, portable modus, demomodus (`--demo`).

@@ -30,7 +30,7 @@
 - **Bufferbloat、抖動、遺失**: 每次測試給 A+ 到 F 評等，Smart Queues 顧問附前後比較，並有指出原因的即時壅塞警告。
 - **中斷與警示**: 中斷、切換、新公用 IP 或線路過慢時發出 Windows 通知。可選 Webhook（ntfy、Discord、Home Assistant），附一鍵測試。
 - **報告**: 依德國主管機關標準的方案報告、每週報告、可用率 %、各時段熱圖、含上限的每月流量。
-- **主題**: UniFi（預設）、金屬感 Silberpfeil、Neon、Graphite、淺色、高對比、Terminal、Hacker。可在編輯器中建立、匯入與分享。
+- **主題**: UniFi（預設）、金屬感 Silberpfeil、Neon、Graphite、淺色、高對比、Terminal、Hacker、Radler Labs。可在編輯器中建立、匯入與分享。
 - **多台路由器與備援路由器**: 主路由器再加最多 4 台，集中在同一視窗。每台可平行監看，或作為接手時會通知的備援路由器，也能停用而不必刪除。
 - **開啟的鎖**: 當裝置向網際網路傳送大量未加密流量（HTTP、FTP、Telnet、未加密郵件）時，會出現一個小鎖。App 從不查看內容，只使用 UDM 流量識別回報的結果。
 - **更多**: 最多 4 台路由器，以 API 金鑰或僅檢視帳號登入，含 Home Assistant 自動探索的 MQTT、Prometheus 端點、圖釘、工作列顯示、迷你視窗、DNS 檢查、結果卡、省電、自動更新、11 種語言、可攜模式、示範模式（`--demo`）。

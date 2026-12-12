@@ -517,3 +517,15 @@ def test_import_empty_visibility_keeps_local_choice(tmp_path):
     assert cfg.import_settings(cur, f)['visible_wans'] == [1]
     solo = cfg.normalize({'visible_wans': [1]})
     assert cfg.import_settings(solo, f)['visible_wans'] == []
+
+
+def test_radler_labs_theme_and_bundled_font():
+    from wanmonitor import theme as th
+    from wanmonitor.paths import APP_DIR
+    t = th.builtin('Radler Labs')
+    assert t.font == 'Martian Mono' and t.font in th.FONTS
+    assert t.radius == 0 and t.color('background') == '#080f18' and t.color('down') == '#3c88fd'
+    assert th.contrast_warnings(t) == []
+    fonts = APP_DIR / 'wanmonitor' / 'fonts'
+    assert (fonts / 'MartianMono-Regular.ttf').is_file() and (fonts / 'MartianMono-Bold.ttf').is_file()
+    assert (fonts / 'OFL.txt').is_file()

@@ -13,6 +13,7 @@ $python = if (Test-Path $localPython) { $localPython } else { 'python' }
     --icon 'udm-wan-speed-monitor-v2.ico' `
     --add-data 'udm-wan-speed-monitor-v2.ico;.' `
     --add-data 'wanmonitor/locales;wanmonitor/locales' `
+    --add-data 'wanmonitor/fonts;wanmonitor/fonts' `
     --version-file 'version_info.txt' `
     'app.py'
 
