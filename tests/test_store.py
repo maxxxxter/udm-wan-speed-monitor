@@ -69,3 +69,33 @@ def test_migrate_classic_copies_once(tmp_path):
 def test_migrate_without_old_install(tmp_path):
     from wanmonitor import paths
     assert paths.migrate_classic(tmp_path / 'gibtsnicht', tmp_path / 'ziel') is False
+
+
+def test_listing_complete_and_within_limits():
+    import json
+    listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
+    shipped = {p.stem for p in (ROOT / 'wanmonitor' / 'locales').glob('*.json')} | {'de'}
+    assert {c for c in listing if not c.startswith('_')} == shipped
+    for texts in (v for k, v in listing.items() if not k.startswith('_')):
+        assert len(texts['description']) <= 10000 and len(texts['short']) <= 1000 and len(texts['whats_new']) <= 1500
+        assert 1 <= len(texts['features']) <= 20 and all(len(f) <= 200 for f in texts['features'])
+        assert len(texts['keywords']) <= 7 and all(len(k) <= 40 for k in texts['keywords'])
+
+
+def test_listing_fills_exported_csv():
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import store_listing
+    listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
+    rows = [['Field', 'ID', 'Type (Type)', 'default', 'de-de', 'en-us', 'zh-tw'],
+            ['Description', '2', 'Text', '', '', '', ''],
+            ['Feature3', '702', 'Text', '', '', '', ''],
+            ['SearchTerm7', '906', 'Text', '', '', '', ''],
+            ['DesktopScreenshot1', '100', 'Relative path', '', 'alt.png', '', '']]
+    rows, filled = store_listing.fill(rows, listing)
+    assert rows[1][4] == listing['de']['description'] and rows[1][5] == listing['en']['description']
+    assert rows[2][6] == listing['zh']['features'][2]
+    assert rows[3][5] == listing['en']['keywords'][6]
+    assert rows[4][4] == 'alt.png'   # Bilder bleiben, wie sie sind
+    assert len(filled) == 9

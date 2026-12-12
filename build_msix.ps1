@@ -40,4 +40,6 @@ if (-not $makeappx) { throw 'makeappx.exe nicht gefunden (Windows SDK fehlt).' }
 $out = Join-Path $scriptDir "dist\UDM-WAN-Speed-Monitor-$version.msix"
 & $makeappx.FullName pack /o /h SHA256 /d $stage /p $out
 if ($LASTEXITCODE -ne 0) { throw "makeappx.exe ist mit Code $LASTEXITCODE fehlgeschlagen." }
+& $python tools/store_screenshots.py (Join-Path $scriptDir 'dist\store-bilder')
+if ($LASTEXITCODE -ne 0) { throw 'Store-Bilder konnten nicht erzeugt werden.' }
 Write-Host "Store-Paket: $out"
