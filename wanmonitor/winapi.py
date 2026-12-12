@@ -197,6 +197,19 @@ def show_in_taskbar(window) -> None:
         pass
 
 
+def virtual_screen() -> tuple[int, int, int, int] | None:
+    """Flaeche aller Monitore zusammen (links, oben, rechts, unten) oder None."""
+    if not IS_WINDOWS:
+        return None
+    try:
+        metric = ctypes.windll.user32.GetSystemMetrics
+        left, top = metric(76), metric(77)  # SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN
+        width, height = metric(78), metric(79)  # SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
+        return (left, top, left + width, top + height) if width > 0 and height > 0 else None
+    except (OSError, AttributeError):
+        return None
+
+
 def taskbar_rect() -> tuple[int, int, int, int] | None:
     """Position der Windows-Taskleiste (links, oben, rechts, unten) oder None."""
     if not IS_WINDOWS:
