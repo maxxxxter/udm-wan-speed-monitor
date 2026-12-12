@@ -117,12 +117,18 @@ def test_manual_update_check_states(monkeypatch):
     from types import SimpleNamespace
     from wanmonitor import app as appmod
     calls = []
-    fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: fn()), _offer_update=lambda r: calls.append(r))
+    pending = []  # after() erst nach dem Ende von run() ausfuehren, wie im echten Tk-Mainloop
+    fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: pending.append(fn)), _offer_update=lambda r: calls.append(r))
+
+    def flush():
+        while pending:
+            pending.pop(0)()
     monkeypatch.setattr(appmod.threading, 'Thread', lambda target, daemon: SimpleNamespace(start=target))
     for result, state in ((None, 'none'), (updates.Release(version='9.9.9', url='u'), 'new')):
         monkeypatch.setattr(appmod.updates, 'latest', lambda r=result: r)
         got = []
         appmod.App.check_updates_now(fake, lambda s, t: got.append(s))
+        flush()
         assert got == [state]
 
     def boom():
@@ -130,6 +136,7 @@ def test_manual_update_check_states(monkeypatch):
     monkeypatch.setattr(appmod.updates, 'latest', boom)
     got = []
     appmod.App.check_updates_now(fake, lambda s, t: got.append((s, t)))
+    flush()
     assert got[0][0] == 'error' and 'offline' in got[0][1]
     assert len(calls) == 1
 

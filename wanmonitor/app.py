@@ -930,7 +930,8 @@ class App:
                 release = updates.latest()
             except Exception as exc:
                 log.info('Update-Pruefung nicht moeglich: %s', exc)
-                self.root.after(0, lambda: done('error', _('GitHub nicht erreichbar: {e}').format(e=exc)))
+                text = _('GitHub nicht erreichbar: {e}').format(e=exc)  # exc gilt nur im except-Block
+                self.root.after(0, lambda: done('error', text))
                 return
             if release is None:
                 self.root.after(0, lambda: done('none', _('Du hast die neueste Version ({v}).').format(v=__version__)))

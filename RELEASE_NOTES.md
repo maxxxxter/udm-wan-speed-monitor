@@ -1,12 +1,20 @@
 # UDM WAN Speed Monitor 2.0.6
 
-Autorname aktualisiert. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+Neustart nach dem Update repariert, Update-Suche von Hand, Autorname aktualisiert. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+Hinweis: Das Update von 2.0.5 auf 2.0.6 läuft noch mit dem alten Neustart. Erscheint danach „Failed to load Python DLL“, mit OK schließen und die App neu starten, sie ist dann schon 2.0.6. Ab 2.0.6 startet die App nach dem Update sauber neu.
 
 **Download**
 - `UDM-WAN-Speed-Monitor-2.0.6.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
 - `udm-wan-speed-monitor-2.0.6-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
 - `udm-wan-speed-monitor-2.0.6.exe`: nur das Programm
 - `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+**Behoben**
+- Nach einem Update startete die neue Version nicht und meldete „Failed to load Python DLL“. Ursache waren geerbte Variablen des alten Programmstarts, sie werden jetzt vor dem Neustart entfernt
+
+**Neu**
+- Einstellungen → System: Knopf „Nach Updates suchen“, bei einer neuen Version gleich „Jetzt aktualisieren“. Eine früher übersprungene Version wird dort trotzdem angeboten
 
 **Geändert**
 - Als Autor steht jetzt „Marc Radler“ (Über-Fenster, Dateieigenschaften, mitgelieferte Themes, READMEs); als Hersteller in Home Assistant erscheint „Radler Labs“. Installationsordner und Einstellungen bleiben, wo sie sind
