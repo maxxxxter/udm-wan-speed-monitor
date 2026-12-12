@@ -698,7 +698,7 @@ class SettingsWindow(tk.Toplevel):
         normalized['api_key'] = values.get('api_key', '')
         normalized['mqtt_password'] = values.get('mqtt_password', old.get('mqtt_password', ''))
         normalized['routers'] = values.get('routers', [])
-        self.app.apply_settings(normalized, reconnect=reconnect or self.app.monitor is None)
+        self.app.apply_settings(normalized, reconnect=reconnect or not self.app.monitors)
         self.destroy()
 
 

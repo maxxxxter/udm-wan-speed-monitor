@@ -270,7 +270,10 @@ class App:
             main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
             if self.config['brake_active'] and not self.demo:
                 main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
-        self.window.set_status(_('Verbinde …'), 'muted')
+        if self.monitors:
+            self.window.set_status(_('Verbinde …'), 'muted')
+        else:
+            self.window.set_status(_('Nicht verbunden. Bitte Router und Zugangsdaten eintragen.'), 'warning')
 
     def stop_monitoring(self) -> None:
         for monitor in self.monitors.values():
@@ -320,9 +323,14 @@ class App:
         main = self.router_snaps.get(0)
         # Werte eines Routers, der seit einer Weile nichts geliefert hat, nicht als aktuell weiterreichen:
         # sonst wuerden Anzeige, Tray und Alarme alte Zahlen unter einem frischen Zeitstempel bewerten.
+        # Die Leitungen bleiben sichtbar, aber ohne Messwerte, Zustand unbekannt und nicht aktiv.
         now, limit = time.time(), self._stale_limit()
-        readings = [r for key in sorted(self.router_snaps) if key == router or now - self.router_seen.get(key, 0.0) <= limit
-                    for r in self.router_snaps[key].readings]
+        readings = []
+        for key in sorted(self.router_snaps):
+            stale = key != router and now - self.router_seen.get(key, 0.0) > limit
+            for r in self.router_snaps[key].readings:
+                readings.append(dataclasses.replace(r, down_bps=0.0, up_bps=0.0, latency_ms=None, online=None, active=False)
+                                if stale else r)
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
 
