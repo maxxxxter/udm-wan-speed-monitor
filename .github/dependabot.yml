@@ -1,0 +1,10 @@
+# Haelt die festgepinnten Actions aktuell (woechentlich ein gebuendelter PR).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
