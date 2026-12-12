@@ -11,6 +11,7 @@ import hashlib
 import http.client
 import http.cookiejar
 import json
+import re
 import ssl
 import threading
 import time
@@ -90,8 +91,20 @@ class _PinningHandler(request.HTTPSHandler):
 _SECRET_HINTS = ('pass', 'secret', 'token', 'key', 'psk', 'auth', 'cookie', 'csrf', 'cert', 'private')
 
 
+_URL_USERINFO = re.compile(r'(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@')
+_SECRET_PARAM = re.compile(r'(?i)([?&;][a-z0-9_.-]*(?:pass|secret|token|key|psk|auth|sig|session|cookie)[a-z0-9_.-]*=)[^&#\s"\']*')
+
+
+def redact_text(text: str) -> str:
+    """Schwaerzt Zugangsdaten in Texten: ``user:pass@`` in URLs und geheime Query-Parameter (?token=...)."""
+    return _SECRET_PARAM.sub(r'\1***', _URL_USERINFO.sub(r'\1***@', text))
+
+
 def redact(value: Any) -> Any:
-    """Ersetzt Werte von Feldern, die nach Geheimnis klingen (x_authkey, x_passphrase, wpa_psk ...), durch '***'."""
+    """Ersetzt Werte von Feldern, die nach Geheimnis klingen (x_authkey, x_passphrase, wpa_psk ...), durch '***'
+    und schwaerzt Zugangsdaten in allen uebrigen Texten (URLs mit Benutzer/Passwort, ?token=...)."""
+    if isinstance(value, str):
+        return redact_text(value)
     if isinstance(value, dict):
         return {k: ('***' if isinstance(k, str) and any(h in k.lower() for h in _SECRET_HINTS) and value[k] not in (None, '', [], {})
                     else redact(value[k])) for k in value}

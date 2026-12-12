@@ -16,7 +16,7 @@ from tkinter import filedialog, messagebox
 from typing import Any
 
 from unifi_core import CertificateMismatch, Snapshot, UdmClient
-from unifi_core.client import short_fp
+from unifi_core.client import redact_text, short_fp
 
 from . import APP_NAME, AUTHOR, PUBLISHER, WEBSITE, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
 from .alerts import AlertEngine, Notification, send_webhook
@@ -905,7 +905,7 @@ class App:
                 info["parsed"] = [dataclasses.asdict(r) for r in snapshot.readings]
                 client.logout()
             except Exception as exc:
-                info['error'] = str(exc)
+                info['error'] = redact_text(str(exc))
             try:
                 Path(target).write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
             except OSError as exc:   # Platte voll, keine Rechte, Ordner weg

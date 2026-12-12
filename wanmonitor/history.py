@@ -21,6 +21,8 @@ from pathlib import Path
 
 from unifi_core.model import Snapshot
 
+from .paths import backup_path
+
 log = logging.getLogger(__name__)
 
 BUCKET = 10
@@ -40,22 +42,44 @@ class Event:
         return None if self.end is None else max(0.0, self.end - self.start)
 
 
+def _is_corrupt(exc: sqlite3.DatabaseError) -> bool:
+    """Nur echte Beschaedigung, nicht 'database is locked', Schreibschutz oder E/A-Fehler (OperationalError)."""
+    if isinstance(exc, sqlite3.OperationalError):
+        return False
+    text = str(exc).lower()
+    return 'not a database' in text or 'malformed' in text
+
+
+def _set_aside(source: Path) -> Path:
+    """Datenbank samt -wal/-shm in einen eigenen Backup-Ordner verschieben; bei einem Fehler alles zurueck."""
+    folder = backup_path(source)
+    folder.mkdir()
+    moved: list[tuple[Path, Path]] = []
+    try:
+        for name in (source.name, source.name + '-wal', source.name + '-shm'):
+            item = source.with_name(name)
+            if item.exists():
+                target = folder / name
+                item.rename(target)
+                moved.append((target, item))
+    except OSError:
+        for target, item in reversed(moved):
+            target.rename(item)
+        folder.rmdir()
+        raise
+    return folder
+
+
 def open_history(path: Path | str, days: int = 30) -> History:
-    """Oeffnet den Verlauf. Ist die Datenbank beschaedigt, wird sie als .broken-<Zeit> beiseitegelegt
-    (nicht geloescht) und ein neuer, leerer Verlauf angelegt, statt den Verlauf dauerhaft abzuschalten."""
+    """Oeffnet den Verlauf. Ist die Datenbank nachweislich beschaedigt, wird sie (nicht geloescht, sondern in
+    einen Ordner ``.broken-<Zeit>``) beiseitegelegt und ein neuer, leerer Verlauf angelegt."""
     try:
         return History(path, days)
     except sqlite3.DatabaseError as exc:
-        if str(path) == ':memory:':
+        if str(path) == ':memory:' or not _is_corrupt(exc):
             raise
-        source = Path(path)
-        backup = source.with_name(f'{source.name}.broken-{time.strftime("%Y%m%d-%H%M%S")}')
-        log.warning('Verlauf beschaedigt (%s), lege ihn als %s beiseite', exc, backup.name)
-        source.replace(backup)
-        for suffix in ('-wal', '-shm'):
-            side = source.with_name(source.name + suffix)
-            if side.exists():
-                side.replace(backup.with_name(backup.name + suffix))
+        folder = _set_aside(Path(path))
+        log.warning('Verlauf beschaedigt (%s), alter Verlauf liegt in %s', exc, folder.name)
         return History(path, days)
 
 
