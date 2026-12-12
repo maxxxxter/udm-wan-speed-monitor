@@ -116,6 +116,7 @@ def test_trusted_key_is_valid_point():
 def test_manual_update_check_states(monkeypatch):
     from types import SimpleNamespace
     from wanmonitor import app as appmod
+    from wanmonitor.app_parts import dialogs as dlgmod
     calls = []
     pending = []  # after() erst nach dem Ende von run() ausfuehren, wie im echten Tk-Mainloop
     fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: pending.append(fn)), _offer_update=lambda r: calls.append(r))
@@ -123,9 +124,9 @@ def test_manual_update_check_states(monkeypatch):
     def flush():
         while pending:
             pending.pop(0)()
-    monkeypatch.setattr(appmod.threading, 'Thread', lambda target, daemon: SimpleNamespace(start=target))
+    monkeypatch.setattr(dlgmod.threading, 'Thread', lambda target, daemon: SimpleNamespace(start=target))
     for result, state in ((None, 'none'), (updates.Release(version='9.9.9', url='u'), 'new')):
-        monkeypatch.setattr(appmod.updates, 'latest', lambda r=result: r)
+        monkeypatch.setattr(dlgmod.updates, 'latest', lambda r=result: r)
         got = []
         appmod.App.check_updates_now(fake, lambda s, t, got=got: got.append(s))
         flush()
@@ -133,7 +134,7 @@ def test_manual_update_check_states(monkeypatch):
 
     def boom():
         raise OSError('offline')
-    monkeypatch.setattr(appmod.updates, 'latest', boom)
+    monkeypatch.setattr(dlgmod.updates, 'latest', boom)
     got = []
     appmod.App.check_updates_now(fake, lambda s, t: got.append((s, t)))
     flush()
