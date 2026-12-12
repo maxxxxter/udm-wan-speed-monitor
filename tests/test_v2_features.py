@@ -403,3 +403,17 @@ def test_alert_timer_resets_after_gap():
     engine.from_snapshot(slow(1000.0))
     assert engine.from_snapshot(slow(1000.0 + 400)) == []   # Pause zaehlt nicht
     assert engine.since_low[1] == 1400.0
+
+
+def test_display_index_prefers_fresh_line():
+    import time
+    import types
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.app import App
+    fake = types.SimpleNamespace(config={'poll_seconds': 2.0}, router_seen={0: time.time() - 600, 1: time.time()})
+    fake._stale_limit = types.MethodType(App._stale_limit, fake)
+    fake.is_stale = types.MethodType(App.is_stale, fake)
+    snap = Snapshot(time.time(), [WanReading(1, 0, 0, None, None, False), WanReading(101, 5e7, 1e6, 9, True, None)], 'gw')
+    assert App.display_index(fake, snap) == 101
+    fake.history, fake.known_wans = None, []
+    assert App.report_wans(fake) == [1]

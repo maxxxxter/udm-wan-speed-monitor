@@ -967,6 +967,14 @@ class App:
             if self.snapshot is not None:
                 # Auch wenn gar kein Router mehr meldet, sollen die Karten veraltete Werte als "keine Daten" zeigen.
                 self.window.update_snapshot(self.snapshot)
+                shown = self.display_index(self.snapshot)
+                if self.is_stale(shown):
+                    # Kein Router meldet mehr: kleine Anzeigen nicht mit der letzten Rate stehen lassen
+                    self.tray.update(0.0, 0.0, f"{self.wan_label(shown)}  ·  {_('keine Daten')}")
+                    if self.taskbar is not None:
+                        self.taskbar.update_values(None, None)
+                    if self.mini is not None:
+                        self.mini.show_no_data()
             active = self.snapshot.active_index if self.snapshot else None
             quality, q_level = self.quality_text()
             congestion = self.congestion_text()

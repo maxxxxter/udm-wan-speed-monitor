@@ -122,7 +122,7 @@ class History:
 
     def wan_indexes(self) -> list[int]:
         """Alle Leitungen, zu denen Messwerte oder Volumen gespeichert sind."""
-        rows = self.db.execute('SELECT wan FROM samples GROUP BY wan UNION SELECT wan FROM volume').fetchall()
+        rows = self.db.execute('SELECT DISTINCT wan FROM volume').fetchall()   # klein: eine Zeile je Tag und Leitung
         return sorted({int(r[0]) for r in rows})
 
     def series(self, wan: int, since: float, step: float) -> list[tuple[float, float, float, float | None]]:

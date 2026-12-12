@@ -69,6 +69,11 @@ class MiniWindow(tk.Toplevel):
         self.info.configure(text=f'{self.app.wan_label(reading.index)}{ping}')
         self.chart.set_data(points, span, now)
 
+    def show_no_data(self) -> None:
+        self.down.configure(text=f'{ARROW_DOWN} --')
+        self.up.configure(text=f'{ARROW_UP} --')
+        self.info.configure(text=_('keine Daten'))
+
     def _press(self, event) -> None:
         self._drag = (event.x_root - self.winfo_x(), event.y_root - self.winfo_y())
 
