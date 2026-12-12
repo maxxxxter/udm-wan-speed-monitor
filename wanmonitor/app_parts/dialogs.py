@@ -99,13 +99,7 @@ class DialogsMixin:
                 except tk.TclError:
                     pass
                 self.stats_window = None
-            now = time.time()
-            for event_id in list(self.open_events.values()):
-                try:
-                    self.history.close_event(event_id, now)
-                except Exception:
-                    pass
-            self.open_events.clear()
+            self._close_open_events(time.time())
             try:
                 self.history.close()
             except Exception:

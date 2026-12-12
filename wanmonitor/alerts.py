@@ -48,6 +48,8 @@ class AlertEngine:
     def from_changes(self, changes: list[StateChange]) -> list[Notification]:
         result = []
         for change in changes:
+            if change.quiet:
+                continue
             name = self.name(change.wan)
             if change.kind == 'offline' and self.config.get('notify_offline', True):
                 result.append(Notification(f'offline:{change.wan}', _('{name} ist offline').format(name=name),

@@ -440,5 +440,6 @@
  "DNS-Check fehlgeschlagen: {e}": "DNS チェックに失敗しました: {e}",
  "Diagnose nicht gespeichert: {e}": "診断を保存できませんでした: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping の宛先が無効です。IP アドレスまたはホスト名を入力してください。",
- "Speedtest nicht gestartet: {e}": "速度テストを開始できませんでした: {e}"
+ "Speedtest nicht gestartet: {e}": "速度テストを開始できませんでした: {e}",
+ "{r} nicht erreichbar": "{r} に接続できません"
 }

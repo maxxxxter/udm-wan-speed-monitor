@@ -70,6 +70,8 @@ class PollingMixin:
     def start_monitoring(self) -> None:
         self.stop_monitoring()
         self.alerts = AlertEngine(self.config, self._names())
+        # neue Zustandsverfolgung: offene Ausfaelle jetzt abschliessen, sonst blieben sie fuer immer offen
+        self._close_open_events(time.time())
         self.trackers = {}
         self.router_snaps = {}
         self.standby_live = {}
@@ -127,6 +129,10 @@ class PollingMixin:
                             handler(payload) if router == 0 else self._on_router_problem(router, kind, payload)
             except Exception:
                 log.exception('Fehler beim Verarbeiten der Messwerte')
+        try:
+            self._retry_closes()
+        except Exception:
+            log.exception('Ereignisse nicht abschliessbar')
         if time.time() - self.last_series_refresh > (10 if self.config['chart_range'] != '5m' else 60):
             try:
                 self.refresh_series()
@@ -146,7 +152,7 @@ class PollingMixin:
         if cfg.router_is_standby(self.config, router):
             self._check_standby(router, snapshot)
         self._check_ip(snapshot)
-        self._record_changes(changes)
+        self._record_changes(changes, router)
         for note in self.alerts.from_changes(changes):
             self._notify(note)
         self.router_snaps[router] = snapshot
@@ -187,7 +193,11 @@ class PollingMixin:
         label = self._router_label(router)
         if kind == 'error':
             changes = self.trackers.setdefault(router, StateTracker()).failed(time.time())
-            self._record_changes(changes)
+            self._record_changes(changes, router)
+            for change in changes:
+                if change.kind == 'unreachable' and self.config.get('notify_offline', True):
+                    self._notify(Notification(f'unreachable:{router}', _('{r} nicht erreichbar').format(r=label),
+                                              _('Die App bekommt keine Antwort mehr vom Router.'), router * cfg.ROUTER_OFFSET, 'error'))
             self.status(_('{r}: Verbindung unterbrochen').format(r=label), 'warning')
         elif kind == 'certificate':
             self._push_offline(router)
@@ -225,7 +235,8 @@ class PollingMixin:
             self._notify(note)
         if self.speedtest_started and fresh is not None:
             tested = fresh.get(fresh.active_index or 1)
-            if tested is not None and fresh.timestamp >= self.speedtest_started:
+            # nur der Hauptrouter testet; Werte weiterer Router duerfen die Spitze nicht verfaelschen
+            if tested is not None and tested.index < cfg.ROUTER_OFFSET and fresh.timestamp >= self.speedtest_started:
                 load = self.speedtest_load
                 load['wan_down'] = max(load.get('wan_down', 0.0), tested.down_bps)
                 load['wan_up'] = max(load.get('wan_up', 0.0), tested.up_bps)
@@ -260,20 +271,51 @@ class PollingMixin:
                 buffer = list(self.live.get(index, []))
                 self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
 
-    def _record_changes(self, changes) -> None:
+    def _close_open_events(self, now: float) -> None:
+        if self.history is None:
+            self.open_events.clear()
+            self.pending_closes.clear()
+            return
+        for key in list(self.open_events):
+            self.pending_closes[self.open_events.pop(key)] = now
+        self._retry_closes(force=True)
+
+    def _retry_closes(self, force: bool = False) -> None:
+        """Vermerkte Abschluesse schreiben. Scheitert es (Datenbank gesperrt), bleiben sie vermerkt und werden
+        beim naechsten Ereignis oder spaetestens nach 10 s erneut versucht."""
+        if not self.pending_closes or self.history is None:
+            return
+        if not force and time.time() < self.next_close_retry:
+            return
+        for event_id, end in list(self.pending_closes.items()):
+            try:
+                self.history.close_event(event_id, end)
+            except Exception as exc:
+                log.warning('Ereignis nicht abgeschlossen, neuer Versuch folgt: %s', exc)
+                self.next_close_retry = time.time() + 10
+                return
+            self.pending_closes.pop(event_id, None)
+
+    def _record_changes(self, changes, router: int = 0) -> None:
         if self.history is None:
             return
+        self._retry_closes(force=True)
         for change in changes:
+            # Erreichbarkeit gilt je Router: Router 0 unter Leitung 0, weitere unter 100, 200, ...
+            wan = router * cfg.ROUTER_OFFSET if change.kind in ('unreachable', 'reachable') else change.wan
             if change.kind in ('offline', 'unreachable'):
-                self.open_events[(change.wan, change.kind)] = self.history.open_event(change.wan, change.kind, change.timestamp)
-            elif change.kind == 'recovered':
-                event_id = self.open_events.pop((change.wan, 'offline'), None)
+                key = (wan, change.kind)
+                if change.kind == 'unreachable':
+                    self.history.break_continuity(wan)
+                if key not in self.open_events:
+                    self.open_events[key] = self.history.open_event(wan, change.kind, change.timestamp, change.detail)
+            elif change.kind in ('recovered', 'reachable'):
+                key = (wan, 'offline' if change.kind == 'recovered' else 'unreachable')
+                event_id = self.open_events.pop(key, None)
                 if event_id:
-                    self.history.close_event(event_id, change.timestamp)
-            elif change.kind == 'reachable':
-                event_id = self.open_events.pop((0, 'unreachable'), None)
-                if event_id:
-                    self.history.close_event(event_id, change.timestamp)
+                    # vermerken und schreiben; scheitert es, holt _retry_closes es nach
+                    self.pending_closes[event_id] = change.timestamp
+                    self._retry_closes(force=True)
             elif change.kind == 'failover':
                 event_id = self.history.open_event(change.wan, 'failover', change.timestamp, change.detail, end=change.timestamp)
                 if self.config['failover_measure'] and self.pinger is not None:
@@ -441,7 +483,7 @@ class PollingMixin:
         result: dict[str, Any] = {'down': down, 'up': up, 'latency': status.get('latency_ms')}
         if self.pinger is not None and self.speedtest_started:
             start = self.speedtest_started
-            idle = [r for ts, r in list(self.pinger.samples) if start - 30 <= ts < start]
+            idle = [r for ts, r in self.pinger.recent() if start - 30 <= ts < start]
             loaded = self.pinger.since(start + 3)
             grade, bloat = bufferbloat_grade(summarize(idle).rtt_ms, summarize(loaded).rtt_ms)
             if bloat is not None:

@@ -440,5 +440,6 @@
  "DNS-Check fehlgeschlagen: {e}": "Test DNS nie powiódł się: {e}",
  "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Nieprawidłowy cel pinga. Wpisz adres IP lub nazwę hosta.",
- "Speedtest nicht gestartet: {e}": "Test prędkości nie uruchomiony: {e}"
+ "Speedtest nicht gestartet: {e}": "Test prędkości nie uruchomiony: {e}",
+ "{r} nicht erreichbar": "{r} nieosiągalny"
 }

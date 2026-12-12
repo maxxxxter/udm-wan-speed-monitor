@@ -44,7 +44,7 @@ class FeaturesMixin:
     def _measure_failover(self, change, event_id: int) -> None:
         if self.pinger is None:
             return
-        gap = failover_gap(list(self.pinger.samples), change.timestamp)
+        gap = failover_gap(self.pinger.recent(), change.timestamp)
         if gap is None:
             return
         text = _('{s} s ohne Internet').format(s=f'{gap:.0f}')

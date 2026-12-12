@@ -22,11 +22,13 @@ from pathlib import Path
 
 from unifi_core.model import Snapshot
 
+from .config import ROUTER_OFFSET
 from .paths import backup_path
 
 log = logging.getLogger(__name__)
 
 BUCKET = 10
+MAX_GAP = 120   # laengere Luecken zwischen zwei Werten zaehlen hoechstens so viele Sekunden (Volumen, Beobachtung)
 
 
 @dataclass(slots=True)
@@ -96,6 +98,7 @@ class History:
 
     def _setup(self) -> None:
         self.db.execute('PRAGMA journal_mode=WAL')
+        had_volume = self.db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'volume'").fetchone()
         self.db.executescript(
             'CREATE TABLE IF NOT EXISTS samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL,'
             ' up REAL NOT NULL, latency REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID;'
@@ -110,23 +113,40 @@ class History:
             'CREATE TABLE IF NOT EXISTS consumers (day TEXT NOT NULL, name TEXT NOT NULL, bytes REAL NOT NULL,'
             ' PRIMARY KEY (day, name)) WITHOUT ROWID;'
         )
+        if 'seen' not in {row[1] for row in self.db.execute('PRAGMA table_info(samples)')}:
+            # beobachtete Sekunden je Block. Aeltere Verlaeufe: aus dem Abstand zum vorigen Block der Leitung
+            # nachtragen (wie add() es tut, Luecken hoechstens MAX_GAP; der erste Block hat keinen Vorgaenger)
+            self.db.execute('ALTER TABLE samples ADD COLUMN seen REAL')
+            self.db.execute('UPDATE samples SET seen = COALESCE((SELECT MIN(samples.ts - p.ts, ?) FROM samples p'
+                            ' WHERE p.wan = samples.wan AND p.ts < samples.ts ORDER BY p.ts DESC LIMIT 1), 0)', (MAX_GAP,))
+        if not had_volume or self.db.execute('SELECT 1 FROM volume LIMIT 1').fetchone() is None:
+            # Verlauf aus einer Version ohne Volumentabelle: einmalig aus den Messwerten nachtragen
+            self.db.execute("INSERT INTO volume SELECT date(ts, 'unixepoch', 'localtime'), wan, SUM(down) * ? / 8, SUM(up) * ? / 8"
+                            ' FROM samples GROUP BY 1, 2', (BUCKET, BUCKET))
         # Ereignisse ohne Ende (App wurde waehrend eines Ausfalls beendet) abschliessen
-        self.db.execute('UPDATE events SET "end" = start, detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
+        # Ende = letzter Messwert danach (so lange lief die App noch), sonst der Beginn
+        self.db.execute('UPDATE events SET "end" = MAX(start, COALESCE((SELECT MAX(ts) FROM samples WHERE ts >= events.start), start)),'
+                        ' detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
         self.db.commit()
+        # je (Leitung, 10-s-Block): Summe down, Summe up, Anzahl, Summe Ping, Anzahl Ping, beobachtete Sekunden
         self._acc: dict[tuple[int, int], list[float]] = {}
         self._written: set[tuple[int, int]] = set()   # geschrieben, aber noch nicht committet: bleibt in _acc
-        # Beobachtungszeit und Verbraucher erst beim Commit schreiben: ein Rollback verliert sie so nicht
+        self._current = 0          # Block, in den gerade Messwerte fallen (bleibt bis zu seinem Ende im Puffer)
+        # Beobachtungszeit, Volumen und Verbraucher je Tag erst beim Commit schreiben: ein Rollback verliert nichts
         self._observed: dict[tuple[str, int], float] = {}
+        self._volume: dict[tuple[str, int], list[float]] = {}
         self._consumers: dict[tuple[str, str], float] = {}
         self._last_seen: dict[int, float] = {}
         self._dirty = 0
+        self._pruned = time.monotonic()
 
     # --- Messwerte ----------------------------------------------------------------------------
     def add(self, snapshot: Snapshot) -> None:
         bucket = int(snapshot.timestamp // BUCKET * BUCKET)
+        self._current = max(self._current, bucket)
         for reading in snapshot.readings:
             key = (reading.index, bucket)
-            acc = self._acc.setdefault(key, [0.0, 0.0, 0.0, 0.0, 0.0])
+            acc = self._acc.setdefault(key, [0.0] * 6)
             acc[0] += reading.down_bps
             acc[1] += reading.up_bps
             acc[2] += 1
@@ -134,8 +154,15 @@ class History:
                 acc[3] += reading.latency_ms
                 acc[4] += 1
             last = self._last_seen.get(reading.index)
-            if last is not None and 0 < snapshot.timestamp - last < 120:
-                self._observe(reading.index, snapshot.timestamp, snapshot.timestamp - last)
+            if last is not None and snapshot.timestamp > last:
+                # Zeit seit dem letzten Wert; laengere Luecken (Ruhezustand, Abbruch) zaehlen hoechstens MAX_GAP
+                start = max(last, snapshot.timestamp - MAX_GAP)
+                acc[5] += snapshot.timestamp - start
+                for day, seconds in _split_by_day(start, snapshot.timestamp):
+                    self._observed[(day, reading.index)] = self._observed.get((day, reading.index), 0.0) + seconds
+                    volume = self._volume.setdefault((day, reading.index), [0.0, 0.0])
+                    volume[0] += reading.down_bps * seconds / 8
+                    volume[1] += reading.up_bps * seconds / 8
             self._last_seen[reading.index] = snapshot.timestamp
         with self._guard():
             for key in [k for k in self._acc if k[1] < bucket and k not in self._written]:
@@ -156,35 +183,33 @@ class History:
             raise
 
     def _write(self, key: tuple[int, int]) -> None:
-        down, up, count, lat, lat_count = self._acc[key]
+        down, up, count, lat, lat_count, seen = self._acc[key]
         if count:
-            exists = self.db.execute('SELECT 1 FROM samples WHERE wan = ? AND ts = ?', key).fetchone()
-            self.db.execute('INSERT OR REPLACE INTO samples VALUES (?, ?, ?, ?, ?)',
-                            (key[0], key[1], down / count, up / count, lat / lat_count if lat_count else None))
-            if not exists:
-                day = datetime.fromtimestamp(key[1]).date().isoformat()
-                self.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET '
-                                'down = down + excluded.down, up = up + excluded.up',
-                                (day, key[0], down / count * BUCKET / 8, up / count * BUCKET / 8))
+            self.db.execute('INSERT OR REPLACE INTO samples (wan, ts, down, up, latency, seen) VALUES (?, ?, ?, ?, ?, ?)',
+                            (key[0], key[1], down / count, up / count, lat / lat_count if lat_count else None, seen))
         self._written.add(key)
-
-    def _observe(self, wan: int, ts: float, seconds: float) -> None:
-        key = (datetime.fromtimestamp(ts).date().isoformat(), wan)
-        self._observed[key] = self._observed.get(key, 0.0) + seconds
 
     def commit(self) -> None:
         with self._guard():
             self.db.executemany('INSERT INTO observed VALUES (?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET seconds = seconds + excluded.seconds',
                                 [(day, wan, seconds) for (day, wan), seconds in self._observed.items()])
+            self.db.executemany('INSERT INTO volume VALUES (?, ?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET '
+                                'down = down + excluded.down, up = up + excluded.up',
+                                [(day, wan, d, u) for (day, wan), (d, u) in self._volume.items()])
             self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
                                 [(day, name, value) for (day, name), value in self._consumers.items()])
             self.db.commit()
         self._observed.clear()
+        self._volume.clear()
         self._consumers.clear()
         for key in self._written:   # erst jetzt sicher gespeichert
-            self._acc.pop(key, None)
+            if key[1] < self._current:   # der laufende Block sammelt weiter, sonst ersetzt ein Teilmittel das ganze
+                self._acc.pop(key, None)
         self._written.clear()
         self._dirty = 0
+        if time.monotonic() - self._pruned > 6 * 3600:   # alte Daten auch bei Dauerbetrieb entfernen
+            self._pruned = time.monotonic()
+            self.prune()
 
     def flush(self) -> None:
         with self._guard():
@@ -193,6 +218,7 @@ class History:
         self.commit()
 
     def prune(self) -> None:
+        self._pruned = time.monotonic()
         limit = time.time() - self.days * 86400
         self.db.execute('DELETE FROM samples WHERE ts < ?', (limit,))
         self.db.execute('DELETE FROM events WHERE start < ?', (time.time() - 400 * 86400,))
@@ -227,20 +253,20 @@ class History:
         return tuple(v or 0.0 for v in row)  # type: ignore[return-value]
 
     def daily_volume(self, wan: int, days: int) -> list[tuple[str, float, float]]:
-        """Geschaetzte Datenmenge in Byte je Tag aus den 10-s-Mittelwerten: (Tag, Download, Upload)."""
+        """Datenmenge in Byte je Tag: (Tag, Download, Upload). Aus der Volumentabelle, damit sie zum Tarif-Zaehler
+        passt und nicht mit dem kuerzeren Messwert-Verlauf endet."""
+        self._sync()
         first = (date.today() - timedelta(days=days - 1))
-        since = datetime.combine(first, datetime.min.time()).timestamp()
-        rows = self.db.execute('SELECT ts, down, up FROM samples WHERE wan = ? AND ts >= ?', (wan, int(since))).fetchall()
         totals: dict[str, list[float]] = {(first + timedelta(days=i)).isoformat(): [0.0, 0.0] for i in range(days)}
-        for ts, down, up in rows:
-            day = datetime.fromtimestamp(ts).date().isoformat()
+        rows = self.db.execute('SELECT day, down, up FROM volume WHERE wan = ? AND day >= ?', (wan, first.isoformat())).fetchall()
+        for day, down, up in rows:
             if day in totals:
-                totals[day][0] += down * BUCKET / 8
-                totals[day][1] += up * BUCKET / 8
+                totals[day] = [float(down), float(up)]
         return [(day, v[0], v[1]) for day, v in totals.items()]
 
     def period_volume(self, wan: int, billing_day: int = 1, today: date | None = None) -> tuple[float, date]:
         """Datenmenge (Byte, beide Richtungen) seit Beginn des Abrechnungszeitraums und dessen Startdatum."""
+        self._sync()
         start = period_start(billing_day, today or date.today())
         row = self.db.execute('SELECT SUM(down + up) FROM volume WHERE wan = ? AND day >= ?', (wan, start.isoformat())).fetchone()
         return float(row[0] or 0.0), start
@@ -291,6 +317,12 @@ class History:
         self.commit()
         return int(cursor.lastrowid)
 
+    def break_continuity(self, router_key: int) -> None:
+        """Der Router antwortet nicht mehr: die Zeit bis zum naechsten Wert seiner Leitungen gilt nicht als
+        beobachtet (sie zaehlt als Ausfall, nicht zusaetzlich als Beobachtung)."""
+        for wan in [w for w in self._last_seen if w // ROUTER_OFFSET * ROUTER_OFFSET == router_key]:
+            del self._last_seen[wan]
+
     def close_event(self, event_id: int, end: float) -> None:
         self.db.execute('UPDATE events SET "end" = ? WHERE id = ?', (end, event_id))
         self.commit()
@@ -302,24 +334,70 @@ class History:
         return [Event(*row) for row in rows]
 
     def availability(self, wan: int, since: float, until: float | None = None) -> float | None:
-        """Anteil der beobachteten Zeit ohne Ausfall, in Prozent. None, wenn nichts beobachtet wurde."""
+        """Anteil der beobachteten Zeit ohne Ausfall, in Prozent. None, wenn im Zeitraum weder beobachtet wurde noch
+        ein Routerausfall der (schon bekannten) Leitung lag; ein Fenster ganz im Ausfall ergibt 0 %."""
         until = time.time() if until is None else until
-        first = datetime.fromtimestamp(since).date().isoformat()
-        last = datetime.fromtimestamp(until).date().isoformat()
-        observed = self.db.execute('SELECT SUM(seconds) FROM observed WHERE wan = ? AND day BETWEEN ? AND ?',
-                                   (wan, first, last)).fetchone()[0] or 0.0
-        if observed <= 0:
+        if until <= since:
             return None
-        down = unreachable = 0.0
+        self._sync()
+        observed = self._observed_between(wan, since, until)
+        # Zeit, in der der Router nicht antwortete, fehlt in "observed". Sie zaehlt nur, soweit die Leitung in
+        # diesem Zeitraum ueberhaupt beobachtet wurde (davor und danach), sonst gehoert sie nicht zu ihr.
+        first = self.db.execute('SELECT MIN(ts) FROM samples WHERE wan = ?', (wan,)).fetchone()[0]
+        if first is None and self.db.execute('SELECT 1 FROM observed WHERE wan = ? LIMIT 1', (wan,)).fetchone() is None:
+            return None                             # Leitung nie beobachtet: auch Routerausfaelle gehoeren nicht zu ihr
+        router_key = wan // ROUTER_OFFSET * ROUTER_OFFSET   # Erreichbarkeit des Routers dieser Leitung
+        down: list[tuple[float, float]] = []
+        unreachable: list[tuple[float, float]] = []
         for event in self.events(since, until):
-            if event.wan in (wan, 0) and event.kind in ('offline', 'unreachable'):
-                end = event.end if event.end is not None else until
-                duration = max(0.0, min(end, until) - max(event.start, since))
-                down += duration
-                if event.kind == 'unreachable':
-                    unreachable += duration   # in dieser Zeit kamen keine Messwerte, sie fehlt in "observed"
-        total = observed + unreachable
-        return max(0.0, min(100.0, 100.0 * (1 - down / max(total, down))))
+            end = event.end if event.end is not None else until
+            if event.kind == 'offline' and event.wan == wan:
+                span = (max(event.start, since), min(end, until))
+                if span[1] > span[0]:
+                    down.append(span)
+            elif event.kind == 'unreachable' and event.wan == router_key:
+                # vor der ersten Beobachtung der Leitung gehoerte der Ausfall nicht zu ihr. Waehrend des Ausfalls
+                # gibt es naturgemaess keine Messwerte, deshalb kein Abschneiden am letzten Wert.
+                span = (max(event.start, since, first if first is not None else since), min(end, until))
+                if span[1] > span[0]:
+                    down.append(span)
+                    unreachable.append(span)
+        lost = _union_length(down)                  # ueberlappende Ereignisse nur einmal zaehlen
+        total = observed + _union_length(unreachable)
+        if total <= 0:
+            return None                             # weder beobachtet noch ein bekannter Ausfall im Zeitraum
+        return max(0.0, min(100.0, 100.0 * (1 - lost / max(total, lost))))
+
+    def _observed_between(self, wan: int, since: float, until: float) -> float:
+        """Beobachtete Sekunden im Zeitraum. Innerhalb der Aufbewahrungszeit der Messwerte genau aus ihnen
+        (je Block die tatsaechlich beobachteten Sekunden), fuer aeltere Zeitraeume aus der Tagestabelle."""
+        kept_from = time.time() - self.days * 86400
+        if since >= kept_from:
+            # ein Block traegt die Zeit seit dem vorigen Wert: Bloecke bis einschliesslich ''until'' zaehlen
+            # Beobachtung eines Blocks endet spaetestens am Blockende bzw. an ''until''; was davon vor ''since''
+            # liegt, zaehlt nicht
+            row = self.db.execute(f'SELECT SUM(MAX(0, MIN(COALESCE(seen, {BUCKET}), MIN(ts + {BUCKET}, ?) - ?))) FROM samples'  # noqa: S608
+                                  ' WHERE wan = ? AND ts >= ? AND ts <= ?',
+                                  (until, since, wan, int(since // BUCKET * BUCKET), until)).fetchone()
+            return float(row[0] or 0.0)
+        # aeltere Zeitraeume: nur ganze Tage sind bekannt; angeschnittene Raender anteilig
+        rows = self.db.execute('SELECT day, seconds FROM observed WHERE wan = ? AND day BETWEEN ? AND ?',
+                               (wan, date.fromtimestamp(since).isoformat(), date.fromtimestamp(until).isoformat())).fetchall()
+        total = 0.0
+        for day, seconds in rows:
+            start = datetime.combine(date.fromisoformat(day), datetime.min.time()).timestamp()
+            end = datetime.combine(date.fromisoformat(day) + timedelta(days=1), datetime.min.time()).timestamp()
+            share = (min(end, until) - max(start, since)) / (end - start)
+            total += float(seconds) * max(0.0, min(1.0, share))
+        return total
+
+    def _sync(self) -> None:
+        """Gepufferte Tageswerte vor einer Auswertung schreiben. Ist die Datenbank gerade gesperrt, zaehlt der
+        letzte gespeicherte Stand; der Puffer bleibt erhalten."""
+        try:
+            self.commit()
+        except sqlite3.Error as exc:
+            log.info('Verlauf gerade nicht schreibbar: %s', exc)
 
     # --- Export -------------------------------------------------------------------------------
     def export_samples_csv(self, target: Path) -> int:
@@ -350,6 +428,30 @@ class History:
             self.db.close()
         except sqlite3.Error:
             pass
+
+
+def _split_by_day(start: float, end: float) -> list[tuple[str, float]]:
+    """Zeitspanne auf Kalendertage (Ortszeit) aufteilen: [(Tag, Sekunden), ...]."""
+    parts = []
+    while start < end:
+        day = date.fromtimestamp(start)
+        midnight = datetime.combine(day + timedelta(days=1), datetime.min.time()).timestamp()
+        stop = min(end, midnight)
+        parts.append((day.isoformat(), stop - start))
+        start = stop
+    return parts
+
+
+def _union_length(spans: list[tuple[float, float]]) -> float:
+    total, current_end = 0.0, float('-inf')
+    for start, end in sorted(spans):
+        if start > current_end:
+            total += end - start
+            current_end = end
+        elif end > current_end:
+            total += end - current_end
+            current_end = end
+    return total
 
 
 def period_start(billing_day: int, today: date) -> date:
