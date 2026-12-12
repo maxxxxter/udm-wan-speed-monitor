@@ -62,6 +62,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.open_events: dict[tuple[int, str], int] = {}
         # Auftraege aus Hintergrund-Threads an die Oberflaeche (Tk darf nur im eigenen Thread angefasst werden)
         self.ui_calls: queue.SimpleQueue = queue.SimpleQueue()
+        self.pending_closes: dict[int, float] = {}    # Ereignis -> Ende, noch nicht geschrieben
+        self.next_close_retry = 0.0
         self.monitors: dict[int, Monitor] = {}
         self.router_snaps: dict[int, Snapshot] = {}
         self.router_seen: dict[int, float] = {}
