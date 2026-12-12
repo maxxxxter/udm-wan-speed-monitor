@@ -148,7 +148,7 @@ class MiniWindow(tk.Toplevel):
         self.grip.bind('<ButtonPress-1>', self._grip_press)
         self.grip.bind('<B1-Motion>', self._grip_move)
         self.grip.bind('<ButtonRelease-1>', self._grip_release)
-        self.grip.bind('<Double-Button-1>', lambda _e: self.reset_size())
+        self.grip.bind('<Double-Button-1>', lambda _e: (self.reset_size(), 'break')[1])
         for widget in (self, body, row, self.down, self.up, self.info, self.chart):
             widget.bind('<ButtonPress-1>', self._press)
             widget.bind('<B1-Motion>', self._move)
@@ -185,24 +185,29 @@ class MiniWindow(tk.Toplevel):
         self.app.config['mini_x'], self.app.config['mini_y'] = self._pos
         self.app.save_config()
 
-    def _grip_press(self, event) -> None:
+    # Die Griff-Handler geben 'break' zurueck, sonst laufen ueber die Bindtags auch Verschieben und
+    # Doppelklick (Hauptfenster oeffnen) des Toplevels mit.
+    def _grip_press(self, event) -> str:
         self._grip_start = (event.x_root, event.y_root, *self._dims)
+        return 'break'
 
-    def _grip_move(self, event) -> None:
+    def _grip_move(self, event) -> str:
         if self._grip_start is None:
-            return
+            return 'break'
         x0, y0, w0, h0 = self._grip_start
         min_w, min_h = getattr(self, '_min', (w0, h0))
         width = min(max(min_w, w0 + event.x_root - x0), int(min_w * MAX_SCALE))
         height = min(max(min_h, h0 + event.y_root - y0), int(min_h * MAX_SCALE))
         self._place(width, height, *self._pos)
+        return 'break'
 
-    def _grip_release(self, _event) -> None:
+    def _grip_release(self, _event) -> str:
         if self._grip_start is None:
-            return
+            return 'break'
         self._grip_start = None
         self.app.config['mini_width'], self.app.config['mini_height'] = self._dims
         self.app.save_config()
+        return 'break'
 
     def reset_size(self) -> None:
         """Zurueck zur automatischen Groesse."""

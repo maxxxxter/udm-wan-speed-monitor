@@ -311,14 +311,15 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self._apply_main_desktop()
 
     def _apply_main_desktop(self) -> None:
-        if self._desktop_keeper is not None:
+        was_pinned = self._desktop_keeper is not None
+        if was_pinned:
             self.root.after_cancel(self._desktop_keeper)
             self._desktop_keeper = None
         if self.config.get('main_desktop'):
             self.root.attributes('-topmost', False)
             self.root.update_idletasks()
             self._keep_main_behind()
-        else:
+        elif was_pinned:   # nur beim Lösen zurück in die Taskleiste, sonst flackert jedes Speichern
             pin_to_desktop(self.root, False)
             show_in_taskbar(self.root)
 

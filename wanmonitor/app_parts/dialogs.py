@@ -80,12 +80,15 @@ class DialogsMixin:
         cfg.ensure_router_ids(new_config)
         # Einstellungen der Leitungen entfernter Router nicht an einen spaeteren Router vererben
         cfg.prune_router_wans(new_config, old_ids - set(cfg.router_ids(new_config)))
+        if new_config.get('always_on_top') and new_config.get('main_desktop'):
+            new_config['main_desktop'] = False   # vorne halten gewinnt, wie bei der Pin-Nadel
         self.config = new_config
         set_language(self.config['language'])
         set_default_units(self.config['units'])
         self.save_config()
         set_autostart(bool(self.config['autostart']))
         self.root.attributes('-topmost', bool(self.config['always_on_top']))
+        self._apply_main_desktop()   # auch nach Import: Keeper und Taskleisten-Eintrag passend
         if self.history is None and self.config['history_enabled']:
             try:
                 self.history = open_history(paths.history_path(), self.config['history_days'])
