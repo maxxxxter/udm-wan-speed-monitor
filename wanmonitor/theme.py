@@ -115,8 +115,8 @@ PRESETS: dict[str, dict[str, Any]] = {
     # Wie radler-labs.de: Tinte auf dunklem Blau, Haarlinien, eckig, Martian Mono (wird mitgeliefert)
     'Radler Labs': {'dark': True, 'colors': _palette('#080f18', '#0e1623', '#0e1623', '#080f18', '#232e3f', '#3a4c63',
                                                      '#eef2f7', '#8a9aae', '#3c88fd', '#65adff', '#c8d2de', '#3a4c63',
-                                                     ok='#4cc38a', warning='#e5b552', error='#f2766b', accent='#3c88fd'),
-                    'font': 'Martian Mono', 'graph_style': 'area', 'line_width': 2.0, 'radius': 0},
+                                                     ok='#65adff', warning='#e5b552', error='#f2766b', accent='#3c88fd'),   # online blau wie der Live-Punkt der Seite
+                    'font': 'Martian Mono', 'graph_style': 'area', 'line_width': 2.0, 'radius': 0, 'author': 'Radler Labs'},
 }
 
 
@@ -230,14 +230,21 @@ class ThemeLibrary:
 
     def reload(self) -> None:
         self.user.clear()
+        renamed: list[Theme] = []
         for file in sorted(self.folder.glob('*' + EXTENSION)):
             try:
                 theme = from_json(file.read_text(encoding='utf-8-sig'))
             except (OSError, ValueError):
                 continue
             if theme.name in PRESETS:
+                # Eigenes Theme mit dem Namen eines (neuen) Presets: als "(eigen)" fuehren, aber eine schon
+                # gespeicherte "(eigen)"-Fassung nicht mit dem alten Stand ueberschreiben
                 theme.name += ' (eigen)'
+                renamed.append(theme)
+                continue
             self.user[theme.name] = theme
+        for theme in renamed:
+            self.user.setdefault(theme.name, theme)
 
     def names(self) -> list[str]:
         return list(PRESETS) + sorted(self.user)

@@ -63,3 +63,15 @@ def test_default_theme_is_unifi():
     from wanmonitor import config as cfg
     assert th.DEFAULT_THEME == 'UniFi' and cfg.DEFAULTS['theme'] == 'UniFi'
     assert list(th.PRESETS)[0] == 'UniFi'
+
+
+def test_user_theme_named_like_new_preset(tmp_path):
+    old = th.builtin('Neon'); old.name = 'Radler Labs'; old.radius = 5
+    (tmp_path / 'Radler Labs.udmtheme').write_text(old.to_json(), encoding='utf-8')
+    lib = th.ThemeLibrary(tmp_path)
+    mine = lib.get('Radler Labs (eigen)')
+    assert mine.radius == 5 and lib.get('Radler Labs').builtin
+    mine.radius = 13
+    lib.save(mine)
+    lib.reload()
+    assert lib.get('Radler Labs (eigen)').radius == 13
