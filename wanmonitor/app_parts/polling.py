@@ -268,13 +268,17 @@ class PollingMixin:
                 self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
 
     def _close_open_events(self, now: float) -> None:
-        if self.history is not None:
-            for event_id in list(self.open_events.values()):
-                try:
-                    self.history.close_event(event_id, now)
-                except Exception as exc:
-                    log.warning('Ereignis nicht abgeschlossen: %s', exc)
-        self.open_events.clear()
+        if self.history is None:
+            self.open_events.clear()
+            return
+        for key, event_id in list(self.open_events.items()):
+            try:
+                self.history.close_event(event_id, now)
+            except Exception as exc:
+                # bleibt offen vermerkt; spaetestens der naechste Start schliesst es beim letzten Messwert
+                log.warning('Ereignis nicht abgeschlossen: %s', exc)
+            else:
+                self.open_events.pop(key, None)
 
     def _record_changes(self, changes, router: int = 0) -> None:
         if self.history is None:
@@ -286,14 +290,12 @@ class PollingMixin:
                 key = (wan, change.kind)
                 if key not in self.open_events:
                     self.open_events[key] = self.history.open_event(wan, change.kind, change.timestamp, change.detail)
-            elif change.kind == 'recovered':
-                event_id = self.open_events.pop((wan, 'offline'), None)
+            elif change.kind in ('recovered', 'reachable'):
+                key = (wan, 'offline' if change.kind == 'recovered' else 'unreachable')
+                event_id = self.open_events.get(key)
                 if event_id:
-                    self.history.close_event(event_id, change.timestamp)
-            elif change.kind == 'reachable':
-                event_id = self.open_events.pop((wan, 'unreachable'), None)
-                if event_id:
-                    self.history.close_event(event_id, change.timestamp)
+                    self.history.close_event(event_id, change.timestamp)   # erst nach Erfolg vergessen
+                    self.open_events.pop(key, None)
             elif change.kind == 'failover':
                 event_id = self.history.open_event(change.wan, 'failover', change.timestamp, change.detail, end=change.timestamp)
                 if self.config['failover_measure'] and self.pinger is not None:
