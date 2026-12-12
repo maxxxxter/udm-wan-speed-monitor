@@ -267,5 +267,25 @@ def test_config_read_error_keeps_file(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, 'config_path', lambda: target)
     monkeypatch.setattr(paths, 'legacy_config_paths', lambda: [])
     monkeypatch.setattr(type(target), 'read_text', lambda *_a, **_k: (_ for _ in ()).throw(PermissionError('gesperrt')))
-    cfg.load()
+    loaded = cfg.load()
     assert target.exists() and not list(tmp_path.glob('config.json.broken-*'))
+    monkeypatch.undo()
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+    cfg.save(loaded)   # erstes Speichern nach dem Lesefehler: alte Datei wird gesichert, nicht überschrieben
+    backups = list(tmp_path.glob('config.json.broken-*'))
+    assert len(backups) == 1 and backups[0].read_text(encoding='utf-8') == '{"poll_seconds": 5}'
+    cfg.save(loaded)   # danach normal
+    assert len(list(tmp_path.glob('config.json.broken-*'))) == 1
+
+
+def test_known_secrets_redacted_in_error_text():
+    from unifi_core.client import redact
+    from wanmonitor.config import known_secrets
+    key = 'Abc123' + 'Xyz789' + '\n' + 'tail99'
+    config = {'password': 'pw-' + 'geheim1', 'api_key': key, 'mqtt_password': 'mq-' + 'pass42',
+              'routers': [{'password': 'r2-' + 'secret9', 'api_key': ''}]}
+    secrets = known_secrets(config)
+    text = f"ValueError: Invalid header value {key.encode()!r} / {config['password']} / r2-secret9 / mq-pass42"
+    out = redact({'error': text}, secrets)['error']
+    for leaked in ('Abc123', 'tail99', 'geheim1', 'secret9', 'pass42'):
+        assert leaked not in out, out
