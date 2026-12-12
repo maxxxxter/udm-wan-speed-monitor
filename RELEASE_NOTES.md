@@ -15,6 +15,8 @@ Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start
 - Tray-Symbol wird bei „keine Daten“ nur einmal neu gezeichnet statt alle 5 Sekunden
 - Statistik und Wochenbericht finden Leitungen auch in Verläufen aus älteren Versionen
 - Leitungen entfernter Router verschwinden aus Statistik und Wochenbericht
+- Installer und install.ps1 legen das Programm unter festem Namen `udm-wan-speed-monitor.exe` ab, Autostart und Verknüpfungen überstehen so künftige Updates
+- Autostart-Eintrag wird bei jedem Start aufgefrischt
 
 ---
 

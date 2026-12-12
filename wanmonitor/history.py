@@ -126,10 +126,8 @@ class History:
         cached = getattr(self, '_wan_cache', None)
         if cached and now - cached[0] < 300:
             return cached[1]
-        # volume ist klein (eine Zeile je Tag und Leitung); samples nur fuer alte Datenbanken ohne Volumen dazunehmen
-        rows = self.db.execute('SELECT DISTINCT wan FROM volume').fetchall()
-        if not rows:
-            rows = self.db.execute('SELECT DISTINCT wan FROM samples').fetchall()
+        # Ergebnis wird 5 Minuten gecacht, deshalb ist der Blick in samples (auch alte Verlaeufe) unkritisch
+        rows = self.db.execute('SELECT wan FROM volume UNION SELECT wan FROM samples').fetchall()
         result = sorted({int(r[0]) for r in rows})
         self._wan_cache = (now, result)
         return result

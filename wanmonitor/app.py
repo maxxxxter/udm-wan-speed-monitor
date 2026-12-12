@@ -123,6 +123,8 @@ class App:
             root.after(400, self.minimize)
         root.after(200, self._drain)
         root.after(15000, self._export_tick)
+        if self.config['autostart'] and not demo:
+            set_autostart(True)   # Pfad im Autostart auffrischen, falls die EXE nach einem Update anders heisst
         if self.config['check_updates'] and not demo:
             threading.Thread(target=self._check_updates, daemon=True).start()
         if self.config['taskbar_widget']:
@@ -436,6 +438,7 @@ class App:
             units = self.config['units']
             tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_bps, units)}  ↑ {format_rate(active.up_bps, units)}'
             self.tray.update(active.down_bps, active.up_bps, tip)
+            self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
             if self.taskbar is not None:
                 self.taskbar.update_values(active.down_bps, active.up_bps)
         mqtt = self.exporters.get('mqtt')
