@@ -173,9 +173,9 @@ class MqttPublisher:
         self._stop = threading.Event()
         threading.Thread(target=self._run, name='mqtt', daemon=True).start()
 
-    def publish(self, state: dict[str, Any]) -> None:
+    def publish(self, state: dict[str, Any], force: bool = False) -> None:
         now = time.time()
-        if now - self.last < self.every:
+        if now - self.last < self.every and not force:
             return
         self.last = now
         try:

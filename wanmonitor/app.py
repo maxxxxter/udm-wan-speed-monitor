@@ -69,6 +69,7 @@ class App:
         self.open_events: dict[tuple[int, str], int] = {}
         self.monitors: dict[int, Monitor] = {}
         self.router_snaps: dict[int, Snapshot] = {}
+        self.router_seen: dict[int, float] = {}
         self.trackers: dict[int, StateTracker] = {}
         self.integration_only = False
         self.pinger: Pinger | None = None
@@ -120,6 +121,7 @@ class App:
         if start_minimized or self.config['start_minimized']:
             root.after(400, self.minimize)
         root.after(200, self._drain)
+        root.after(15000, self._export_tick)
         if self.config['check_updates'] and not demo:
             threading.Thread(target=self._check_updates, daemon=True).start()
         if self.config['taskbar_widget']:
@@ -241,7 +243,6 @@ class App:
         self.alerts = AlertEngine(self.config, self._names())
         self.trackers = {}
         self.router_snaps = {}
-        self.router_seen = {}
         self.standby_live = {}
         interval = float(self.config['poll_seconds'])
         realtime = bool(self.config['realtime']) and not self.demo
@@ -338,6 +339,7 @@ class App:
             self._record_changes(changes)
             self.status(_('{r}: Verbindung unterbrochen').format(r=label), 'warning')
         elif kind == 'certificate':
+            self._push_offline(router)
             self.status(_('{r}: Zertifikat hat sich geändert, bitte in den Einstellungen prüfen.').format(r=label), 'error', hold=30)
             accept = messagebox.askyesno(
                 APP_NAME,
@@ -350,12 +352,12 @@ class App:
                 self.save_config()
                 self.start_monitoring()
         else:
+            self._push_offline(router)
             self.status(f'{label}: {payload}', 'error', hold=15)
 
     def _on_snapshot(self, snapshot: Snapshot, fresh: Snapshot | None = None) -> None:
         fresh = fresh or snapshot
         self.snapshot = snapshot
-        self.snapshot_at = time.time()
         wans = [r.index for r in snapshot.readings]
         if wans != self.known_wans:
             self.known_wans = wans
@@ -526,13 +528,19 @@ class App:
         level = 'error' if errors >= 3 else 'warning'
         self.window.set_status(_('Verbindung unterbrochen, neuer Versuch ({n}) …').format(n=errors) + f'  {message[:90]}', level)
 
-    def _push_offline(self) -> None:
-        """Sofort an MQTT melden, dass die Werte nicht mehr aktuell sind (Anmeldefehler, gestoppte Verbindung)."""
-        self.router_seen = {}
-        self.snapshot_at = 0.0
+    def _push_offline(self, router: int = 0) -> None:
+        """Sofort an MQTT melden, dass die Werte dieses Routers nicht mehr aktuell sind (Anmeldefehler, gestoppte Verbindung)."""
+        self.router_seen.pop(router, None)
+        mqtt = self.exporters.get('mqtt')
+        if mqtt is not None and self.snapshot is not None:
+            mqtt.publish(self.export_state(), force=True)
+
+    def _export_tick(self) -> None:
+        """Alle 15 s den Zustand an MQTT geben, auch ohne neue Messwerte, damit veraltete Werte als offline ankommen."""
         mqtt = self.exporters.get('mqtt')
         if mqtt is not None and self.snapshot is not None:
             mqtt.publish(self.export_state())
+        self.root.after(15000, self._export_tick)
 
     def _on_auth(self, message: str) -> None:
         self.window.set_status(message, 'error')
@@ -1040,11 +1048,11 @@ class App:
     def export_state(self) -> dict[str, Any]:
         wans = []
         limit = max(30.0, 5 * float(self.config['poll_seconds']))
-        seen = getattr(self, 'router_seen', {})
+        seen = self.router_seen
         if self.snapshot is not None:
             for r in self.snapshot.readings:
                 router = r.index // cfg.ROUTER_OFFSET
-                stale = time.time() - seen.get(router, getattr(self, 'snapshot_at', 0.0)) > limit
+                stale = time.time() - seen.get(router, 0.0) > limit
                 wans.append({'index': r.index, 'name': self.wan_label(r.index),
                              'down_bps': 0.0 if stale else r.down_bps, 'up_bps': 0.0 if stale else r.up_bps,
                              'latency_ms': None if stale else r.latency_ms, 'online': False if stale else r.online,

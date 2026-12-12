@@ -236,13 +236,15 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
         raise ValueError('Keine Einstellungsdatei des UDM WAN Speed Monitor.')
     merged = {**current, **{k: v for k, v in loaded.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}}
     result = normalize(merged)
-    same_router = (normalize_host_key(merged.get('host')) == normalize_host_key(current.get('host'))
-                   and merged.get('username') == current.get('username'))
+    before = normalize(dict(current))   # nach der Normalisierung vergleichen, damit z. B. 1 statt true nichts umgeht
+    same_router = (normalize_host_key(result.get('host')) == normalize_host_key(before.get('host'))
+                   and result.get('username') == before.get('username'))
     # Gespeicherte Geheimnisse nur behalten, wenn das Ziel gleich bleibt; sonst neu abfragen
     result['password'] = current.get('password', '') if same_router else ''
     result['api_key'] = current.get('api_key', '') if same_router else ''
     result['tls_fingerprint'] = current.get('tls_fingerprint', '') if same_router else ''
-    same_broker = all(merged.get(k) == current.get(k) for k in ('mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls'))
+    same_broker = all(type(result.get(k)) is type(before.get(k)) and result.get(k) == before.get(k)
+                      for k in ('mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls'))
     result['mqtt_password'] = current.get('mqtt_password', '') if same_broker else ''
     result['webhook_url'] = current.get('webhook_url', '')
     result['routers'] = current.get('routers', [])
