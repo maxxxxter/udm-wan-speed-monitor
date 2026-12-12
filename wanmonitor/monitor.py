@@ -108,6 +108,7 @@ class Monitor:
         self._brake_lock = threading.RLock()
         self._brake_busy = False
         self.brake_owned = False   # die Bremse-Regel wurde von uns eingeschaltet und ist noch nicht sicher geloest
+        self.brake_released = False   # in diesem Lauf wurde die Regel nachweislich geloest
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -303,5 +304,6 @@ class Monitor:
                 self.brake_since = time.time() if self.brake_owned else 0.0
             else:
                 self.brake_owned = False
+                self.brake_released = True
                 self.brake_since = 0.0
         self.results.put(('brake', self.brake_owned))

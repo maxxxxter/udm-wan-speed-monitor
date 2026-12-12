@@ -325,7 +325,9 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         main = self.monitors.get(0)
         self.stop_monitoring(wait=13.0)
         if main is not None:
-            still_ours = bool(main.brake_owned or main._brake_busy)
+            # ein vom letzten Lauf geerbtes Nachloesen (brake_off), das noch nicht bestaetigt ist, bleibt vermerkt
+            pending = bool(self.config.get('brake_active')) and not main.brake_released
+            still_ours = bool(main.brake_owned or main._brake_busy or pending)
             if still_ours != bool(self.config.get('brake_active')):
                 self.config['brake_active'] = still_ours
                 self.save_config()
