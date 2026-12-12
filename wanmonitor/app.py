@@ -323,8 +323,23 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             show_in_taskbar(self.root)
 
     def _keep_main_behind(self) -> None:
-        pin_to_desktop(self.root, True)
+        # Solange ein eigenes Fenster (Einstellungen, Statistik, Assistent …) offen ist, nicht nach hinten
+        # schieben: sonst verschwindet es mit hinter allen anderen Fenstern. Das Hauptfenster nimmt
+        # Tastatureingaben an (kein NOACTIVATE), ein Klick holt es kurz nach vorn, der nächste Takt legt es zurück.
+        if not self._own_dialog_open():
+            pin_to_desktop(self.root, True, no_activate=False)
         self._desktop_keeper = self.root.after(2000, self._keep_main_behind)
+
+    def _own_dialog_open(self) -> bool:
+        skip = {self.mini, getattr(self, 'taskbar', None)}
+        for child in self.root.winfo_children():
+            if isinstance(child, tk.Toplevel) and child not in skip:
+                try:
+                    if child.winfo_viewable():
+                        return True
+                except tk.TclError:
+                    continue
+        return False
 
     def toggle_desktop_widget(self) -> None:
         """Mini-Fenster als Desktop-Widget: ein, oder wieder aus, wenn es schon als Widget laeuft."""
