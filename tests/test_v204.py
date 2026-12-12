@@ -844,13 +844,13 @@ def test_quit_keeps_pending_brake_release_marker(monkeypatch):
     from wanmonitor.app import App
 
     saved = []
-    main = NS(brake_owned=False, _brake_busy=False, brake_released=False)
-    app = NS(exiting=False, config={'brake_active': True}, monitors={0: main}, pinger=None, history=None,
+    main = NS(brake_owned=False, _brake_busy=False, brake_released=False, active_rule='')
+    app = NS(exiting=False, config={'brake_active': True, 'brake_active_rule': 'Bremse'}, monitors={0: main}, pinger=None, history=None,
              remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
              stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
              save_config=lambda: saved.append(dict(app.config)))
     App.quit(app)
-    assert app.config['brake_active'] is True
+    assert app.config['brake_active'] is True and app.config['brake_active_rule'] == 'Bremse'
     app.exiting, main.brake_released = False, True
     App.quit(app)
     assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
