@@ -18,7 +18,7 @@ A Windows desktop app that shows live what is going through the internet lines o
 - **Bufferbloat, jitter, loss**: grade A+ to F for every test, Smart Queues advisor with before/after comparison and a live congestion warning that names the cause.
 - **Outages and alerts**: Windows notifications for outages, failover, a new public IP or a slow line. Optionally via webhook (ntfy, Discord, Home Assistant) with a one-click test.
 - **Reports**: plan report following the German regulator's criteria, weekly report, availability in %, heatmap by time of day, monthly volume with limit.
-- **Themes**: UniFi (default), metallic Silberpfeil, Neon, Graphite, Light, High contrast, Terminal. Build, import and share your own in the theme editor.
+- **Themes**: UniFi (default), metallic Silberpfeil, Neon, Graphite, Light, High contrast, Terminal, Hacker. Build, import and share your own in the theme editor.
 - **More**: up to 4 routers, login with API key or view-only account, MQTT with Home Assistant discovery, Prometheus endpoint, pin needle, taskbar display, mini window, DNS check, share card, power saver, automatic updates, 11 languages, portable mode, demo mode (`--demo`).
 
 ![Top consumers expanded](assets/screenshot-2.0-grossverbraucher.png)

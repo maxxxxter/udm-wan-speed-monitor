@@ -57,6 +57,7 @@ class Theme:
     show_ping: bool = True
     show_device_icons: bool = True   # Geraetesymbole in der Grossverbraucher-Liste
     show_heat_marks: bool = True     # Flamme und Blitz bei viel Verkehr
+    rain: bool = False               # fallende Zeichen im Graph-Hintergrund (Theme Hacker)
     layout: str = 'standard'
     radius: int = 10
     opacity: float = 1.0
@@ -107,6 +108,10 @@ PRESETS: dict[str, dict[str, Any]] = {
     'Terminal': {'dark': True, 'colors': _palette('#020a04', '#031007', '#061409', '#03100a', '#0d2a16', '#14401f',
                                                   '#b9ffc9', '#4f8a5e', '#33ff66', '#a6ff00', '#ffe066', '#33ff66'),
                  'font': 'Consolas', 'graph_style': 'bars', 'radius': 0},
+    'Hacker': {'dark': True, 'colors': _palette('#000000', '#020702', '#030a04', '#010501', '#0a2a10', '#0f3d17',
+                                                '#c8ffd4', '#3fa055', '#00ff41', '#7dffa0', '#e8ff3a', '#00ff41',
+                                                ok='#00ff41', warning='#e8ff3a', error='#ff3b3b', accent='#00ff41'),
+               'font': 'Consolas', 'graph_style': 'line', 'line_width': 2.0, 'radius': 2, 'rain': True},
 }
 
 
@@ -152,7 +157,7 @@ def from_dict(data: Any, fallback: str = 'UniFi') -> Theme:
     theme.finish = data['finish'] if data.get('finish') in FINISHES else 'flat'
     theme.line_width = _clamp(data.get('line_width'), 1.0, 6.0, theme.line_width)
     theme.grid_lines = int(_clamp(data.get('grid_lines'), 0, 10, 4))
-    for flag in ('show_axis', 'show_plan_line', 'show_ping', 'show_device_icons', 'show_heat_marks'):
+    for flag in ('show_axis', 'show_plan_line', 'show_ping', 'show_device_icons', 'show_heat_marks', 'rain'):
         if isinstance(data.get(flag), bool):
             setattr(theme, flag, data[flag])
     if data.get('layout') in LAYOUTS:

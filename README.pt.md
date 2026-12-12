@@ -18,7 +18,7 @@ App de desktop para Windows que mostra ao vivo o que passa pelas linhas de inter
 - **Bufferbloat, jitter, perda**: nota de A+ a F em cada teste, consultor de Smart Queues com comparação antes/depois e alerta de congestionamento ao vivo com a causa.
 - **Quedas e alertas**: notificações do Windows em queda, troca de linha, novo IP público ou linha lenta. Opcional via webhook (ntfy, Discord, Home Assistant) com teste em um clique.
 - **Relatórios**: relatório do plano pelos critérios do regulador alemão, relatório semanal, disponibilidade em %, mapa de calor por hora, volume mensal com limite.
-- **Temas**: UniFi (padrão), Silberpfeil metálico, Neon, Grafite, Claro, Alto contraste, Terminal. Crie, importe e compartilhe os seus no editor.
+- **Temas**: UniFi (padrão), Silberpfeil metálico, Neon, Grafite, Claro, Alto contraste, Terminal, Hacker. Crie, importe e compartilhe os seus no editor.
 - **Mais**: até 4 roteadores, login com chave de API ou conta somente leitura, MQTT com descoberta do Home Assistant, endpoint Prometheus, alfinete, indicador na barra de tarefas, mini janela, teste de DNS, cartão para compartilhar, economia de energia, atualizações automáticas, 11 idiomas, modo portátil, modo demo (`--demo`).
 
 ![Maiores consumidores expandidos](assets/screenshot-2.0-grossverbraucher.png)

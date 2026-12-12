@@ -128,7 +128,8 @@ class ThemeEditor(tk.Toplevel):
         row = 9
         for key, label in (('show_ping', _('Ping-Verlauf anzeigen')), ('show_plan_line', _('Tarif-Linie anzeigen')),
                            ('show_axis', _('Skalenwert anzeigen')), ('show_device_icons', _('Gerätesymbole bei Großverbrauchern')),
-                           ('show_heat_marks', _('Flamme und Blitz bei viel Verkehr'))):
+                           ('show_heat_marks', _('Flamme und Blitz bei viel Verkehr')),
+                           ('rain', _('Zeichenregen im Graphen'))):
             var = tk.BooleanVar()
             ttk.Checkbutton(options, text=label, variable=var, command=lambda k=key, v=var: self._set(k, v.get())).grid(
                 row=row, column=0, columnspan=2, sticky='w', pady=3)

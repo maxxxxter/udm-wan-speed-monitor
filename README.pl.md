@@ -18,7 +18,7 @@ Aplikacja na Windows, która na żywo pokazuje, co płynie łączami internetowy
 - **Bufferbloat, jitter, utrata**: ocena od A+ do F przy każdym teście, doradca Smart Queues z porównaniem przed/po i ostrzeżenie o przeciążeniu na żywo z przyczyną.
 - **Awarie i alarmy**: powiadomienia Windows przy awarii, przełączeniu, nowym publicznym IP lub wolnym łączu. Opcjonalnie przez webhook (ntfy, Discord, Home Assistant) z testem jednym kliknięciem.
 - **Raporty**: raport taryfy według kryteriów niemieckiego regulatora, raport tygodniowy, dostępność w %, mapa cieplna według pory dnia, miesięczny wolumen z limitem.
-- **Motywy**: UniFi (domyślny), metaliczny Silberpfeil, Neon, Grafit, Jasny, Wysoki kontrast, Terminal. Twórz, importuj i udostępniaj własne w edytorze.
+- **Motywy**: UniFi (domyślny), metaliczny Silberpfeil, Neon, Grafit, Jasny, Wysoki kontrast, Terminal, Hacker. Twórz, importuj i udostępniaj własne w edytorze.
 - **Więcej**: do 4 routerów, logowanie kluczem API lub kontem tylko do odczytu, MQTT z wykrywaniem Home Assistant, endpoint Prometheus, pinezka, wskaźnik na pasku zadań, mini okno, test DNS, karta wyniku, oszczędzanie energii, automatyczne aktualizacje, 11 języków, tryb przenośny, tryb demo (`--demo`).
 
 ![Rozwinięta lista odbiorców](assets/screenshot-2.0-grossverbraucher.png)

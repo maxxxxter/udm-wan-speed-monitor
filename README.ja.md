@@ -18,7 +18,7 @@ UniFi Dream Machine のインターネット回線を流れるデータをリア
 - **Bufferbloat、ジッター、ロス**: 各テストで A+〜F の評価、前後比較付きの Smart Queues アドバイザー、原因を示すリアルタイム混雑警告。
 - **障害とアラート**: 障害、フェイルオーバー、新しいパブリック IP、低速回線を Windows 通知で。任意で Webhook（ntfy、Discord、Home Assistant）、ワンクリックテスト付き。
 - **レポート**: ドイツ規制当局の基準によるプランレポート、週次レポート、稼働率 %、時間帯別ヒートマップ、上限付き月間通信量。
-- **テーマ**: UniFi（標準）、メタリックな Silberpfeil、Neon、Graphite、ライト、ハイコントラスト、Terminal。エディターで作成、インポート、共有。
+- **テーマ**: UniFi（標準）、メタリックな Silberpfeil、Neon、Graphite、ライト、ハイコントラスト、Terminal、Hacker。エディターで作成、インポート、共有。
 - **その他**: 最大 4 台のルーター、API キーまたは閲覧のみアカウントでログイン、Home Assistant 自動検出付き MQTT、Prometheus エンドポイント、ピン、タスクバー表示、ミニウィンドウ、DNS チェック、結果カード、省電力、自動更新、11 言語、ポータブルモード、デモモード（`--demo`）。
 
 ![大量通信デバイスを展開](assets/screenshot-2.0-grossverbraucher.png)

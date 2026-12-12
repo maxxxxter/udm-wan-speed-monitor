@@ -403,5 +403,6 @@
  "Sende Test …": "Enviando teste …",
  "Der Webhook funktioniert.": "O webhook funciona.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook alcançado ({d}). Confira se a mensagem chegou.",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Falha no webhook: {d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Falha no webhook: {d}",
+ "Zeichenregen im Graphen": "Chuva de caracteres no gráfico"
 }

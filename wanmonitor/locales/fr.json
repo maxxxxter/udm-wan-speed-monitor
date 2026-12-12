@@ -403,5 +403,6 @@
  "Sende Test …": "Envoi du test …",
  "Der Webhook funktioniert.": "Le webhook fonctionne.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook atteint ({d}). Vérifie que le message est bien arrivé.",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Échec du webhook : {d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Échec du webhook : {d}",
+ "Zeichenregen im Graphen": "Pluie de caractères dans le graphique"
 }

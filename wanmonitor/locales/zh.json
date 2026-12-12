@@ -403,5 +403,6 @@
  "Sende Test …": "正在傳送測試 …",
  "Der Webhook funktioniert.": "Webhook 運作正常。",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ 已連到 Webhook（{d}）。請確認訊息是否送達。",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook 失敗：{d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook 失敗：{d}",
+ "Zeichenregen im Graphen": "圖表中的字元雨"
 }

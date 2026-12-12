@@ -403,5 +403,6 @@
  "Sende Test …": "Wysyłanie testu …",
  "Der Webhook funktioniert.": "Webhook działa.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook osiągnięty ({d}). Sprawdź, czy wiadomość dotarła.",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook nie zadziałał: {d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook nie zadziałał: {d}",
+ "Zeichenregen im Graphen": "Deszcz znaków na wykresie"
 }

@@ -18,7 +18,7 @@ Application de bureau Windows qui montre en direct ce qui passe sur les lignes i
 - **Bufferbloat, gigue, pertes**: note de A+ à F à chaque test, conseiller Smart Queues avec comparaison avant/après et alerte de congestion en direct avec la cause.
 - **Coupures et alertes**: notifications Windows en cas de coupure, basculement, nouvelle IP publique ou ligne lente. En option par webhook (ntfy, Discord, Home Assistant) avec test en un clic.
 - **Rapports**: rapport d’abonnement selon les critères du régulateur allemand, rapport hebdomadaire, disponibilité en %, carte de chaleur par heure, volume mensuel avec limite.
-- **Thèmes**: UniFi (par défaut), Silberpfeil métallique, Neon, Graphite, Clair, Contraste élevé, Terminal. Crée, importe et partage les tiens dans l’éditeur.
+- **Thèmes**: UniFi (par défaut), Silberpfeil métallique, Neon, Graphite, Clair, Contraste élevé, Terminal, Hacker. Crée, importe et partage les tiens dans l’éditeur.
 - **Et plus**: jusqu’à 4 routeurs, connexion par clé API ou compte en lecture seule, MQTT avec découverte Home Assistant, point d’accès Prometheus, épingle, affichage dans la barre des tâches, mini fenêtre, test DNS, carte à partager, économie d’énergie, mises à jour automatiques, 11 langues, mode portable, mode démo (`--demo`).
 
 ![Gros consommateurs dépliés](assets/screenshot-2.0-grossverbraucher.png)

@@ -403,5 +403,6 @@
  "Sende Test …": "テスト送信中 …",
  "Der Webhook funktioniert.": "Webhook は正常に動作しています。",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook に到達しました（{d}）。メッセージが届いたか確認してください。",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook に失敗しました：{d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook に失敗しました：{d}",
+ "Zeichenregen im Graphen": "グラフに文字の雨"
 }

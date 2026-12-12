@@ -403,5 +403,6 @@
  "Sende Test …": "테스트 보내는 중 …",
  "Der Webhook funktioniert.": "Webhook이 정상 작동합니다.",
  "✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.": "✓ Webhook에 도달했습니다({d}). 메시지가 도착했는지 확인하세요.",
- "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook 실패: {d}"
+ "✗ Webhook fehlgeschlagen: {d}": "✗ Webhook 실패: {d}",
+ "Zeichenregen im Graphen": "그래프에 문자 비"
 }

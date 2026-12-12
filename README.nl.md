@@ -18,7 +18,7 @@ Windows-desktopapp die live laat zien wat er over de internetlijnen van je UniFi
 - **Bufferbloat, jitter, verlies**: cijfer A+ tot F bij elke test, Smart Queues-adviseur met voor/na-vergelijking en live congestiewaarschuwing met oorzaak.
 - **Storingen en alarmen**: Windows-meldingen bij storing, omschakeling, nieuw publiek IP-adres of trage lijn. Optioneel via webhook (ntfy, Discord, Home Assistant) met test in één klik.
 - **Rapporten**: abonnementsrapport volgens de criteria van de Duitse toezichthouder, weekrapport, beschikbaarheid in %, heatmap per tijdstip, maandvolume met limiet.
-- **Thema’s**: UniFi (standaard), metallic Silberpfeil, Neon, Grafiet, Licht, Hoog contrast, Terminal. Maak, importeer en deel je eigen thema’s in de editor.
+- **Thema’s**: UniFi (standaard), metallic Silberpfeil, Neon, Grafiet, Licht, Hoog contrast, Terminal, Hacker. Maak, importeer en deel je eigen thema’s in de editor.
 - **Meer**: tot 4 routers, aanmelden met API-sleutel of alleen-lezen account, MQTT met Home Assistant-discovery, Prometheus-endpoint, speld, taakbalkweergave, minivenster, DNS-check, resultaatkaart, energiebesparing, automatische updates, 11 talen, portable modus, demomodus (`--demo`).
 
 ![Grootverbruikers uitgeklapt](assets/screenshot-2.0-grossverbraucher.png)

@@ -1,6 +1,7 @@
 """Verlaufsgrafik auf einem Tk-Canvas: Download als Flaeche/Linie/Saeulen, Upload als Linie, Tarif-Linie, Raster."""
 from __future__ import annotations
 
+import random
 import tkinter as tk
 from typing import Sequence
 
@@ -21,11 +22,15 @@ class Chart(tk.Canvas):
         self.plan_down = 0.0
         self.plan_up = 0.0
         self.axis = True
+        self._rain: list[list] = []          # Spalten: [x, y, tempo, zeichen]
+        self._rain_job: str | None = None
         self.bind('<Configure>', lambda _e: self.draw())
+        self.bind('<Destroy>', lambda _e: self._rain_stop())
 
     def apply_theme(self, theme: Theme, parent_bg: str) -> None:
         self.theme = theme
         self.configure(bg=parent_bg)
+        self._rain = []
         self.draw()
 
     def set_data(self, points: Sequence[Point], span: float, now: float, plan_down: float = 0.0, plan_up: float = 0.0) -> None:
@@ -44,7 +49,8 @@ class Chart(tk.Canvas):
             return
         t = self.theme
         radius = max(0, t.radius // 2)
-        round_rect(self, 0, 0, w, h, radius, fill=t.color('graph_bg'), outline='')
+        round_rect(self, 0, 0, w, h, radius, fill=t.color('graph_bg'), outline='', tags=('bg',))
+        self._rain_paint()
         pad_top = 4
         inner_h = h - pad_top - 2
         if self.kind == 'ping':
@@ -112,3 +118,67 @@ class Chart(tk.Canvas):
     def _label(self, text: str, w: int) -> None:
         font = (self.theme.font, 8)
         self.create_text(w - 6, 4, text=text, anchor='ne', fill=self.theme.color('muted'), font=font)
+
+    # --- Zeichenregen (nur Theme-Option "rain") ---------------------------------------------------
+    RAIN_CHARS = '0123456789ABCDEFアイウエオカキクケコサシスセソタチツテト$#*+<>=:'
+    RAIN_STEP = 13
+
+    def _rain_on(self) -> bool:
+        return bool(getattr(self.theme, 'rain', False)) and self.kind == 'rate'
+
+    def _rain_stop(self) -> None:
+        if self._rain_job:
+            try:
+                self.after_cancel(self._rain_job)
+            except tk.TclError:
+                pass
+            self._rain_job = None
+
+    def _rain_layout(self, w: int, h: int) -> None:
+        cols = list(range(7, max(8, w - 4), 17))
+        if len(self._rain) == len(cols):
+            return
+        rnd = random.Random(w)
+        self._rain = [[x, rnd.uniform(-h, h), rnd.uniform(1.5, 4.5),
+                       [rnd.choice(self.RAIN_CHARS) for _ in range(rnd.randint(4, 9))]] for x in cols]
+
+    def _rain_paint(self) -> None:
+        self.delete('rain')
+        if not self._rain_on():
+            self._rain_stop()
+            return
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 20 or h < 12:
+            return
+        self._rain_layout(w, h)
+        t = self.theme
+        bg, fg = t.color('graph_bg'), t.color('down')
+        font = (t.font, 8)
+        for x, y, _speed, chars in self._rain:
+            n = len(chars)
+            for k, ch in enumerate(chars):
+                yy = y - k * self.RAIN_STEP
+                if 0 < yy < h:
+                    alpha = 0.55 if k == 0 else 0.32 * (1 - k / n) + 0.04
+                    self.create_text(x, yy, text=ch, fill=blend(fg, bg, alpha), font=font, tags=('rain',))
+        self.tag_lower('rain')
+        self.tag_lower('bg')
+        if not self._rain_job:
+            self._rain_job = self.after(110, self._rain_tick)
+
+    def _rain_tick(self) -> None:
+        self._rain_job = None
+        if not self._rain_on():
+            return
+        if not self.winfo_viewable():
+            self._rain_job = self.after(1000, self._rain_tick)
+            return
+        h = self.winfo_height()
+        for col in self._rain:
+            col[1] += col[2]
+            if col[1] - len(col[3]) * self.RAIN_STEP > h:
+                col[1] = random.uniform(-h * 0.6, 0)
+                col[2] = random.uniform(1.5, 4.5)
+            if random.random() < 0.15:
+                col[3][random.randrange(len(col[3]))] = random.choice(self.RAIN_CHARS)
+        self._rain_paint()
