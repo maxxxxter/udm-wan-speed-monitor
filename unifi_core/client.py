@@ -95,21 +95,35 @@ _URL_USERINFO = re.compile(r'(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@')
 _SECRET_PARAM = re.compile(r'(?i)([?&;][a-z0-9_.-]*(?:pass|secret|token|key|psk|auth|sig|session|cookie)[a-z0-9_.-]*=)[^&#\s"\']*')
 
 
-def redact_text(text: str) -> str:
-    """Schwaerzt Zugangsdaten in Texten: ``user:pass@`` in URLs und geheime Query-Parameter (?token=...)."""
+def _secret_forms(secrets: tuple[str, ...]) -> list[str]:
+    """Jedes bekannte Geheimnis im Klartext und so, wie es in repr()/Fehlertexten auftaucht (\\n statt Umbruch)."""
+    forms: set[str] = set()
+    for secret in secrets:
+        if not isinstance(secret, str) or len(secret.strip()) < 3:
+            continue
+        forms.update({secret, repr(secret)[1:-1], repr(secret.encode('utf-8', 'replace'))[2:-1]})
+        forms.update(part for part in secret.split() if len(part) >= 6)   # Teile eines Werts mit Umbruch
+    return sorted(forms, key=len, reverse=True)
+
+
+def redact_text(text: str, secrets: tuple[str, ...] = ()) -> str:
+    """Schwaerzt Zugangsdaten in Texten: ``user:pass@`` in URLs, geheime Query-Parameter (?token=...) und
+    bekannte Geheimnisse (Passwoerter, API-Schluessel aus den Einstellungen), wo immer sie vorkommen."""
+    for form in _secret_forms(secrets):
+        text = text.replace(form, '***')
     return _SECRET_PARAM.sub(r'\1***', _URL_USERINFO.sub(r'\1***@', text))
 
 
-def redact(value: Any) -> Any:
+def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
     """Ersetzt Werte von Feldern, die nach Geheimnis klingen (x_authkey, x_passphrase, wpa_psk ...), durch '***'
     und schwaerzt Zugangsdaten in allen uebrigen Texten (URLs mit Benutzer/Passwort, ?token=...)."""
     if isinstance(value, str):
-        return redact_text(value)
+        return redact_text(value, secrets)
     if isinstance(value, dict):
         return {k: ('***' if isinstance(k, str) and any(h in k.lower() for h in _SECRET_HINTS) and value[k] not in (None, '', [], {})
-                    else redact(value[k])) for k in value}
+                    else redact(value[k], secrets)) for k in value}
     if isinstance(value, list):
-        return [redact(v) for v in value]
+        return [redact(v, secrets) for v in value]
     return value
 
 
