@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Cadeado aberto: o router não indica nomes de apps. Exporte o diagnóstico e reporte-o.",
  "Desktop-Widget ein/aus": "Widget da área de trabalho on/off",
  "Desktop-Widget": "Widget da área de trabalho",
- "Als Desktop-Widget (hinter allen Fenstern)": "Como widget da área de trabalho (atrás de todas as janelas)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "Como widget da área de trabalho (atrás de todas as janelas)",
+ "Nach Updates suchen": "Procurar atualizações",
+ "Jetzt aktualisieren": "Atualizar agora",
+ "Suche …": "Procurando …",
+ "GitHub nicht erreichbar: {e}": "GitHub inacessível: {e}",
+ "Du hast die neueste Version ({v}).": "Você tem a versão mais recente ({v}).",
+ "Neue Version {v} verfügbar.": "Nova versão {v} disponível."
 }

@@ -271,7 +271,7 @@ class ThemeEditor(tk.Toplevel):
                 return None
         theme = copy.deepcopy(self.theme)
         theme.name = name
-        theme.author = theme.author or 'Maxxter'
+        theme.author = theme.author or 'Marc Radler'
         saved = self.app.themes.save(theme)
         self.theme = copy.deepcopy(saved)
         self._fill_list()

@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Cadenas ouvert : le routeur ne donne aucun nom d’app. Exportez le diagnostic et signalez-le.",
  "Desktop-Widget ein/aus": "Widget de bureau on/off",
  "Desktop-Widget": "Widget de bureau",
- "Als Desktop-Widget (hinter allen Fenstern)": "En widget de bureau (derrière toutes les fenêtres)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "En widget de bureau (derrière toutes les fenêtres)",
+ "Nach Updates suchen": "Rechercher des mises à jour",
+ "Jetzt aktualisieren": "Mettre à jour",
+ "Suche …": "Recherche …",
+ "GitHub nicht erreichbar: {e}": "GitHub injoignable : {e}",
+ "Du hast die neueste Version ({v}).": "Tu as la dernière version ({v}).",
+ "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible."
 }

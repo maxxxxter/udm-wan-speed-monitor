@@ -190,7 +190,7 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 
 ## Lizenz
 
-**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
+**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Marc Radler). Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
 forken und weitergeben. Wer eine eigene Version verteilt, muss deren Quellcode ebenfalls unter der GPL offenlegen
 und den Urheber nennen. Versionen bis 1.x wurden unter CC BY 4.0 veröffentlicht und bleiben es.
 Die mitgelieferte Schrift Martian Mono steht unter der SIL Open Font License 1.1 (`wanmonitor/fonts/OFL.txt`).

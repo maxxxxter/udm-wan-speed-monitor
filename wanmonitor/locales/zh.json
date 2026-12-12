@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "開啟的鎖：路由器未提供應用程式名稱。請匯出診斷並回報。",
  "Desktop-Widget ein/aus": "桌面小工具 開/關",
  "Desktop-Widget": "桌面小工具",
- "Als Desktop-Widget (hinter allen Fenstern)": "作為桌面小工具（在所有視窗之後）"
+ "Als Desktop-Widget (hinter allen Fenstern)": "作為桌面小工具（在所有視窗之後）",
+ "Nach Updates suchen": "檢查更新",
+ "Jetzt aktualisieren": "立即更新",
+ "Suche …": "檢查中 …",
+ "GitHub nicht erreichbar: {e}": "無法連線 GitHub：{e}",
+ "Du hast die neueste Version ({v}).": "已是最新版本（{v}）。",
+ "Neue Version {v} verfügbar.": "有新版本 {v}。"
 }

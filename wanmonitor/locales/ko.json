@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "열린 자물쇠: 라우터가 앱 이름을 알려 주지 않습니다. 진단을 내보내 신고해 주세요.",
  "Desktop-Widget ein/aus": "바탕 화면 위젯 켜기/끄기",
  "Desktop-Widget": "바탕 화면 위젯",
- "Als Desktop-Widget (hinter allen Fenstern)": "바탕 화면 위젯으로 (모든 창 뒤에)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "바탕 화면 위젯으로 (모든 창 뒤에)",
+ "Nach Updates suchen": "업데이트 확인",
+ "Jetzt aktualisieren": "지금 업데이트",
+ "Suche …": "확인 중 …",
+ "GitHub nicht erreichbar: {e}": "GitHub에 연결할 수 없음: {e}",
+ "Du hast die neueste Version ({v}).": "최신 버전입니다 ({v}).",
+ "Neue Version {v} verfügbar.": "새 버전 {v}을(를) 사용할 수 있습니다."
 }

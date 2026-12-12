@@ -94,7 +94,7 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 
 ## License
 
-**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). By the community, for the community: use, change, fork and share the app freely. If you distribute your own version, you must publish its source under the GPL as well and credit the author. Versions up to 1.x were released under CC BY 4.0 and stay that way. Not an official Ubiquiti product.
+**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Marc Radler). By the community, for the community: use, change, fork and share the app freely. If you distribute your own version, you must publish its source under the GPL as well and credit the author. Versions up to 1.x were released under CC BY 4.0 and stay that way. Not an official Ubiquiti product.
 
 ---
 
