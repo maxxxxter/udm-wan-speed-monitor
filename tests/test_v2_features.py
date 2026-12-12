@@ -529,6 +529,6 @@ def test_update_swap_script_waits_without_console_and_retries(tmp_path, monkeypa
     updates.apply_on_exit(new)
     script = new.with_suffix('.cmd').read_bytes().decode('cp850')
     assert 'timeout' not in script            # bricht ohne Konsole sofort ab
-    assert script.count('ping -n 2 127.0.0.1') == 2
+    assert script.count('PING.EXE" -n 2 127.0.0.1') == 2 and 'find.exe" " ' in script
     assert 'goto place' in script and 'move /y "%CUR%" "%CUR%.old"' in script
     assert calls and calls[0][1]['stdin'] is subprocess.DEVNULL

@@ -122,15 +122,17 @@ def apply_on_exit(new_exe: Path) -> None:
     body = (
         f'set "CUR={current}"\r\n'
         f'set "NEW={new_exe}"\r\n'
-        f'for /l %%i in (1,1,60) do (tasklist /fi "PID eq {pid}" /nh | find "{pid}" >nul || goto wait & ping -n 2 127.0.0.1 >nul)\r\n'
+        # Systemprogramme mit vollem Pfad: ein fremdes find/ping im PATH (z. B. aus Git) wuerde sonst das Warten aushebeln
+        'set "SYS=%SystemRoot%\\System32"\r\n'
+        f'for /l %%i in (1,1,60) do ("%SYS%\\tasklist.exe" /fi "PID eq {pid}" /nh | "%SYS%\\find.exe" " {pid} " >nul || goto wait & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
         ':wait\r\n'
-        'for /l %%i in (1,1,30) do (move /y "%CUR%" "%CUR%.old" >nul 2>&1 && goto place & ping -n 2 127.0.0.1 >nul)\r\n'
+        'for /l %%i in (1,1,30) do (move /y "%CUR%" "%CUR%.old" >nul 2>&1 && goto place & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
         'goto start\r\n'
         ':place\r\n'
         'move /y "%NEW%" "%CUR%" >nul 2>&1 || move /y "%CUR%.old" "%CUR%" >nul 2>&1\r\n'
         ':start\r\n'
         'start "" "%CUR%"\r\n'
-        'ping -n 3 127.0.0.1 >nul\r\n'
+        '"%SYS%\\PING.EXE" -n 3 127.0.0.1 >nul\r\n'
         'del "%CUR%.old" >nul 2>&1\r\n'
         'del "%~f0"\r\n')
     # cmd.exe liest Batch-Dateien in der OEM-Codepage. Passt der Pfad nicht hinein (z. B. Zeichen ausserhalb), auf UTF-8 umschalten.
