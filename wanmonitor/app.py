@@ -438,15 +438,22 @@ class App:
             if not self.is_stale(active.index):
                 self.tray.update(active.down_bps, active.up_bps, tip)
                 self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
-            if self.taskbar is not None:
+        shown_stale = active is None or self.is_stale(active.index)
+        if self.taskbar is not None:
+            if shown_stale:
+                self.taskbar.update_values(None, None)
+            else:
                 self.taskbar.update_values(active.down_bps, active.up_bps)
         mqtt = self.exporters.get('mqtt')
         if mqtt is not None:
             mqtt.publish(self.export_state())
         if self.mini is not None:
-            index = self.display_index(snapshot)
-            buffer = list(self.live.get(index, []))
-            self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
+            if shown_stale:
+                self.mini.show_no_data()
+            else:
+                index = self.display_index(snapshot)
+                buffer = list(self.live.get(index, []))
+                self.mini.update_values(snapshot, [p for p in buffer if p[0] >= snapshot.timestamp - 120], 120, snapshot.timestamp)
 
     def _record_changes(self, changes) -> None:
         if self.history is None:
