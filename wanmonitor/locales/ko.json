@@ -441,5 +441,8 @@
  "Diagnose nicht gespeichert: {e}": "진단을 저장하지 못했습니다: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 대상이 올바르지 않습니다. IP 주소 또는 호스트 이름을 입력하세요.",
  "Speedtest nicht gestartet: {e}": "속도 테스트를 시작하지 못했습니다: {e}",
- "{r} nicht erreichbar": "{r}에 연결할 수 없음"
+ "{r} nicht erreichbar": "{r}에 연결할 수 없음",
+ "Autostart in Windows einstellen …": "Windows에서 시작 프로그램 설정 …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "스토어 버전에서는 설정 › 앱 › 시작 프로그램에서 자동 시작을 켭니다. 업데이트는 Microsoft Store를 통해 제공됩니다.",
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "모든 측정값은 이 PC에 남습니다. 인터넷으로 나가는 것은 측정 대상으로의 ping, DNS 검사(직접 시작할 때만), 직접 켠 기능(Webhook, MQTT, Prometheus)뿐입니다. 업데이트는 Microsoft Store를 통해 제공됩니다. 텔레메트리도 계정도 없습니다."
 }

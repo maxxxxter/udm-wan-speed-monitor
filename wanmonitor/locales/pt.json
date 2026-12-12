@@ -441,5 +441,8 @@
  "Diagnose nicht gespeichert: {e}": "Diagnóstico não salvo: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping inválido. Introduza um endereço IP ou um nome de anfitrião.",
  "Speedtest nicht gestartet: {e}": "Teste de velocidade não iniciado: {e}",
- "{r} nicht erreichbar": "{r} inacessível"
+ "{r} nicht erreichbar": "{r} inacessível",
+ "Autostart in Windows einstellen …": "Configurar o arranque automático no Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "Na versão da Store, ativas o arranque automático em Definições › Aplicações › Arranque. As atualizações chegam pela Microsoft Store.",
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Todas as medições ficam neste PC. Só vão para a internet: o ping para o destino, a verificação de DNS (apenas quando a inicia) e o que ativar por conta própria (webhook, MQTT, Prometheus). As atualizações chegam pela Microsoft Store. Sem telemetria, sem conta."
 }

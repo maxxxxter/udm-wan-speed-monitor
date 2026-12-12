@@ -1,0 +1,289 @@
+{
+ "_hinweis": "Store-Eintrag je Sprache. tools/store_listing.py füllt damit eine im Partner Center exportierte Eintragsvorlage (CSV) aus.",
+ "de": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Live-Anzeige für die Internetleitungen deiner UniFi Dream Machine: Download, Upload, Ping und Ausfälle je WAN.",
+  "description": "UDM WAN Speed Monitor zeigt auf deinem Windows-PC live, was über die Internetleitungen deiner UniFi Dream Machine läuft.\n\nJe Leitung siehst du Download, Upload und Ping, welche Leitung gerade aktiv ist und wie viel vom gebuchten Tarif du nutzt. Fällt eine Leitung aus oder schaltet die UDM auf die Reserve um, meldet sich die App mit einer Windows-Benachrichtigung und schreibt es ins Ausfall-Protokoll.\n\nFür die Anzeige reicht ein Nur-Anzeigen-Konto oder ein API-Schlüssel. Nur der Speedtest braucht ein Konto, das ihn auf der UDM starten darf. Messwerte, Einstellungen und Verlauf bleiben auf deinem PC: keine Telemetrie, kein Konto, keine Cloud. Was du selbst einschaltest (Home Assistant, Prometheus, Webhooks), bekommt die Messwerte, die du dafür freigibst.\n\nLäuft mit UDM, UDM Pro, UDM SE, UDM Pro Max, UCG und UXG. Freie Software unter GPL-3.0, von der Community für die Community.\n\nUniFi ist eine Marke von Ubiquiti Inc. Diese App ist kein Produkt von Ubiquiti.",
+  "features": [
+   "Download, Upload und Ping je WAN, live im Fenster, als Mini-Widget und in der Taskleiste",
+   "Beliebig viele Leitungen und mehrere Router, auch Ausfall-Router",
+   "Tarif-Auslastung und Vorab-Check nach den Vorgaben der Bundesnetzagentur",
+   "Ausfall-Erkennung mit Windows-Benachrichtigung, Verfügbarkeit und Ausfall-Protokoll",
+   "Speedtest der UDM mit Bufferbloat-Note, Paketverlust und Jitter",
+   "Großverbraucher im Netz auf einen Blick",
+   "Theme-Editor mit 9 eingebauten Themes",
+   "Home Assistant (MQTT), Prometheus und Webhooks",
+   "11 Sprachen, keine Telemetrie, keine Cloud"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "Bandbreite",
+   "Speedtest",
+   "Netzwerk",
+   "Monitor"
+  ],
+  "whats_new": "Erste Fassung im Microsoft Store. Updates kommen ab jetzt automatisch über den Store."
+ },
+ "en": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Live view of your UniFi Dream Machine's internet lines: download, upload, ping and outages per WAN.",
+  "description": "UDM WAN Speed Monitor shows on your Windows PC, live, what is running over the internet lines of your UniFi Dream Machine.\n\nFor each line you see download, upload and ping, which line is active right now and how much of your plan you are using. If a line goes down or the UDM switches to the backup line, the app tells you with a Windows notification and records it in the outage log.\n\nA view-only account or an API key is enough for the display. Only the speed test needs an account that may start it on the UDM. Measurements, settings and history stay on your PC: no telemetry, no account, no cloud. Anything you switch on yourself (Home Assistant, Prometheus, webhooks) receives the measurements you share with it.\n\nWorks with UDM, UDM Pro, UDM SE, UDM Pro Max, UCG and UXG. Free software under GPL-3.0, by the community for the community.\n\nUniFi is a trademark of Ubiquiti Inc. This app is not a Ubiquiti product.",
+  "features": [
+   "Download, upload and ping per WAN, live in the window, as a mini widget and in the taskbar",
+   "Any number of lines and several routers, including failover routers",
+   "Plan usage and a pre-check based on the German regulator's rules",
+   "Outage detection with Windows notifications, availability and outage log",
+   "UDM speed test with bufferbloat grade, packet loss and jitter",
+   "Heavy users on your network at a glance",
+   "Theme editor with 9 built-in themes",
+   "Home Assistant (MQTT), Prometheus and webhooks",
+   "11 languages, no telemetry, no cloud"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "bandwidth",
+   "speed test",
+   "network",
+   "monitor"
+  ],
+  "whats_new": "First release in the Microsoft Store. From now on, updates arrive automatically through the Store."
+ },
+ "es": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Vista en directo de las líneas de internet de tu UniFi Dream Machine: descarga, subida, ping y cortes por WAN.",
+  "description": "UDM WAN Speed Monitor muestra en directo en tu PC con Windows lo que pasa por las líneas de internet de tu UniFi Dream Machine.\n\nPara cada línea ves la descarga, la subida y el ping, qué línea está activa y cuánto de tu tarifa estás usando. Si una línea se cae o la UDM cambia a la línea de reserva, la app te avisa con una notificación de Windows y lo anota en el registro de cortes.\n\nPara la vista basta con una cuenta de solo lectura o una clave de API. Solo el test de velocidad necesita una cuenta que pueda iniciarlo en la UDM. Las mediciones, los ajustes y el historial se quedan en tu PC: sin telemetría, sin cuenta, sin nube. Lo que actives tú mismo (Home Assistant, Prometheus, webhooks) recibe las mediciones que compartas con ello.\n\nFunciona con UDM, UDM Pro, UDM SE, UDM Pro Max, UCG y UXG. Software libre bajo GPL-3.0, de la comunidad para la comunidad.\n\nUniFi es una marca de Ubiquiti Inc. Esta app no es un producto de Ubiquiti.",
+  "features": [
+   "Descarga, subida y ping por WAN, en directo en la ventana, como mini widget y en la barra de tareas",
+   "Tantas líneas como quieras y varios routers, también routers de reserva",
+   "Uso de la tarifa y comprobación previa según las reglas del regulador alemán",
+   "Detección de cortes con notificaciones de Windows, disponibilidad y registro de cortes",
+   "Test de velocidad de la UDM con nota de bufferbloat, pérdida de paquetes y jitter",
+   "Los dispositivos que más consumen, de un vistazo",
+   "Editor de temas con 9 temas incluidos",
+   "Home Assistant (MQTT), Prometheus y webhooks",
+   "11 idiomas, sin telemetría, sin nube"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "ancho de banda",
+   "test de velocidad",
+   "red",
+   "monitor"
+  ],
+  "whats_new": "Primera versión en Microsoft Store. A partir de ahora, las actualizaciones llegan automáticamente por la Store."
+ },
+ "fr": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Affichage en direct des lignes internet de ta UniFi Dream Machine : débit descendant, montant, ping et coupures par WAN.",
+  "description": "UDM WAN Speed Monitor affiche en direct sur ton PC Windows ce qui passe par les lignes internet de ta UniFi Dream Machine.\n\nPour chaque ligne, tu vois le débit descendant, le débit montant et le ping, la ligne active en ce moment et la part de ton abonnement que tu utilises. Si une ligne tombe ou si la UDM bascule sur la ligne de secours, l'app te prévient par une notification Windows et l'inscrit dans le journal des coupures.\n\nPour l'affichage, un compte en lecture seule ou une clé API suffit. Seul le test de débit demande un compte autorisé à le lancer sur la UDM. Mesures, réglages et historique restent sur ton PC : pas de télémétrie, pas de compte, pas de cloud. Ce que tu actives toi-même (Home Assistant, Prometheus, webhooks) reçoit les mesures que tu lui partages.\n\nFonctionne avec UDM, UDM Pro, UDM SE, UDM Pro Max, UCG et UXG. Logiciel libre sous GPL-3.0, par la communauté pour la communauté.\n\nUniFi est une marque d'Ubiquiti Inc. Cette app n'est pas un produit Ubiquiti.",
+  "features": [
+   "Débit descendant, montant et ping par WAN, en direct dans la fenêtre, en mini widget et dans la barre des tâches",
+   "Autant de lignes que tu veux et plusieurs routeurs, y compris de secours",
+   "Utilisation de l'abonnement et contrôle préalable selon les règles du régulateur allemand",
+   "Détection des coupures avec notifications Windows, disponibilité et journal des coupures",
+   "Test de débit de la UDM avec note de bufferbloat, perte de paquets et gigue",
+   "Les plus gros consommateurs du réseau en un coup d'œil",
+   "Éditeur de thèmes avec 9 thèmes intégrés",
+   "Home Assistant (MQTT), Prometheus et webhooks",
+   "11 langues, pas de télémétrie, pas de cloud"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "bande passante",
+   "test de débit",
+   "réseau",
+   "moniteur"
+  ],
+  "whats_new": "Première version dans le Microsoft Store. Désormais, les mises à jour arrivent automatiquement par le Store."
+ },
+ "it": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Vista in tempo reale delle linee internet della tua UniFi Dream Machine: download, upload, ping e interruzioni per WAN.",
+  "description": "UDM WAN Speed Monitor mostra in tempo reale sul tuo PC Windows cosa passa sulle linee internet della tua UniFi Dream Machine.\n\nPer ogni linea vedi download, upload e ping, quale linea è attiva in questo momento e quanto del tuo piano stai usando. Se una linea cade o la UDM passa alla linea di riserva, l'app ti avvisa con una notifica di Windows e lo annota nel registro delle interruzioni.\n\nPer la visualizzazione basta un account di sola lettura o una chiave API. Solo lo speed test richiede un account che possa avviarlo sulla UDM. Misurazioni, impostazioni e cronologia restano sul tuo PC: niente telemetria, niente account, niente cloud. Ciò che attivi tu (Home Assistant, Prometheus, webhook) riceve le misurazioni che condividi.\n\nFunziona con UDM, UDM Pro, UDM SE, UDM Pro Max, UCG e UXG. Software libero con licenza GPL-3.0, dalla community per la community.\n\nUniFi è un marchio di Ubiquiti Inc. Questa app non è un prodotto Ubiquiti.",
+  "features": [
+   "Download, upload e ping per WAN, in tempo reale nella finestra, come mini widget e nella barra delle applicazioni",
+   "Tutte le linee che vuoi e più router, anche router di riserva",
+   "Utilizzo del piano e verifica preliminare secondo le regole del regolatore tedesco",
+   "Rilevamento delle interruzioni con notifiche di Windows, disponibilità e registro",
+   "Speed test della UDM con voto bufferbloat, perdita di pacchetti e jitter",
+   "I dispositivi che consumano di più, a colpo d'occhio",
+   "Editor dei temi con 9 temi inclusi",
+   "Home Assistant (MQTT), Prometheus e webhook",
+   "11 lingue, niente telemetria, niente cloud"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "banda",
+   "speed test",
+   "rete",
+   "monitor"
+  ],
+  "whats_new": "Prima versione nel Microsoft Store. D'ora in poi gli aggiornamenti arrivano automaticamente tramite lo Store."
+ },
+ "nl": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Live overzicht van de internetlijnen van je UniFi Dream Machine: download, upload, ping en storingen per WAN.",
+  "description": "UDM WAN Speed Monitor laat op je Windows-pc live zien wat er over de internetlijnen van je UniFi Dream Machine gaat.\n\nPer lijn zie je download, upload en ping, welke lijn nu actief is en hoeveel van je abonnement je gebruikt. Valt een lijn uit of schakelt de UDM over naar de reservelijn, dan meldt de app dat met een Windows-melding en zet het in het storingslogboek.\n\nVoor de weergave is een account met alleen-lezen-rechten of een API-sleutel genoeg. Alleen de snelheidstest heeft een account nodig dat hem op de UDM mag starten. Metingen, instellingen en geschiedenis blijven op je pc: geen telemetrie, geen account, geen cloud. Wat je zelf inschakelt (Home Assistant, Prometheus, webhooks) krijgt de metingen die je ermee deelt.\n\nWerkt met UDM, UDM Pro, UDM SE, UDM Pro Max, UCG en UXG. Vrije software onder GPL-3.0, door de community voor de community.\n\nUniFi is een merk van Ubiquiti Inc. Deze app is geen product van Ubiquiti.",
+  "features": [
+   "Download, upload en ping per WAN, live in het venster, als mini-widget en in de taakbalk",
+   "Zoveel lijnen als je wilt en meerdere routers, ook failover-routers",
+   "Abonnementsgebruik en een voorcontrole volgens de regels van de Duitse toezichthouder",
+   "Storingsdetectie met Windows-meldingen, beschikbaarheid en storingslogboek",
+   "Snelheidstest van de UDM met bufferbloat-cijfer, pakketverlies en jitter",
+   "De grootste verbruikers in je netwerk in één oogopslag",
+   "Thema-editor met 9 ingebouwde thema's",
+   "Home Assistant (MQTT), Prometheus en webhooks",
+   "11 talen, geen telemetrie, geen cloud"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "bandbreedte",
+   "snelheidstest",
+   "netwerk",
+   "monitor"
+  ],
+  "whats_new": "Eerste versie in de Microsoft Store. Updates komen vanaf nu automatisch via de Store."
+ },
+ "pl": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Podgląd na żywo łączy internetowych Twojego UniFi Dream Machine: pobieranie, wysyłanie, ping i awarie dla każdego WAN.",
+  "description": "UDM WAN Speed Monitor pokazuje na żywo na Twoim komputerze z Windows, co płynie przez łącza internetowe Twojego UniFi Dream Machine.\n\nDla każdego łącza widzisz pobieranie, wysyłanie i ping, które łącze jest teraz aktywne i ile ze swojego pakietu wykorzystujesz. Gdy łącze padnie albo UDM przełączy się na łącze zapasowe, aplikacja powiadomi Cię komunikatem Windows i zapisze to w dzienniku awarii.\n\nDo wyświetlania wystarczy konto tylko do odczytu albo klucz API. Tylko test prędkości wymaga konta, które może go uruchomić na UDM. Pomiary, ustawienia i historia zostają na Twoim komputerze: bez telemetrii, bez konta, bez chmury. To, co sam włączysz (Home Assistant, Prometheus, webhooki), dostaje pomiary, które mu udostępnisz.\n\nDziała z UDM, UDM Pro, UDM SE, UDM Pro Max, UCG i UXG. Wolne oprogramowanie na licencji GPL-3.0, od społeczności dla społeczności.\n\nUniFi jest znakiem towarowym Ubiquiti Inc. Ta aplikacja nie jest produktem Ubiquiti.",
+  "features": [
+   "Pobieranie, wysyłanie i ping dla każdego WAN, na żywo w oknie, jako mini widżet i na pasku zadań",
+   "Dowolna liczba łączy i kilka routerów, także zapasowych",
+   "Wykorzystanie pakietu i wstępna kontrola według zasad niemieckiego regulatora",
+   "Wykrywanie awarii z powiadomieniami Windows, dostępność i dziennik awarii",
+   "Test prędkości UDM z oceną bufferbloat, utratą pakietów i jitterem",
+   "Największe obciążenia w sieci na pierwszy rzut oka",
+   "Edytor motywów z 9 wbudowanymi motywami",
+   "Home Assistant (MQTT), Prometheus i webhooki",
+   "11 języków, bez telemetrii, bez chmury"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "przepustowość",
+   "test prędkości",
+   "sieć",
+   "monitor"
+  ],
+  "whats_new": "Pierwsza wersja w Microsoft Store. Od teraz aktualizacje przychodzą automatycznie przez Sklep."
+ },
+ "pt": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "Vista em direto das linhas de internet do teu UniFi Dream Machine: download, upload, ping e falhas por WAN.",
+  "description": "O UDM WAN Speed Monitor mostra em direto no teu PC com Windows o que passa pelas linhas de internet do teu UniFi Dream Machine.\n\nPara cada linha vês o download, o upload e o ping, qual a linha ativa neste momento e quanto do teu tarifário estás a usar. Se uma linha falhar ou o UDM mudar para a linha de reserva, a app avisa-te com uma notificação do Windows e regista-o no histórico de falhas.\n\nPara a visualização basta uma conta só de leitura ou uma chave de API. Só o teste de velocidade precisa de uma conta que o possa iniciar no UDM. Medições, definições e histórico ficam no teu PC: sem telemetria, sem conta, sem nuvem. O que ativares tu próprio (Home Assistant, Prometheus, webhooks) recebe as medições que partilhares.\n\nFunciona com UDM, UDM Pro, UDM SE, UDM Pro Max, UCG e UXG. Software livre sob GPL-3.0, da comunidade para a comunidade.\n\nUniFi é uma marca da Ubiquiti Inc. Esta app não é um produto da Ubiquiti.",
+  "features": [
+   "Download, upload e ping por WAN, em direto na janela, como mini widget e na barra de tarefas",
+   "Quantas linhas quiseres e vários routers, incluindo routers de reserva",
+   "Uso do tarifário e verificação prévia segundo as regras do regulador alemão",
+   "Deteção de falhas com notificações do Windows, disponibilidade e histórico de falhas",
+   "Teste de velocidade do UDM com nota de bufferbloat, perda de pacotes e jitter",
+   "Os dispositivos que mais consomem, num relance",
+   "Editor de temas com 9 temas incluídos",
+   "Home Assistant (MQTT), Prometheus e webhooks",
+   "11 idiomas, sem telemetria, sem nuvem"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "largura de banda",
+   "teste de velocidade",
+   "rede",
+   "monitor"
+  ],
+  "whats_new": "Primeira versão na Microsoft Store. A partir de agora, as atualizações chegam automaticamente pela Store."
+ },
+ "ja": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "UniFi Dream Machine のインターネット回線をライブ表示。WAN ごとのダウンロード、アップロード、Ping、障害。",
+  "description": "UDM WAN Speed Monitor は、UniFi Dream Machine のインターネット回線を流れる通信を Windows PC にライブで表示します。\n\n回線ごとにダウンロード、アップロード、Ping、現在どの回線がアクティブか、契約帯域のどれだけを使っているかが分かります。回線が切れたり、UDM が予備回線に切り替わったりすると、Windows 通知でお知らせし、障害ログに記録します。\n\n表示には閲覧専用アカウントか API キーで十分です。スピードテストだけは、UDM でテストを開始できるアカウントが必要です。測定値、設定、履歴は PC に残ります。テレメトリー、アカウント、クラウドはありません。自分で有効にした連携(Home Assistant、Prometheus、Webhook)には、共有した測定値が送られます。\n\nUDM、UDM Pro、UDM SE、UDM Pro Max、UCG、UXG に対応。GPL-3.0 の自由ソフトウェアで、コミュニティによるコミュニティのためのアプリです。\n\nUniFi は Ubiquiti Inc. の商標です。このアプリは Ubiquiti の製品ではありません。",
+  "features": [
+   "WAN ごとのダウンロード、アップロード、Ping をウィンドウ、ミニウィジェット、タスクバーでライブ表示",
+   "回線数に制限なし、複数ルーターやフェイルオーバールーターにも対応",
+   "契約帯域の使用率と、ドイツ規制当局の基準に沿った事前チェック",
+   "Windows 通知による障害検知、可用性、障害ログ",
+   "UDM のスピードテストとバッファブロート評価、パケットロス、ジッター",
+   "ネットワークで多く使っている機器がひと目で分かる",
+   "9 種類の内蔵テーマ付きテーマエディター",
+   "Home Assistant (MQTT)、Prometheus、Webhook",
+   "11 言語対応、テレメトリーなし、クラウドなし"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "帯域",
+   "スピードテスト",
+   "ネットワーク",
+   "モニター"
+  ],
+  "whats_new": "Microsoft Store での最初のリリースです。今後の更新は Store から自動で届きます。"
+ },
+ "ko": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "UniFi Dream Machine 인터넷 회선을 실시간으로: WAN별 다운로드, 업로드, 핑, 장애.",
+  "description": "UDM WAN Speed Monitor는 UniFi Dream Machine의 인터넷 회선으로 오가는 트래픽을 Windows PC에서 실시간으로 보여 줍니다.\n\n회선마다 다운로드, 업로드, 핑과 지금 어떤 회선이 활성 상태인지, 요금제의 얼마를 쓰고 있는지 볼 수 있습니다. 회선이 끊기거나 UDM이 예비 회선으로 전환되면 Windows 알림으로 알려 주고 장애 기록에 남깁니다.\n\n표시에는 보기 전용 계정이나 API 키면 충분합니다. 속도 테스트만 UDM에서 테스트를 시작할 수 있는 계정이 필요합니다. 측정값, 설정, 기록은 PC에 남습니다. 원격 측정, 계정, 클라우드가 없습니다. 직접 켠 연동(Home Assistant, Prometheus, Webhook)은 공유한 측정값을 받습니다.\n\nUDM, UDM Pro, UDM SE, UDM Pro Max, UCG, UXG에서 작동합니다. GPL-3.0 자유 소프트웨어이며, 커뮤니티가 커뮤니티를 위해 만들었습니다.\n\nUniFi는 Ubiquiti Inc.의 상표입니다. 이 앱은 Ubiquiti 제품이 아닙니다.",
+  "features": [
+   "WAN별 다운로드, 업로드, 핑을 창, 미니 위젯, 작업 표시줄에서 실시간으로",
+   "회선 수 제한 없음, 여러 라우터와 장애 조치 라우터 지원",
+   "요금제 사용률과 독일 규제 기관 기준에 따른 사전 점검",
+   "Windows 알림을 통한 장애 감지, 가용성, 장애 기록",
+   "버퍼블로트 등급, 패킷 손실, 지터를 포함한 UDM 속도 테스트",
+   "네트워크에서 가장 많이 쓰는 기기를 한눈에",
+   "내장 테마 9개가 있는 테마 편집기",
+   "Home Assistant(MQTT), Prometheus, 웹후크",
+   "11개 언어, 원격 측정 없음, 클라우드 없음"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "대역폭",
+   "속도 테스트",
+   "네트워크",
+   "모니터"
+  ],
+  "whats_new": "Microsoft Store 첫 출시입니다. 이제부터 업데이트는 Store를 통해 자동으로 제공됩니다."
+ },
+ "zh": {
+  "title": "UDM WAN Speed Monitor",
+  "short": "即時顯示 UniFi Dream Machine 的網路線路：每條 WAN 的下載、上傳、Ping 與斷線。",
+  "description": "UDM WAN Speed Monitor 會在你的 Windows 電腦上即時顯示 UniFi Dream Machine 網路線路的流量。\n\n每條線路都能看到下載、上傳與 Ping，目前使用的是哪一條線路，以及你用了方案頻寬的多少。線路中斷或 UDM 切換到備援線路時，App 會以 Windows 通知提醒你，並記錄在斷線紀錄中。\n\n顯示只需唯讀帳號或 API 金鑰。只有速度測試需要可在 UDM 上啟動測試的帳號。測量值、設定與歷史記錄都留在你的電腦上：沒有遙測、沒有帳號、沒有雲端。你自己開啟的整合（Home Assistant、Prometheus、Webhook）會收到你分享給它的測量值。\n\n支援 UDM、UDM Pro、UDM SE、UDM Pro Max、UCG 與 UXG。以 GPL-3.0 授權的自由軟體，由社群打造、為社群服務。\n\nUniFi 是 Ubiquiti Inc. 的商標。本 App 並非 Ubiquiti 的產品。",
+  "features": [
+   "每條 WAN 的下載、上傳與 Ping，可在視窗、迷你小工具與工作列即時顯示",
+   "線路數量不限，支援多台路由器與備援路由器",
+   "方案使用率，以及依德國主管機關規則的事前檢查",
+   "斷線偵測與 Windows 通知、可用率與斷線紀錄",
+   "UDM 速度測試，含緩衝膨脹評分、封包遺失與抖動",
+   "一眼看出網路中用量最大的裝置",
+   "內建 9 款主題的主題編輯器",
+   "Home Assistant（MQTT）、Prometheus 與 Webhook",
+   "11 種語言，沒有遙測、沒有雲端"
+  ],
+  "keywords": [
+   "UniFi",
+   "Dream Machine",
+   "WAN",
+   "頻寬",
+   "速度測試",
+   "網路",
+   "監控"
+  ],
+  "whats_new": "首次在 Microsoft Store 上架。今後的更新會透過 Store 自動提供。"
+ }
+}

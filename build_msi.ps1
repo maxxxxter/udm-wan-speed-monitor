@@ -22,7 +22,17 @@ if (-not (Test-Path $candle) -or -not (Test-Path $light)) {
 
 # Lizenztext fuer den Installer-Dialog (RTF aus LICENSE erzeugen)
 $rtf = Join-Path $scriptDir 'installer\license.rtf'
-$body = (Get-Content (Join-Path $scriptDir 'LICENSE') -Raw) -replace '\\', '\\' -replace '\{', '\{' -replace '\}', '\}' -replace "`r?`n", "\par`r`n"
+# Vor der Lizenz: Datenschutz-Hinweis (Bedingung der SignPath Foundation: vor der Installation zeigen)
+$privacy = Get-Content (Join-Path $scriptDir 'PRIVACY.md') -Raw -Encoding UTF8
+$text = $privacy + "`r`n`r`n" + ('-' * 60) + "`r`n`r`n" + (Get-Content (Join-Path $scriptDir 'LICENSE') -Raw)
+$body = $text -replace '\\', '\\' -replace '\{', '\{' -replace '\}', '\}' -replace "`r?`n", "\par`r`n"
+# Umlaute und Zeichen wie › als RTF-Unicode (\uN?), weil die Datei ASCII bleiben muss
+$sb = New-Object Text.StringBuilder
+foreach ($ch in $body.ToCharArray()) {
+    $c = [int]$ch
+    if ($c -gt 127) { $n = if ($c -gt 32767) { $c - 65536 } else { $c }; [void]$sb.Append("\u${n}?") } else { [void]$sb.Append($ch) }
+}
+$body = $sb.ToString()
 Set-Content -Path $rtf -Value ("{\rtf1\ansi\deff0{\fonttbl{\f0 Consolas;}}\f0\fs16 " + $body + "}") -Encoding ASCII
 
 & $candle -nologo -out $obj $wxs

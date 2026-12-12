@@ -1,0 +1,77 @@
+"""Store-Eintrag ausfüllen: Partner Center › Store-Einträge › „Exportieren“ liefert eine CSV-Vorlage mit einer
+Zeile je Feld und einer Spalte je Sprache. Dieses Skript trägt die Texte aus docs/store/listing.json ein.
+
+    python tools/store_listing.py <export.csv> <ausgefuellt.csv>
+
+Die ausgefüllte Datei lädt man im Partner Center über „Importieren“ hoch. Unbekannte Zeilen (z. B. Bilder) und
+Sprachen ohne Text bleiben unverändert; was eingetragen wurde, steht am Ende in der Ausgabe.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXED = {'devstudio': 'Radler Labs', 'copyrightandtrademark': '© Marc Radler · Radler Labs · GPL-3.0',
+         'copyrightandtrademarkinfo': '© Marc Radler · Radler Labs · GPL-3.0'}
+# Sprachcode der Texte -> passende Spalten der Vorlage (Präfix, klein)
+COLUMN_PREFIX = {'zh': ('zh-tw', 'zh-hant', 'zh-hk'), 'pt': ('pt-pt', 'pt-br', 'pt')}
+
+
+def value_for(field: str, texts: dict) -> str | None:
+    key = re.sub(r'[^a-z0-9]', '', field.lower())
+    if key in FIXED:
+        return FIXED[key]
+    simple = {'title': 'title', 'description': 'description', 'shortdescription': 'short', 'releasenotes': 'whats_new',
+              'whatsnew': 'whats_new'}
+    if key in simple:
+        return texts[simple[key]]
+    match = re.fullmatch(r'(feature|features|searchterm|searchterms|keyword|keywords)(\d+)', key)
+    if match:
+        items = texts['features' if match.group(1).startswith('feature') else 'keywords']
+        index = int(match.group(2)) - 1
+        return items[index] if 0 <= index < len(items) else ''
+    return None
+
+
+def language_of(column: str, codes: list[str]) -> str | None:
+    col = column.strip().lower()
+    for code in codes:
+        if any(col == p or col.startswith(p + '-') for p in COLUMN_PREFIX.get(code, (code,))):
+            return code
+    return None
+
+
+def fill(rows: list[list[str]], listing: dict) -> tuple[list[list[str]], list[str]]:
+    header = rows[0]
+    codes = [c for c in listing if not c.startswith('_')]
+    columns = {i: language_of(name, codes) for i, name in enumerate(header)}
+    filled = []
+    for row in rows[1:]:
+        for i, code in columns.items():
+            if code is None or i >= len(row):
+                continue
+            value = value_for(row[0], listing[code])
+            if value is not None:
+                row[i] = value
+                filled.append(f'{row[0]} [{header[i]}]')
+    return rows, filled
+
+
+def main(source: Path, target: Path) -> None:
+    listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
+    with open(source, newline='', encoding='utf-8-sig') as handle:
+        rows = list(csv.reader(handle))
+    rows, filled = fill(rows, listing)
+    with open(target, 'w', newline='', encoding='utf-8-sig') as handle:
+        csv.writer(handle).writerows(rows)
+    print(f'{len(filled)} Felder eingetragen:')
+    for line in filled:
+        print('  ' + line)
+
+
+if __name__ == '__main__':
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

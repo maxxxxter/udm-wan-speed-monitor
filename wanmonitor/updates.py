@@ -82,8 +82,10 @@ def expected_hash(sums: str, name: str) -> str | None:
 
 def can_self_update() -> bool:
     """Nur die portable/normale EXE tauscht sich selbst aus, nicht der Quellcode und nicht die Store-Version."""
+    from .winapi import is_packaged
     exe = Path(sys.executable)
-    return bool(getattr(sys, 'frozen', False)) and 'WindowsApps' not in exe.parts and os.access(exe.parent, os.W_OK)
+    return (bool(getattr(sys, 'frozen', False)) and not is_packaged() and 'WindowsApps' not in exe.parts
+            and os.access(exe.parent, os.W_OK))
 
 
 def download(release: Release, folder: Path, progress=None, timeout: float = 30.0) -> Path:

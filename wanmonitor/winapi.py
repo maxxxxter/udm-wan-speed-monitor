@@ -69,6 +69,46 @@ def decrypt_secret(value: str) -> str:
         _kernel32.LocalFree(blob_out.pbData)
 
 
+APPMODEL_ERROR_NO_PACKAGE = 15700
+ERROR_INSUFFICIENT_BUFFER = 122   # Antwort mit Paket: der (leere) Puffer ist zu klein fuer den Namen
+
+
+def is_packaged() -> bool:
+    """True, wenn die App als MSIX-Paket laeuft (Microsoft Store). Dann gibt es keinen Run-Eintrag und keinen
+    eigenen Updater: Autostart steuert Windows ueber die StartupTask im Manifest, Updates kommen aus dem Store."""
+    if not IS_WINDOWS:
+        return False
+    length = wintypes.UINT(0)
+    try:
+        result = _kernel32.GetCurrentPackageFullName(ctypes.byref(length), None)
+    except AttributeError:   # Windows ohne Paket-API
+        return False
+    return result == ERROR_INSUFFICIENT_BUFFER   # jeder andere Fehler: lieber als normale Fassung behandeln
+
+
+def package_family_name() -> str:
+    """Paketfamilienname der Store-Fassung (z. B. ``RadlerLabs.UDMWANSpeedMonitor_abc123``), sonst leer."""
+    if not IS_WINDOWS:
+        return ''
+    length = wintypes.UINT(0)
+    try:
+        if _kernel32.GetCurrentPackageFamilyName(ctypes.byref(length), None) == APPMODEL_ERROR_NO_PACKAGE:
+            return ''
+        buffer = ctypes.create_unicode_buffer(length.value)
+        if _kernel32.GetCurrentPackageFamilyName(ctypes.byref(length), buffer) != 0:
+            return ''
+    except AttributeError:
+        return ''
+    return buffer.value
+
+
+def open_startup_settings() -> None:
+    """Windows-Einstellungen › Apps › Autostart oeffnen (Store-Fassung)."""
+    if IS_WINDOWS:
+        import os
+        os.startfile('ms-settings:startupapps')  # type: ignore[attr-defined]  # noqa: S606 (feste Windows-Einstellungsseite)
+
+
 def autostart_command() -> str:
     if getattr(sys, 'frozen', False):
         return f'"{sys.executable}" --minimized'
@@ -80,7 +120,7 @@ def autostart_command() -> str:
 def repair_autostart() -> None:
     """Fuer die gebaute EXE: Autostart neu schreiben, wenn der Eintrag fehlt oder auf eine geloeschte Datei zeigt
     (z. B. nach einem Update mit anderem Dateinamen). Ein gueltiger Eintrag einer anderen Kopie bleibt unangetastet."""
-    if not IS_WINDOWS or not getattr(sys, 'frozen', False):
+    if not IS_WINDOWS or not getattr(sys, 'frozen', False) or is_packaged():
         return
     import winreg
     try:
@@ -95,8 +135,9 @@ def repair_autostart() -> None:
 
 
 def set_autostart(enabled: bool) -> None:
-    """Autostart ueber HKCU\\...\\Run statt einer .bat im Autostart-Ordner (kein Konsolenfenster)."""
-    if not IS_WINDOWS:
+    """Autostart ueber HKCU\\...\\Run statt einer .bat im Autostart-Ordner (kein Konsolenfenster). Im MSIX-Paket
+    wuerde der Eintrag nur in der virtuellen Registry landen; dort regelt Windows den Autostart selbst."""
+    if not IS_WINDOWS or is_packaged():
         return
     import winreg
     try:

@@ -441,5 +441,8 @@
  "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Nieprawidłowy cel pinga. Wpisz adres IP lub nazwę hosta.",
  "Speedtest nicht gestartet: {e}": "Test prędkości nie uruchomiony: {e}",
- "{r} nicht erreichbar": "{r} nieosiągalny"
+ "{r} nicht erreichbar": "{r} nieosiągalny",
+ "Autostart in Windows einstellen …": "Ustaw autostart w systemie Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "W wersji ze Sklepu włączasz autostart w Ustawienia › Aplikacje › Uruchamianie. Aktualizacje przychodzą przez Microsoft Store.",
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Wszystkie pomiary zostają na tym komputerze. Do internetu trafia tylko: ping do celu, test DNS (tylko gdy go uruchomisz) i to, co sam włączysz (webhook, MQTT, Prometheus). Aktualizacje przychodzą przez Microsoft Store. Bez telemetrii i bez konta."
 }

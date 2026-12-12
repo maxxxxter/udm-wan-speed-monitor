@@ -441,5 +441,8 @@
  "Diagnose nicht gespeichert: {e}": "Diagnose niet opgeslagen: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ongeldig ping-doel. Vul een IP-adres of hostnaam in.",
  "Speedtest nicht gestartet: {e}": "Snelheidstest niet gestart: {e}",
- "{r} nicht erreichbar": "{r} niet bereikbaar"
+ "{r} nicht erreichbar": "{r} niet bereikbaar",
+ "Autostart in Windows einstellen …": "Automatisch starten instellen in Windows …",
+ "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "In de Store-versie zet je automatisch starten aan via Instellingen › Apps › Opstarten. Updates komen via de Microsoft Store.",
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Alle metingen blijven op deze pc. Alleen dit gaat naar internet: de ping naar het doel, de DNS-controle (alleen als je die start) en wat je zelf inschakelt (webhook, MQTT, Prometheus). Updates komen via de Microsoft Store. Geen telemetrie, geen account."
 }
