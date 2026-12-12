@@ -7,6 +7,7 @@ Mit der Maus laesst es sich seitlich verschieben, die Position wird gemerkt.
 from __future__ import annotations
 
 import tkinter as tk
+import tkinter.font as tkfont
 from typing import TYPE_CHECKING
 
 from ..i18n import _
@@ -52,14 +53,31 @@ class TaskbarWidget(tk.Toplevel):
             left, top, right, bottom = rect
         else:
             left, top, right, bottom = 0, sh - 48, sw, sh
-        height = min(HEIGHT, max(24, bottom - top - 4))
+        available = max(24, bottom - top - 4)
+        width, height = self._fit(available)
         x = self.app.config.get('taskbar_x', -1)
         if x < 0:
-            x = right - WIDTH - 260  # links neben Infobereich und Uhr
+            x = right - width - 260  # links neben Infobereich und Uhr
         y = top + (bottom - top - height) // 2
         if bottom - top > right - left:  # senkrechte Taskleiste
             x, y = left + 2, bottom - 220
-        self.geometry(f'{WIDTH}x{height}+{x}+{y}')
+        self.geometry(f'{width}x{height}+{x}+{y}')
+
+    def _fit(self, available: int) -> tuple[int, int]:
+        """Groesse aus der Schrift ableiten statt fester Pixel: beide Zeilen muessen in die Taskleiste passen.
+        Ist sie zu niedrig (Skalierung, grosse Schrift), wird die Schrift schrittweise kleiner."""
+        scale = max(1.0, self.winfo_fpixels('1i') / 96)
+        family = self.app.theme.font
+        for size in (9, 8, 7):
+            self.down.configure(font=(family, size, 'bold'))
+            self.up.configure(font=(family, size))
+            self.update_idletasks()
+            if self.winfo_reqheight() <= available:
+                break
+        units, font = self.app.config.get('units'), tkfont.Font(font=self.down.cget('font'))
+        widest = max(font.measure(f'{ARROW_DOWN} {format_rate(v, units)}') for v in (888.8e9, 888.8e6, 888.8e3, 888.8))
+        width = max(int(WIDTH * scale), widest + int(14 * scale))
+        return width, min(available, max(int(HEIGHT * scale), self.winfo_reqheight()))
 
     def _keep_front(self) -> None:
         if not self.winfo_exists():

@@ -238,6 +238,7 @@ class App:
         self.refresh_series(force=True)
         if self.mini is not None:
             self.mini.build()
+            self.mini.resize()
         style_title_bar(self.root, theme.dark, theme.color('title_bar'), theme.color('text'))
 
     def select_theme(self, name: str) -> None:

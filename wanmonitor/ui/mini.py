@@ -5,6 +5,7 @@ ohne Taskleisten-Eintrag, springt beim Anklicken nicht nach vorn)."""
 from __future__ import annotations
 
 import tkinter as tk
+import tkinter.font as tkfont
 from typing import TYPE_CHECKING
 
 from unifi_core import Snapshot
@@ -27,10 +28,38 @@ class MiniWindow(tk.Toplevel):
         self._keeper = None
         self.build()
         x, y = app.config.get('mini_x', -1), app.config.get('mini_y', -1)
+        # Position setzen, bevor Tk das Fenster zum Ausmessen zeichnet; sonst bleibt es oben links kleben
+        self.geometry(f'+{x}+{y}' if x >= 0 and y >= 0 else
+                      f'+{self.winfo_screenwidth() - 300}+{self.winfo_screenheight() - 160}')
+        width, height = self._size()
         if x < 0 or y < 0:
-            x, y = self.winfo_screenwidth() - 300, self.winfo_screenheight() - 160
-        self.geometry(f'250x86+{x}+{y}')
+            x, y = self.winfo_screenwidth() - width - 50, self.winfo_screenheight() - height - 74
+        self._place(width, height, x, y)
         self.apply_mode()
+
+    def _size(self) -> tuple[int, int]:
+        """Groesse passend zur Windows-Skalierung und zur breitesten Zahl, damit Download und Upload nie ueberlappen."""
+        scale = max(1.0, self.winfo_fpixels('1i') / 96)
+        units = self.app.config.get('units', 'bits')
+        font = tkfont.Font(font=self.down.cget('font'))
+        widest = max(font.measure(f'{ARROW_DOWN} {format_rate(v, units)}') for v in (888.8e9, 888.8e6, 888.8e3, 888.8))
+        width = max(int(250 * scale), 2 * widest + int(48 * scale))
+        self.update_idletasks()
+        height = max(int(86 * scale), self.winfo_reqheight())
+        return width, height
+
+    def resize(self) -> None:
+        """Nach Theme- oder Einheitenwechsel die Groesse neu bestimmen, Position bleibt."""
+        width, height = self._size()
+        # Eigene Position statt winfo_x: die meldet vor dem ersten Zeichnen noch 0,0
+        self._place(width, height, *self._pos)
+
+    def _place(self, width: int, height: int, x: int, y: int) -> None:
+        # Nicht ueber den rechten oder unteren Rand des Hauptbildschirms hinauswachsen (linke/obere Monitore bleiben erlaubt)
+        x = min(x, max(0, self.winfo_screenwidth() - width)) if x >= 0 else x
+        y = min(y, max(0, self.winfo_screenheight() - height)) if y >= 0 else y
+        self._pos = (x, y)
+        self.geometry(f'{width}x{height}+{x}+{y}')
 
     @property
     def on_desktop(self) -> bool:
@@ -111,7 +140,8 @@ class MiniWindow(tk.Toplevel):
         self.geometry(f'+{event.x_root - self._drag[0]}+{event.y_root - self._drag[1]}')
 
     def _release(self, _event) -> None:
-        self.app.config['mini_x'], self.app.config['mini_y'] = self.winfo_x(), self.winfo_y()
+        self._pos = (self.winfo_x(), self.winfo_y())
+        self.app.config['mini_x'], self.app.config['mini_y'] = self._pos
         self.app.save_config()
 
     def _menu(self, event) -> None:

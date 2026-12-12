@@ -1,4 +1,22 @@
-# UDM WAN Speed Monitor 2.0.4
+# UDM WAN Speed Monitor 2.0.5
+
+Mini-Fenster und Taskleisten-Anzeige passen sich jetzt der Windows-Skalierung an. Wer 2.0.4 nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.5.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.5-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.5.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+Die Programmdateien sind noch nicht mit einem Windows-Zertifikat signiert. Windows SmartScreen kann beim ersten Start warnen: „Weitere Informationen“ und „Trotzdem ausführen“.
+
+**Behoben**
+- Mini-Fenster und Desktop-Widget: Download und Upload überlappen nicht mehr. Die Größe richtet sich nach Schrift, Einheit und Windows-Skalierung statt nach festen Pixeln
+- Taskleisten-Anzeige: Die untere Zeile wird nicht mehr abgeschnitten. Ist die Taskleiste zu niedrig, wird die Schrift kleiner
+
+---
+
+## Version 2.0.4
 
 Sicherere Updates, verständlichere Anmeldefehler und das Mini-Fenster als Desktop-Widget. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
 
