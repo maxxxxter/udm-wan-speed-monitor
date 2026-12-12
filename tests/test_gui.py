@@ -41,3 +41,10 @@ def test_background_threads_reach_tk_only_through_the_queue(demo_app):
     assert seen == []
     demo_app._drain_once()
     assert seen == [threading.main_thread()]
+    # nach dem Beenden nimmt die Warteschlange nichts mehr an
+    demo_app.exiting = True
+    try:
+        demo_app.ui_call(lambda: seen.append('spaet'))
+        assert demo_app.ui_calls.empty()
+    finally:
+        demo_app.exiting = False

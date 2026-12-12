@@ -115,11 +115,13 @@ class PollingMixin:
                 self.root.after(200, self._drain)
 
     def ui_call(self, fn, *args) -> None:
-        """Aus jedem Thread aufrufbar: ``fn`` laeuft beim naechsten Durchlauf im Tk-Thread."""
-        self.ui_calls.put((fn, args))
+        """Aus jedem Thread aufrufbar: ``fn`` laeuft beim naechsten Durchlauf im Tk-Thread. Nach dem Beenden
+        werden keine Auftraege mehr angenommen (die Oberflaeche gibt es dann nicht mehr)."""
+        if not self.exiting:
+            self.ui_calls.put((fn, args))
 
     def _run_ui_calls(self) -> None:
-        while True:
+        while not self.exiting:
             try:
                 fn, args = self.ui_calls.get_nowait()
             except queue.Empty:

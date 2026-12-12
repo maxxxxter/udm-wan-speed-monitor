@@ -207,8 +207,8 @@ class DialogsMixin:
 
         def run() -> None:
             try:
-                path = updates.download(release, Path(sys.executable).parent, progress=lambda f: self.root.after(
-                    0, lambda: self.status(_('Update wird geladen … {p} %').format(p=f'{f * 100:.0f}'), 'muted')))
+                path = updates.download(release, Path(sys.executable).parent, progress=lambda f: self.ui_call(
+                    self.status, _('Update wird geladen … {p} %').format(p=f'{f * 100:.0f}'), 'muted'))
             except Exception as exc:
                 log.warning('Update fehlgeschlagen: %s', exc)
                 text = _('Update fehlgeschlagen: {e}').format(e=exc)  # exc gilt nur im except-Block

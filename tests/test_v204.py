@@ -1034,7 +1034,8 @@ def test_router_address_becomes_dns_server_ip():
 
     assert router_dns_ip('https://192.168.1.1:443') == '192.168.1.1'
     assert router_dns_ip('192.168.1.1') == '192.168.1.1'
-    assert router_dns_ip('https://[fd00::1]:8443/') == 'fd00::1'
+    assert router_dns_ip('https://[fd00::1]:8443/') == ''     # DNS-Test fragt nur ueber IPv4
+    assert router_dns_ip('https://[fd00::1') == ''              # ungueltig: kein Abbruch des ganzen Tests
     assert router_dns_ip('https://udm.local') == ''
     assert router_dns_ip('') == ''
 
