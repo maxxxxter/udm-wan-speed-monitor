@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath: Artefakt-Konfiguration "exe". GitHub lädt das Build-Ergebnis als ZIP hoch, darin liegt die EXE. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="udm-wan-speed-monitor-*.exe" product-name="UDM WAN Speed Monitor">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

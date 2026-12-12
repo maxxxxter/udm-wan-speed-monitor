@@ -54,12 +54,78 @@ jobs:
       - name: EXE bauen
         shell: pwsh
         run: ./build_release.ps1
+      # SignPath Foundation (kostenlose Signatur fuer Open Source). Laeuft erst, wenn die
+      # Variable SIGNPATH_ORGANIZATION_ID gesetzt ist; siehe docs/signing/ANTRAG.md.
+      - name: EXE zum Signieren hochladen (nur bei Tag v*)
+        id: unsigned-exe
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigniert-exe
+          path: dist/udm-wan-speed-monitor-2.0.7.exe
+          if-no-files-found: error
+      - name: EXE bei SignPath signieren lassen (Freigabe durch Marc)
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.unsigned-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: dist/signiert-exe
+      - name: Signierte EXE uebernehmen
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem dist/signiert-exe -Filter 'udm-wan-speed-monitor-*.exe' -Recurse | Select-Object -First 1
+          if (-not $signed) { throw 'SignPath hat keine signierte Datei geliefert.' }
+          $sig = Get-AuthenticodeSignature $signed.FullName
+          if ($sig.Status -ne 'Valid') { throw "Signatur ungueltig: $($sig.Status)" }
+          Copy-Item $signed.FullName dist/ -Force
+          Remove-Item dist/signiert-exe -Recurse -Force
       - name: Portable ZIP
         shell: pwsh
         run: ./build_portable.ps1
       - name: Installer (MSI)
         shell: pwsh
         run: ./build_msi.ps1
+      # SignPath Foundation (kostenlose Signatur fuer Open Source). Laeuft erst, wenn die
+      # Variable SIGNPATH_ORGANIZATION_ID gesetzt ist; siehe docs/signing/ANTRAG.md.
+      - name: MSI zum Signieren hochladen (nur bei Tag v*)
+        id: unsigned-msi
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigniert-msi
+          path: dist/UDM-WAN-Speed-Monitor-2.0.7.msi
+          if-no-files-found: error
+      - name: MSI bei SignPath signieren lassen (Freigabe durch Marc)
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: msi
+          github-artifact-id: ${{ steps.unsigned-msi.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: dist/signiert-msi
+      - name: Signierte MSI uebernehmen
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem dist/signiert-msi -Filter 'UDM-WAN-Speed-Monitor-*.msi' -Recurse | Select-Object -First 1
+          if (-not $signed) { throw 'SignPath hat keine signierte Datei geliefert.' }
+          $sig = Get-AuthenticodeSignature $signed.FullName
+          if ($sig.Status -ne 'Valid') { throw "Signatur ungueltig: $($sig.Status)" }
+          Copy-Item $signed.FullName dist/ -Force
+          Remove-Item dist/signiert-msi -Recurse -Force
       - name: Store-Paket (MSIX, unsigniert, nur als Build-Ergebnis)
         shell: pwsh
         env:
