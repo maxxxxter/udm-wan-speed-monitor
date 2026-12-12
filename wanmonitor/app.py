@@ -750,6 +750,18 @@ class App:
                 self.mini.show_no_data()   # sonst bliebe bis zu neuen Werten der Ausgangstext stehen
         self.save_config()
 
+    def toggle_desktop_widget(self) -> None:
+        """Mini-Fenster als Desktop-Widget: ein, oder wieder aus, wenn es schon als Widget laeuft."""
+        if self.mini is not None and self.config.get('mini_desktop'):
+            self.toggle_mini()
+            return
+        self.config['mini_desktop'] = True
+        if self.mini is None:
+            self.toggle_mini()
+        else:
+            self.mini.apply_mode()
+            self.save_config()
+
     def on_close_button(self) -> None:
         if self.config['close_to_tray'] and self.tray.icon is not None:
             self.root.withdraw()

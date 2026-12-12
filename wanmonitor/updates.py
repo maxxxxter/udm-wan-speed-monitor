@@ -1,7 +1,8 @@
 """Updates: neueste Version auf GitHub finden, EXE laden, Pruefsumme pruefen und nach dem Beenden austauschen.
 
-Es wird nur die EXE aus dem offiziellen Release dieses Repos geladen. Vor dem Austausch muss ihre SHA-256-Summe
-mit der Zeile in ``SHA256SUMS.txt`` desselben Releases uebereinstimmen. Store-Installationen aktualisiert der Store.
+Es wird nur die EXE aus dem offiziellen Release dieses Repos geladen. ``SHA256SUMS.txt`` muss mit dem
+Projektschluessel signiert sein (``SHA256SUMS.txt.sig``, Ed25519, siehe ``signing.py``), und die SHA-256-Summe der
+EXE muss mit ihrer Zeile darin uebereinstimmen. Store-Installationen aktualisiert der Store.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib import request
 
-from . import REPO, __version__
+from . import REPO, __version__, signing
 
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 HEADERS = {'Accept': 'application/vnd.github+json', 'User-Agent': 'udm-wan-speed-monitor'}
@@ -29,6 +30,7 @@ class Release:
     exe_url: str = ''
     exe_name: str = ''
     sums_url: str = ''
+    sig_url: str = ''
 
 
 def parse_version(text: str) -> tuple[int, ...]:
@@ -53,6 +55,8 @@ def parse_release(data: dict) -> Release | None:
             release.exe_url, release.exe_name = url, name
         elif name == 'SHA256SUMS.txt':
             release.sums_url = url
+        elif name == 'SHA256SUMS.txt.sig':
+            release.sig_url = url
     return release
 
 
@@ -84,8 +88,15 @@ def can_self_update() -> bool:
 def download(release: Release, folder: Path, progress=None, timeout: float = 30.0) -> Path:
     if not (release.exe_url and release.sums_url):
         raise ValueError('Im Release fehlen EXE oder Prüfsummen.')
+    if not release.sig_url:
+        raise ValueError('Das Release ist nicht signiert, Update abgelehnt. Bitte von Hand von GitHub laden.')
     with request.urlopen(request.Request(release.sums_url, headers=HEADERS), timeout=timeout) as response:
-        want = expected_hash(response.read().decode('utf-8', 'replace'), release.exe_name)
+        sums = response.read(1_000_000)
+    with request.urlopen(request.Request(release.sig_url, headers=HEADERS), timeout=timeout) as response:
+        signature = response.read(4096).decode('ascii', 'replace')
+    if not signing.verify_trusted(sums, signature):
+        raise ValueError('Signatur der Prüfsummen ist ungültig, Update abgelehnt.')
+    want = expected_hash(sums.decode('utf-8', 'replace'), release.exe_name)
     if not want:
         raise ValueError('Keine Prüfsumme für die EXE gefunden.')
     target = folder / (release.exe_name + '.download')

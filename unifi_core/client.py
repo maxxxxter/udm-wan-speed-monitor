@@ -87,6 +87,23 @@ class _PinningHandler(request.HTTPSHandler):
         return self.do_open(Connection, req, context=client.ssl_context)
 
 
+def describe_connection_error(host: str, reason: object) -> str:
+    """Verstaendliche Meldung fuer Verbindungsfehler: falscher Port, kein HTTPS, Zertifikat."""
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return (f'Das Zertifikat von {host} ist nicht vertrauenswürdig. Für das selbst signierte '
+                'UniFi-Zertifikat bitte die TLS-Prüfung „Zertifikat merken“ wählen.')
+    if isinstance(reason, ssl.SSLError):
+        text = f'{getattr(reason, "reason", "")} {reason}'.upper()
+        if 'WRONG_VERSION_NUMBER' in text or 'UNKNOWN_PROTOCOL' in text or 'RECORD_LAYER' in text or 'HTTP_REQUEST' in text:
+            return (f'{host} spricht dort kein HTTPS. Vermutlich falscher Port: '
+                    'UniFi OS nutzt https:// auf Port 443 (UniFi Network Server: 8443).')
+        return f'TLS-Verbindung zu {host} fehlgeschlagen ({reason}).'
+    if isinstance(reason, ConnectionRefusedError):
+        return (f'{host} lehnt die Verbindung ab. Adresse und Port prüfen: UniFi OS nutzt Port 443, '
+                'UniFi Network Server 8443.')
+    return f'{host} nicht erreichbar ({reason})'
+
+
 class UdmClient:
     """Thread-sicherer Minimal-Client. ``verify_mode``: ``pin`` (Standard), ``ca`` oder ``off``."""
 
@@ -165,12 +182,18 @@ class UdmClient:
                     raise UdmAuthError('Anmeldung abgelehnt. Benutzername und Passwort pruefen (lokales Konto ohne 2FA).') from exc
                 if exc.code == 429:
                     raise UdmAuthError('Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig, bitte einige Minuten warten.') from exc
+                if exc.code == 499:
+                    raise UdmAuthError('Das Konto verlangt eine Zwei-Faktor-Anmeldung (2FA). Bitte ein lokales Konto ohne 2FA oder einen API-Schlüssel verwenden.') from exc
             raise UdmError(f'HTTP {exc.code} bei {path}') from exc
         except error.URLError as exc:
             reason = exc.reason
             if isinstance(reason, CertificateMismatch):
                 raise reason
-            raise UdmError(f'{self.host} nicht erreichbar ({reason})') from exc
+            raise UdmError(describe_connection_error(self.host, reason)) from exc
+        except ssl.SSLError as exc:
+            raise UdmError(describe_connection_error(self.host, exc)) from exc
+        except ConnectionRefusedError as exc:
+            raise UdmError(describe_connection_error(self.host, exc)) from exc
         except (TimeoutError, OSError) as exc:
             raise UdmError(f'{self.host} antwortet nicht ({exc})') from exc
         if not body:
