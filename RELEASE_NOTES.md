@@ -1,4 +1,19 @@
-# UDM WAN Speed Monitor 2.0.5
+# UDM WAN Speed Monitor 2.0.6
+
+Autorname aktualisiert. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.6.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.6-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.6.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+**Geändert**
+- Als Autor steht jetzt „Marc Radler“ (Über-Fenster, Dateieigenschaften, mitgelieferte Themes, READMEs); als Hersteller in Home Assistant erscheint „Radler Labs“. Installationsordner und Einstellungen bleiben, wo sie sind
+
+---
+
+## Version 2.0.5
 
 Mini-Fenster und Taskleisten-Anzeige passen sich jetzt der Windows-Skalierung an. Wer 2.0.4 nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
 

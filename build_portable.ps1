@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dist = Join-Path $scriptDir 'dist'
-$exe = Join-Path $dist 'udm-wan-speed-monitor-2.0.5.exe'
+$exe = Join-Path $dist 'udm-wan-speed-monitor-2.0.6.exe'
 if (-not (Test-Path $exe)) { throw 'Erst build_release.ps1 ausführen.' }
 
 $stage = Join-Path $dist 'portable\UDM WAN Speed Monitor'
@@ -12,9 +12,9 @@ Copy-Item $exe $stage
 Set-Content -Path (Join-Path $stage 'portable.flag') -Value 'Diese Datei schaltet den portablen Modus ein. Daten liegen im Ordner "Daten" neben der EXE.' -Encoding UTF8
 Copy-Item (Join-Path $scriptDir 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 $readme = @"
-UDM WAN Speed Monitor 2.0.5 (portabel)
+UDM WAN Speed Monitor 2.0.6 (portabel)
 
-Starten: udm-wan-speed-monitor-2.0.5.exe doppelklicken.
+Starten: udm-wan-speed-monitor-2.0.6.exe doppelklicken.
 Es wird nichts installiert. Einstellungen und Verlauf liegen im Ordner "Daten" neben der EXE,
 der Ordner lässt sich also auf einen USB-Stick kopieren. Zum Entfernen den Ordner löschen.
 
@@ -26,7 +26,7 @@ https://radler-labs.de
 "@
 Set-Content -Path (Join-Path $stage 'LIESMICH.txt') -Value $readme -Encoding UTF8
 
-$zip = Join-Path $dist 'udm-wan-speed-monitor-2.0.5-portable.zip'
+$zip = Join-Path $dist 'udm-wan-speed-monitor-2.0.6-portable.zip'
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip
 Write-Host "Portable: $zip"
