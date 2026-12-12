@@ -28,3 +28,16 @@ def test_language_switch_in_settings(demo_app):
     window = demo_app.settings_window
     window.language_display.set('English')
     assert window.vars['language'].get() == 'en'
+
+
+def test_background_threads_reach_tk_only_through_the_queue(demo_app):
+    """Audit 33: Hintergrund-Threads rufen Tk nie direkt; ihre Auftraege laufen im Tk-Thread."""
+    import threading
+
+    seen = []
+    worker = threading.Thread(target=lambda: demo_app.ui_call(lambda: seen.append(threading.current_thread())))
+    worker.start()
+    worker.join()
+    assert seen == []
+    demo_app._drain_once()
+    assert seen == [threading.main_thread()]

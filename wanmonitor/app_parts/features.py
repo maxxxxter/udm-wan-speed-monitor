@@ -354,8 +354,9 @@ class FeaturesMixin:
             os.startfile(target)  # noqa: S606 - eigene Datei im Standardprogramm zeigen
 
     def dns_check(self) -> None:
-        from ..extras import DNS_SERVERS, dns_check
-        servers = [(_('Router'), self.config['host'])] if self.config.get('host') else []
+        from ..extras import DNS_SERVERS, dns_check, router_dns_ip
+        router_ip = router_dns_ip(self.config.get('host') or '')
+        servers = [(_('Router'), router_ip)] if router_ip else []
         servers += list(DNS_SERVERS)
         self.status(_('DNS-Check läuft …'), 'muted', hold=30)
 
@@ -365,9 +366,9 @@ class FeaturesMixin:
             except Exception as exc:   # der Thread darf nie still sterben, sonst bleibt „läuft …“ stehen
                 log.warning('DNS-Check fehlgeschlagen: %s', exc)
                 text = _('DNS-Check fehlgeschlagen: {e}').format(e=exc)
-                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                self.ui_call(lambda: self.status(text, 'error', hold=20))
                 return
-            self.root.after(0, lambda: self._show_dns(result))
+            self.ui_call(lambda: self._show_dns(result))
         threading.Thread(target=run, daemon=True).start()
 
     def _show_dns(self, result) -> None:

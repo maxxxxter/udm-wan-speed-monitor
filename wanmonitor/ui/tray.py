@@ -65,7 +65,7 @@ class Tray:
             return
         p = self.pystray
         app = self.app
-        later = lambda fn: (lambda *_: app.root.after(0, fn))  # noqa: E731  pystray ruft aus eigenem Thread
+        later = lambda fn: (lambda *_: app.ui_call(fn))  # noqa: E731  pystray ruft aus eigenem Thread
         menu = p.Menu(
             p.MenuItem(_('Fenster anzeigen'), later(app.restore), default=True),
             p.MenuItem(_('Mini-Fenster'), later(app.toggle_mini)),

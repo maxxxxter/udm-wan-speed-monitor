@@ -145,9 +145,9 @@ class DialogsMixin:
             except OSError as exc:   # Platte voll, keine Rechte, Ordner weg
                 log.warning('Diagnose nicht gespeichert: %s', exc)
                 text = _('Diagnose nicht gespeichert: {e}').format(e=exc)
-                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                self.ui_call(lambda: self.status(text, 'error', hold=20))
                 return
-            self.root.after(0, lambda: self.status(_('Diagnose gespeichert: {p}').format(p=target), 'ok', hold=15))
+            self.ui_call(lambda: self.status(_('Diagnose gespeichert: {p}').format(p=target), 'ok', hold=15))
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -163,7 +163,7 @@ class DialogsMixin:
             log.info('Update-Pruefung nicht moeglich: %s', exc)
             return
         if release and release.version != self.config.get('skipped_version'):
-            self.root.after(2000, lambda: self._offer_update(release))
+            self.ui_call(lambda: self.root.after(2000, lambda: self._offer_update(release)))
 
     def check_updates_now(self, done) -> None:
         """Manuelle Update-Suche (Einstellungen). done(Zustand, Text) laeuft im UI-Thread;
@@ -174,16 +174,16 @@ class DialogsMixin:
             except Exception as exc:
                 log.info('Update-Pruefung nicht moeglich: %s', exc)
                 text = _('GitHub nicht erreichbar: {e}').format(e=exc)  # exc gilt nur im except-Block
-                self.root.after(0, lambda: done('error', text))
+                self.ui_call(lambda: done('error', text))
                 return
             if release is None:
-                self.root.after(0, lambda: done('none', _('Du hast die neueste Version ({v}).').format(v=__version__)))
+                self.ui_call(lambda: done('none', _('Du hast die neueste Version ({v}).').format(v=__version__)))
                 return
 
             def offer() -> None:
                 self._offer_update(release)
                 done('new', _('Neue Version {v} verfügbar.').format(v=release.version))
-            self.root.after(0, offer)
+            self.ui_call(offer)
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -212,10 +212,10 @@ class DialogsMixin:
             except Exception as exc:
                 log.warning('Update fehlgeschlagen: %s', exc)
                 text = _('Update fehlgeschlagen: {e}').format(e=exc)  # exc gilt nur im except-Block
-                self.root.after(0, lambda: self.status(text, 'error', hold=30))
+                self.ui_call(lambda: self.status(text, 'error', hold=30))
                 return
             def finish() -> None:
                 updates.apply_on_exit(path)
                 self.quit()
-            self.root.after(0, finish)
+            self.ui_call(finish)
         threading.Thread(target=run, daemon=True).start()

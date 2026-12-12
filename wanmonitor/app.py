@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import queue
 import threading
 import time
 import tkinter as tk
@@ -59,6 +60,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.known_wans: list[int] = []
         self._shown_no_data = False
         self.open_events: dict[tuple[int, str], int] = {}
+        # Auftraege aus Hintergrund-Threads an die Oberflaeche (Tk darf nur im eigenen Thread angefasst werden)
+        self.ui_calls: queue.SimpleQueue = queue.SimpleQueue()
         self.monitors: dict[int, Monitor] = {}
         self.router_snaps: dict[int, Snapshot] = {}
         self.router_seen: dict[int, float] = {}

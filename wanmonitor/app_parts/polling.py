@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import logging
+import queue
 import time
 from collections import deque
 from tkinter import messagebox
@@ -45,7 +46,7 @@ class PollingMixin:
             return DemoClient()
 
         def remember(fingerprint: str) -> None:
-            self.root.after(0, self._store_fingerprint, fingerprint)
+            self.ui_call(self._store_fingerprint, fingerprint)
 
         return make_client(self.config, remember)
 
@@ -63,7 +64,7 @@ class PollingMixin:
                 if target is not None:
                     target['tls_fingerprint'] = fingerprint
                     self.save_config()
-            self.root.after(0, store)
+            self.ui_call(store)
 
         return lambda: make_client(entry, remember)
 
@@ -111,7 +112,23 @@ class PollingMixin:
             if not self.exiting:
                 self.root.after(200, self._drain)
 
+    def ui_call(self, fn, *args) -> None:
+        """Aus jedem Thread aufrufbar: ``fn`` laeuft beim naechsten Durchlauf im Tk-Thread."""
+        self.ui_calls.put((fn, args))
+
+    def _run_ui_calls(self) -> None:
+        while True:
+            try:
+                fn, args = self.ui_calls.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                fn(*args)
+            except Exception:
+                log.exception('Fehler in einem Oberflaechen-Auftrag')
+
     def _drain_once(self) -> None:
+        self._run_ui_calls()
         for router, monitor in list(self.monitors.items()):
             try:
                 while not monitor.results.empty():
@@ -377,7 +394,9 @@ class PollingMixin:
             dt = now - self.clients_seen
             self.history.add_consumers(now, {c['name']: (c['down_bps'] + c['up_bps']) / 8 * dt for c in clients[:20]})
         self.clients_seen = now
-        if self.config['notify_new_devices'] and len(clients) > 6:
+        # nur vollstaendige Listen auswerten (kleine Netze eingeschlossen); eine gekuerzte Top-Liste
+        # wuerde sonst spaeter Geraete als neu melden, die nur nicht unter den Top 6 waren
+        if self.config['notify_new_devices'] and getattr(clients, 'complete', False):
             fresh = self.device_watcher.update(clients)
             self.config['known_devices'] = sorted(self.device_watcher.known)
             if fresh:
