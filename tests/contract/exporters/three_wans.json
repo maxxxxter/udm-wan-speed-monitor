@@ -1,0 +1,357 @@
+{
+  "description": "Prometheus-Text, MQTT-Zustand und Home-Assistant-Discovery fuer drei Leitungen (eine davon an Router 1).",
+  "input": {
+    "prefix": "udm_wan",
+    "state": {
+      "gateway": "UDM Pro Max",
+      "quality": {
+        "rtt_ms": 11.5,
+        "jitter_ms": 0.8,
+        "loss_pct": 0.0
+      },
+      "wans": [
+        {
+          "index": 1,
+          "name": "Glasfaser \"1\"",
+          "down_bps": 912400000.0,
+          "up_bps": 486100000.0,
+          "latency_ms": 9,
+          "online": true,
+          "active": true,
+          "period_bytes": 1234000000000.0,
+          "stale": false
+        },
+        {
+          "index": 2,
+          "name": "LTE",
+          "down_bps": 0,
+          "up_bps": 0,
+          "latency_ms": null,
+          "online": false,
+          "active": false,
+          "period_bytes": null,
+          "stale": true
+        },
+        {
+          "index": 101,
+          "name": "Ferienhaus",
+          "down_bps": 50000000.0,
+          "up_bps": 10000000.0,
+          "latency_ms": 31.25,
+          "online": null,
+          "active": null
+        }
+      ]
+    }
+  },
+  "expected": {
+    "prometheus": [
+      "# HELP udm_wan_download_bps Aktueller Download in bit/s",
+      "# TYPE udm_wan_download_bps gauge",
+      "udm_wan_download_bps{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 912400000",
+      "udm_wan_download_bps{wan=\"2\",name=\"LTE\"} 0",
+      "udm_wan_download_bps{wan=\"101\",name=\"Ferienhaus\"} 50000000",
+      "# HELP udm_wan_upload_bps Aktueller Upload in bit/s",
+      "# TYPE udm_wan_upload_bps gauge",
+      "udm_wan_upload_bps{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 486100000",
+      "udm_wan_upload_bps{wan=\"2\",name=\"LTE\"} 0",
+      "udm_wan_upload_bps{wan=\"101\",name=\"Ferienhaus\"} 10000000",
+      "# HELP udm_wan_latency_ms Ping laut UDM in ms",
+      "# TYPE udm_wan_latency_ms gauge",
+      "udm_wan_latency_ms{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 9",
+      "udm_wan_latency_ms{wan=\"101\",name=\"Ferienhaus\"} 31.25",
+      "# HELP udm_wan_up 1 = online, 0 = offline",
+      "# TYPE udm_wan_up gauge",
+      "udm_wan_up{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 1",
+      "udm_wan_up{wan=\"2\",name=\"LTE\"} 0",
+      "# HELP udm_wan_active 1 = traegt gerade den Verkehr",
+      "# TYPE udm_wan_active gauge",
+      "udm_wan_active{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 1",
+      "udm_wan_active{wan=\"2\",name=\"LTE\"} 0",
+      "udm_wan_active{wan=\"101\",name=\"Ferienhaus\"} 0",
+      "# HELP udm_wan_period_bytes Datenmenge im Abrechnungszeitraum",
+      "# TYPE udm_wan_period_bytes gauge",
+      "udm_wan_period_bytes{wan=\"1\",name=\"Glasfaser \\\"1\\\"\"} 1234000000000",
+      "# HELP udm_internet_rtt_ms Eigener Ping ins Internet",
+      "# TYPE udm_internet_rtt_ms gauge",
+      "udm_internet_rtt_ms 11.5",
+      "# HELP udm_internet_jitter_ms Jitter des eigenen Pings",
+      "# TYPE udm_internet_jitter_ms gauge",
+      "udm_internet_jitter_ms 0.8",
+      "# HELP udm_internet_loss_percent Paketverlust des eigenen Pings",
+      "# TYPE udm_internet_loss_percent gauge",
+      "udm_internet_loss_percent 0"
+    ],
+    "mqtt_state": {
+      "gateway": "UDM Pro Max",
+      "quality": {
+        "rtt_ms": 11.5,
+        "jitter_ms": 0.8,
+        "loss_pct": 0.0
+      },
+      "wan1": {
+        "name": "Glasfaser \"1\"",
+        "down_mbps": 912.4,
+        "up_mbps": 486.1,
+        "latency_ms": 9,
+        "online": true,
+        "active": true,
+        "stale": false,
+        "period_gb": 1234.0
+      },
+      "wan2": {
+        "name": "LTE",
+        "down_mbps": 0.0,
+        "up_mbps": 0.0,
+        "latency_ms": null,
+        "online": false,
+        "active": false,
+        "stale": true,
+        "period_gb": null
+      },
+      "wan101": {
+        "name": "Ferienhaus",
+        "down_mbps": 50.0,
+        "up_mbps": 10.0,
+        "latency_ms": 31.25,
+        "online": null,
+        "active": null,
+        "stale": false,
+        "period_gb": null
+      }
+    },
+    "mqtt_discovery": [
+      [
+        "homeassistant/sensor/udm_wan/wan1_down/config",
+        {
+          "name": "Glasfaser \"1\" Download",
+          "unique_id": "udm_wan_wan1_down",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan1.down_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan1_up/config",
+        {
+          "name": "Glasfaser \"1\" Upload",
+          "unique_id": "udm_wan_wan1_up",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan1.up_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan1_ping/config",
+        {
+          "name": "Glasfaser \"1\" Ping",
+          "unique_id": "udm_wan_wan1_ping",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan1.latency_ms }}",
+          "unit_of_measurement": "ms",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "duration"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan2_down/config",
+        {
+          "name": "LTE Download",
+          "unique_id": "udm_wan_wan2_down",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan2.down_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan2_up/config",
+        {
+          "name": "LTE Upload",
+          "unique_id": "udm_wan_wan2_up",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan2.up_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan2_ping/config",
+        {
+          "name": "LTE Ping",
+          "unique_id": "udm_wan_wan2_ping",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan2.latency_ms }}",
+          "unit_of_measurement": "ms",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "duration"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan101_down/config",
+        {
+          "name": "Ferienhaus Download",
+          "unique_id": "udm_wan_wan101_down",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan101.down_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan101_up/config",
+        {
+          "name": "Ferienhaus Upload",
+          "unique_id": "udm_wan_wan101_up",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan101.up_mbps }}",
+          "unit_of_measurement": "Mbit/s",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "data_rate"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/wan101_ping/config",
+        {
+          "name": "Ferienhaus Ping",
+          "unique_id": "udm_wan_wan101_ping",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.wan101.latency_ms }}",
+          "unit_of_measurement": "ms",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "duration"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/loss/config",
+        {
+          "name": "Paketverlust",
+          "unique_id": "udm_wan_loss",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.quality.loss_pct }}",
+          "unit_of_measurement": "%",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "icon": "mdi:lan-disconnect"
+        }
+      ],
+      [
+        "homeassistant/sensor/udm_wan/jitter/config",
+        {
+          "name": "Jitter",
+          "unique_id": "udm_wan_jitter",
+          "state_topic": "udm_wan/state",
+          "value_template": "{{ value_json.quality.jitter_ms }}",
+          "unit_of_measurement": "ms",
+          "state_class": "measurement",
+          "availability_topic": "udm_wan/status",
+          "device": {
+            "identifiers": [
+              "udm_wan"
+            ],
+            "name": "UDM WAN Speed Monitor",
+            "manufacturer": "Radler Labs",
+            "model": "UDM WAN Speed Monitor"
+          },
+          "device_class": "duration"
+        }
+      ]
+    ]
+  }
+}

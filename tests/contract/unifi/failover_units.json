@@ -1,0 +1,74 @@
+{
+  "description": "Umschaltung per uplink.comment, Einheiten kbps/mbps, Latenz als Text, abgeschaltete Leitung.",
+  "input": {
+    "kind": "classic",
+    "now": 1773136800.0,
+    "health": {
+      "data": []
+    },
+    "device": {
+      "data": [
+        {
+          "type": "ucg",
+          "name": "Cloud Gateway",
+          "uplink": {
+            "comment": "WAN 2",
+            "rx_bytes-r": 1000,
+            "latency": "23 ms"
+          },
+          "wan1": {
+            "ifname": "eth8",
+            "up": false,
+            "rx_rate_kbps": 5
+          },
+          "wan2": {
+            "ifname": "eth9",
+            "up": true,
+            "ip": "100.64.1.2"
+          },
+          "wan3": {
+            "enable": false,
+            "rx_bytes-r": 5
+          },
+          "last_wan_status": {
+            "WAN": "offline",
+            "WAN2": "online"
+          },
+          "geo_info": {
+            "WAN2": {
+              "isp_name": "LTE Anbieter"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "timestamp": 1773136800.0,
+    "readings": [
+      {
+        "index": 1,
+        "down_bps": 0.0,
+        "up_bps": 0.0,
+        "latency_ms": null,
+        "online": false,
+        "active": false,
+        "ip": "",
+        "isp": "",
+        "source": "stat/device"
+      },
+      {
+        "index": 2,
+        "down_bps": 8000.0,
+        "up_bps": 0.0,
+        "latency_ms": 23.0,
+        "online": true,
+        "active": true,
+        "ip": "100.64.1.2",
+        "isp": "LTE Anbieter",
+        "source": "stat/device"
+      }
+    ],
+    "gateway": "Cloud Gateway"
+  }
+}

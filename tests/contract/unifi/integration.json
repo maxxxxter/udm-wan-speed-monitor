@@ -1,0 +1,57 @@
+{
+  "description": "Nur API-Schluessel ohne klassische Endpunkte: Integration-API, Gateway per features oder Modell, nur das aktive Uplink.",
+  "input": {
+    "kind": "integration",
+    "now": 1773136800.0,
+    "devices": [
+      {
+        "id": "ap-1",
+        "model": "U7 Pro",
+        "name": "Flur"
+      },
+      {
+        "id": "gw-1",
+        "model": "UCG Max",
+        "name": "Gateway",
+        "features": [
+          "switching"
+        ]
+      },
+      {
+        "id": "gw-2",
+        "model": "X",
+        "features": [
+          "Gateway"
+        ],
+        "name": "Echtes Gateway"
+      }
+    ],
+    "statistics": {
+      "uptimeSec": 100,
+      "uplink": {
+        "rxRateBps": 812000000,
+        "txRateBps": 41000000
+      }
+    }
+  },
+  "expected": {
+    "gateway_id": "gw-2",
+    "snapshot": {
+      "timestamp": 1773136800.0,
+      "readings": [
+        {
+          "index": 1,
+          "down_bps": 812000000.0,
+          "up_bps": 41000000.0,
+          "latency_ms": null,
+          "online": true,
+          "active": true,
+          "ip": "",
+          "isp": "",
+          "source": "integration"
+        }
+      ],
+      "gateway": "Echtes Gateway"
+    }
+  }
+}

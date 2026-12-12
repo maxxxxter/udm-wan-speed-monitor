@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Silberpfeil\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Silberpfeil"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Silberpfeil",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#14161a",
+      "title_bar": "#24272d",
+      "card": "#1d2026",
+      "graph_bg": "#17191e",
+      "grid": "#2c3038",
+      "border": "#6e7681",
+      "text": "#f4f6f8",
+      "muted": "#9aa3ae",
+      "down": "#e6eaef",
+      "up": "#8fb3d9",
+      "ping": "#d4b26a",
+      "plan": "#c3cad3",
+      "ok": "#8fd6b4",
+      "warning": "#e2b85c",
+      "error": "#ef7a72",
+      "accent": "#cfd6de"
+    },
+    "font": "Bahnschrift",
+    "number_scale": 1.05,
+    "graph_style": "line",
+    "finish": "metal",
+    "line_width": 2.2,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 14,
+    "opacity": 1.0
+  }
+}

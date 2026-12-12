@@ -1,0 +1,65 @@
+{
+  "description": "Grossverbraucher: Anteil, Blitz ab 50 %, Flamme gross auf Platz 1 und klein danach, nur ab Mindestverkehr.",
+  "input": {
+    "kind": "classify",
+    "reference_bps": 1000000000.0,
+    "heavy_share": 0.25,
+    "heavy_min_bps": 10000000.0,
+    "clients": [
+      {
+        "name": "Gaming-PC",
+        "down_bps": 600000000.0,
+        "up_bps": 20000000.0
+      },
+      {
+        "name": "NAS",
+        "down_bps": 50000000.0,
+        "up_bps": 250000000.0
+      },
+      {
+        "name": "Handy",
+        "down_bps": 5000000.0,
+        "up_bps": 1000000.0
+      },
+      {
+        "name": "TV",
+        "down_bps": 2000000000.0,
+        "up_bps": 0
+      }
+    ]
+  },
+  "expected": [
+    {
+      "name": "Gaming-PC",
+      "down_bps": 600000000.0,
+      "up_bps": 20000000.0,
+      "share": 0.62,
+      "hot": true,
+      "flame": "big"
+    },
+    {
+      "name": "NAS",
+      "down_bps": 50000000.0,
+      "up_bps": 250000000.0,
+      "share": 0.3,
+      "hot": false,
+      "flame": "small"
+    },
+    {
+      "name": "Handy",
+      "down_bps": 5000000.0,
+      "up_bps": 1000000.0,
+      "share": 0.006,
+      "hot": false,
+      "flame": null
+    },
+    {
+      "name": "TV",
+      "down_bps": 2000000000.0,
+      "up_bps": 0,
+      "share": 1.0,
+      "hot": true,
+      "flame": "small"
+    }
+  ]
+}

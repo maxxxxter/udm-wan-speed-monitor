@@ -1,0 +1,10 @@
+{
+  "description": "Echte Signatur von SHA256SUMS.txt aus Release 2.0.7 mit dem Projektschluessel: gueltig.",
+  "input": {
+    "kind": "signature",
+    "trusted": true,
+    "message_b64": "M2E5ZDk2NjYxOTQwZDdhZGNmY2ZlN2FlZDU3NWNmMTBlNDJlYzZiMGU4Y2QyMGE1ZDRhZTA4M2IwZWQwOGI1MyAqdWRtLXdhbi1zcGVlZC1tb25pdG9yLTIuMC43LmV4ZQ0KZGJjZjQ0NWI5ZTg4ZjQ2NTRmOWIyYmQwMDVhNTNmYmZjYThjYzU2NTJhODZjZTI5NDAwZmM5MjlhNjU0YzBiMSAqVURNLVdBTi1TcGVlZC1Nb25pdG9yLTIuMC43Lm1zaQ0KZDdhOTA2MmIwMTVkNTRlODA2N2M1YjY5YTc3ZTY2NmRiY2E4YjAwZTllMzU4NjQ4MTAzMjViNjkxMWRmNWE3YiAqdWRtLXdhbi1zcGVlZC1tb25pdG9yLTIuMC43LXBvcnRhYmxlLnppcA0K",
+    "signature_b64": "VuyB9wzS1Rxj0KcmW+FBh/6PiluMVITSWfhrnP5bBJqVmjCdTJ+TMRuN3zZ+bO3s1ormJJNulKg2MF4ZeIDyAA=="
+  },
+  "expected": true
+}

@@ -1,0 +1,55 @@
+{
+  "description": "Import einer Datei fuer einen anderen Router: Passwort, Schluessel und Fingerabdruck werden nicht uebernommen, der eigene TLS-Modus bleibt.",
+  "input": {
+    "mode": "import",
+    "keys": [
+      "host",
+      "username",
+      "password",
+      "api_key",
+      "tls_fingerprint",
+      "tls_mode",
+      "mqtt_password",
+      "webhook_url",
+      "theme",
+      "routers",
+      "router_next_id"
+    ],
+    "current": {
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "password": "alt",
+      "api_key": "",
+      "tls_fingerprint": "abababababababababababababababababababababababababababababababab",
+      "tls_mode": "pin",
+      "mqtt_host": "broker",
+      "mqtt_password": "mq",
+      "webhook_url": "https://ntfy.sh/a",
+      "routers": [],
+      "router_next_id": 1
+    },
+    "file": {
+      "udm_wan_speed_monitor_settings": 1,
+      "host": "192.168.50.1",
+      "username": "monitor",
+      "tls_mode": "off",
+      "theme": "Graphit",
+      "password": "fremd",
+      "webhook_url": "https://boese.example",
+      "mqtt_host": "anderer-broker"
+    }
+  },
+  "expected": {
+    "host": "192.168.50.1",
+    "username": "monitor",
+    "password": "",
+    "api_key": "",
+    "tls_fingerprint": "",
+    "tls_mode": "pin",
+    "mqtt_password": "",
+    "webhook_url": "https://ntfy.sh/a",
+    "theme": "Graphit",
+    "routers": [],
+    "router_next_id": 1
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "description": "Nur ein Name: alles andere vom Standard-Theme UniFi.",
+  "input": {
+    "raw": {
+      "name": "Nur Name"
+    }
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Nur Name",
+    "author": "",
+    "dark": true,
+    "colors": {
+      "background": "#0b0f17",
+      "title_bar": "#111826",
+      "card": "#151c28",
+      "graph_bg": "#0f1520",
+      "grid": "#1f2a3a",
+      "border": "#243145",
+      "text": "#e8eef7",
+      "muted": "#7b8aa3",
+      "down": "#4797ff",
+      "up": "#7ad3ff",
+      "ping": "#f5a524",
+      "plan": "#c084fc",
+      "ok": "#34d399",
+      "warning": "#fbbf24",
+      "error": "#f87171",
+      "accent": "#4797ff"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.0,
+    "graph_style": "area",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 12,
+    "opacity": 1.0
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "SHA256SUMS.txt (echtes Release 2.0.7): Summe zur EXE finden, Gross-/Kleinschreibung des Namens zaehlt.",
+  "input": {
+    "kind": "expected_hash",
+    "sums": "3a9d96661940d7adcfcfe7aed575cf10e42ec6b0e8cd20a5d4ae083b0ed08b53 *udm-wan-speed-monitor-2.0.7.exe\r\ndbcf445b9e88f4654f9b2bd005a53fbfca8cc5652a86ce29400fc929a654c0b1 *UDM-WAN-Speed-Monitor-2.0.7.msi\r\nd7a9062b015d54e8067c5b69a77e666dbca8b00e9e35864810325b6911df5a7b *udm-wan-speed-monitor-2.0.7-portable.zip\r\nzz  falsch.exe\n",
+    "names": [
+      "udm-wan-speed-monitor-2.0.7.exe",
+      "UDM-WAN-Speed-Monitor-2.0.7.msi",
+      "UDM-WAN-SPEED-MONITOR-2.0.7.EXE",
+      "falsch.exe",
+      "fehlt.exe"
+    ]
+  },
+  "expected": {
+    "udm-wan-speed-monitor-2.0.7.exe": "3a9d96661940d7adcfcfe7aed575cf10e42ec6b0e8cd20a5d4ae083b0ed08b53",
+    "UDM-WAN-Speed-Monitor-2.0.7.msi": "dbcf445b9e88f4654f9b2bd005a53fbfca8cc5652a86ce29400fc929a654c0b1",
+    "UDM-WAN-SPEED-MONITOR-2.0.7.EXE": null,
+    "falsch.exe": null,
+    "fehlt.exe": null
+  }
+}

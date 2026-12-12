@@ -60,7 +60,7 @@ def test_prometheus_text():
     state = {'wans': [{'index': 1, 'name': 'Glas"faser', 'down_bps': 5e8, 'up_bps': 1e8, 'latency_ms': 9.5, 'online': True,
                        'active': True, 'period_bytes': None}], 'quality': {'rtt_ms': 10.0, 'jitter_ms': 1.0, 'loss_pct': 0.0}}
     text = exporters.prometheus_text(state)
-    assert 'udm_wan_download_bps{wan="1",name="Glas\\"faser"} 5e+08' in text
+    assert 'udm_wan_download_bps{wan="1",name="Glas\\"faser"} 500000000' in text
     assert 'udm_wan_up{wan="1",name="Glas\\"faser"} 1' in text
     assert 'udm_internet_loss_percent 0' in text and 'period_bytes' not in text
 
@@ -545,3 +545,18 @@ def test_update_swap_script_waits_without_console_and_retries(tmp_path, monkeypa
     assert script.count('PING.EXE" -n 2 127.0.0.1') == 2 and 'find.exe" " ' in script
     assert 'goto place' in script and 'move /y "%CUR%" "%CUR%.old"' in script
     assert calls and calls[0][1]['stdin'] is subprocess.DEVNULL
+
+
+def test_prometheus_keeps_full_precision():
+    from wanmonitor.exporters import prometheus_text
+    text = prometheus_text({'wans': [{'index': 1, 'name': 'WAN', 'down_bps': 912345678, 'up_bps': 0.5, 'active': True,
+                                      'period_bytes': 1234567890123}]})
+    assert 'udm_wan_download_bps{wan="1",name="WAN"} 912345678\n' in text
+    assert 'udm_wan_upload_bps{wan="1",name="WAN"} 0.5\n' in text
+    assert 'udm_wan_period_bytes{wan="1",name="WAN"} 1234567890123\n' in text
+
+
+def test_routers_beyond_non_objects_are_kept():
+    from wanmonitor import config as cfg
+    raw = {'router_next_id': 10, 'routers': ['kaputt', 7, {'id': 1}, {'id': 2}, {'id': 3}, {'id': 4}, {'id': 5}]}
+    assert [r['id'] for r in cfg.normalize(raw)['routers']] == [1, 2, 3, 4]

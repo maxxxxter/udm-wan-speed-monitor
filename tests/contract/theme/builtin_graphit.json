@@ -1,0 +1,45 @@
+{
+  "description": "Eingebautes Theme \"Graphit\" (Werte, die jede Fassung genauso mitliefern muss).",
+  "input": {
+    "builtin": "Graphit"
+  },
+  "expected": {
+    "schema": 1,
+    "name": "Graphit",
+    "author": "Marc Radler",
+    "dark": true,
+    "colors": {
+      "background": "#1b1b1d",
+      "title_bar": "#141416",
+      "card": "#262629",
+      "graph_bg": "#202023",
+      "grid": "#333338",
+      "border": "#3a3a3f",
+      "text": "#f1f1f1",
+      "muted": "#8c8c92",
+      "down": "#f2f2f2",
+      "up": "#9a9aa0",
+      "ping": "#e4002b",
+      "plan": "#e4002b",
+      "ok": "#34d399",
+      "warning": "#fbbf24",
+      "error": "#f87171",
+      "accent": "#e4002b"
+    },
+    "font": "Segoe UI",
+    "number_scale": 1.0,
+    "graph_style": "line",
+    "finish": "flat",
+    "line_width": 2.0,
+    "grid_lines": 4,
+    "show_axis": true,
+    "show_plan_line": true,
+    "show_ping": true,
+    "show_device_icons": true,
+    "show_heat_marks": true,
+    "rain": false,
+    "layout": "standard",
+    "radius": 4,
+    "opacity": 1.0
+  }
+}

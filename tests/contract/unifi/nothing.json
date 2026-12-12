@@ -1,0 +1,14 @@
+{
+  "description": "Keine verwertbaren Daten: kein Snapshot.",
+  "input": {
+    "kind": "classic",
+    "device": {
+      "data": []
+    },
+    "health": {
+      "data": []
+    },
+    "now": 1773136800.0
+  },
+  "expected": null
+}

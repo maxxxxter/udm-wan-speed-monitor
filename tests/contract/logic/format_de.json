@@ -1,0 +1,211 @@
+{
+  "description": "Anzeige von Raten und Datenmengen in allen Einheiten, Sprache de (Dezimal- und Tausenderzeichen). Enthält exakte Halbe (0,125 bit/s, 0,25 B): gerundet wird zur geraden Ziffer.",
+  "input": {
+    "kind": "format",
+    "language": "de",
+    "units": [
+      "bits",
+      "bps",
+      "mbit",
+      "gbit",
+      "bytes",
+      "mbyte",
+      "bytes_bin"
+    ],
+    "rates": [
+      null,
+      0,
+      0.125,
+      950,
+      12345,
+      250000000.0,
+      999400000.0,
+      1500000000.0,
+      419430400
+    ],
+    "bytes": [
+      0,
+      0.25,
+      999,
+      1500,
+      12345678,
+      5500000000.0,
+      1200000000000.0,
+      1073741824
+    ]
+  },
+  "expected": {
+    "bits": {
+      "rate": [
+        "--",
+        "0,00 bit/s",
+        "0,12 bit/s",
+        "950 bit/s",
+        "12,3 kbit/s",
+        "250 Mbit/s",
+        "999 Mbit/s",
+        "1,50 Gbit/s",
+        "419 Mbit/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "bps": {
+      "rate": [
+        "--",
+        "0,00 bps",
+        "0,12 bps",
+        "950 bps",
+        "12,3 kbps",
+        "250 Mbps",
+        "999 Mbps",
+        "1,50 Gbps",
+        "419 Mbps"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "mbit": {
+      "rate": [
+        "--",
+        "0,00 Mbit/s",
+        "0,00 Mbit/s",
+        "0,00 Mbit/s",
+        "0,01 Mbit/s",
+        "250 Mbit/s",
+        "999 Mbit/s",
+        "1.500 Mbit/s",
+        "419 Mbit/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "gbit": {
+      "rate": [
+        "--",
+        "0,00 Gbit/s",
+        "0,00 Gbit/s",
+        "0,00 Gbit/s",
+        "0,00 Gbit/s",
+        "0,25 Gbit/s",
+        "1,00 Gbit/s",
+        "1,50 Gbit/s",
+        "0,42 Gbit/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "bytes": {
+      "rate": [
+        "--",
+        "0,00 B/s",
+        "0,02 B/s",
+        "119 B/s",
+        "1,54 kB/s",
+        "31,2 MB/s",
+        "125 MB/s",
+        "188 MB/s",
+        "52,4 MB/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "mbyte": {
+      "rate": [
+        "--",
+        "0,00 MB/s",
+        "0,00 MB/s",
+        "0,00 MB/s",
+        "0,00 MB/s",
+        "31,2 MB/s",
+        "125 MB/s",
+        "188 MB/s",
+        "52,4 MB/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 kB",
+        "12,3 MB",
+        "5,5 GB",
+        "1,2 TB",
+        "1,1 GB"
+      ]
+    },
+    "bytes_bin": {
+      "rate": [
+        "--",
+        "0,00 B/s",
+        "0,02 B/s",
+        "119 B/s",
+        "1,51 KiB/s",
+        "29,8 MiB/s",
+        "119 MiB/s",
+        "179 MiB/s",
+        "50,0 MiB/s"
+      ],
+      "bytes": [
+        "0,0 B",
+        "0,2 B",
+        "999 B",
+        "1,5 KiB",
+        "11,8 MiB",
+        "5,1 GiB",
+        "1,1 TiB",
+        "1,0 GiB"
+      ]
+    },
+    "short": [
+      "--",
+      "0",
+      "0",
+      "950",
+      "12k",
+      "250M",
+      "999M",
+      "1.5G",
+      "419M"
+    ]
+  }
+}
