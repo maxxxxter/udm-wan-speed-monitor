@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 import sys
+import time
+import uuid
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent.parent
@@ -23,7 +25,7 @@ def backup_path(path: Path) -> Path:
 
 
 CLASSIC_NAME = 'UDM WAN Speed Monitor'
-MIGRATE_DIRS = ('themes', 'locales')   # dazu history.sqlite (per SQLite-Sicherung) und zuletzt config.json
+MIGRATE_DIRS = ('themes', 'locales')   # dazu history.sqlite (Momentaufnahme) und config.json
 _store_dir: Path | None = None
 _store_checked = False
 
@@ -47,54 +49,102 @@ def store_data_dir() -> Path | None:
     return _store_dir
 
 
-def migrate_classic(source: Path, target: Path) -> bool:
-    """Beim ersten Start der Store-Fassung die Daten einer vorher installierten EXE/MSI-Fassung übernehmen
-    (Kopie, das Original bleibt). Nur wenn am Ziel noch keine Einstellungen liegen.
+MIGRATED_MARK = '.migrated'
+MIGRATE_LOCK = 'migrate.lock'
+MIGRATE_LOCK_STALE = 600   # Sekunden; eine ältere Sperre stammt von einem abgestürzten Start
 
-    Der Verlauf wird per SQLite-Sicherung kopiert, damit er auch dann stimmig ist, wenn die alte Fassung
-    gerade läuft und schreibt. config.json kommt zuletzt und markiert die fertige Übernahme: Scheitert
-    vorher etwas Vorübergehendes (Datei gesperrt), wird beim nächsten Start neu versucht."""
-    import shutil
-    import sqlite3
-    if (target / 'config.json').exists() or not (source / 'config.json').is_file():
-        return False
-    for name in MIGRATE_DIRS:
-        if (source / name).is_dir():
-            try:
-                shutil.copytree(source / name, target / name, dirs_exist_ok=True)
-            except OSError:
-                return False
-    history = source / 'history.sqlite'
-    if history.is_file():
-        partial = target / 'history.sqlite.migrating'
-        partial.unlink(missing_ok=True)
+
+def _take_lock(target: Path) -> Path | None:
+    lock = target / MIGRATE_LOCK
+    for _attempt in range(2):
         try:
-            src = sqlite3.connect(f'{history.as_uri()}?mode=ro', uri=True, timeout=10)
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return lock
+        except FileExistsError:
             try:
-                dst = sqlite3.connect(partial)
-                try:
-                    src.backup(dst)
-                finally:
-                    dst.close()
-            finally:
-                src.close()
-            partial.replace(target / 'history.sqlite')
-        except sqlite3.DatabaseError as exc:
-            partial.unlink(missing_ok=True)
-            if 'locked' in str(exc).lower() or 'busy' in str(exc).lower():
-                return False   # alte Fassung hält die Datenbank gerade fest: beim nächsten Start erneut
-            # sonst ist der alte Verlauf kaputt: ohne ihn weiter, die Einstellungen sind wichtiger
+                if time.time() - lock.stat().st_mtime < MIGRATE_LOCK_STALE:
+                    return None   # ein zweiter Start übernimmt gerade
+                lock.unlink()
+            except OSError:
+                return None
         except OSError:
-            partial.unlink(missing_ok=True)
-            return False
-    tmp = target / 'config.json.migrating'
+            return None
+    return None
+
+
+def _unique(target: Path, name: str) -> Path:
+    return target / f'{name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.migrating'
+
+
+def _discard(path: Path) -> None:
     try:
-        shutil.copy2(source / 'config.json', tmp)
-        tmp.replace(target / 'config.json')
+        path.unlink(missing_ok=True)
     except OSError:
-        tmp.unlink(missing_ok=True)
+        pass
+
+
+def _copy_history(source: Path, target: Path) -> bool:
+    """Verlauf als stimmige Momentaufnahme kopieren (VACUUM INTO über eine Nur-Lese-Verbindung). Die Wartezeit
+    auf Sperren begrenzt busy_timeout. True: kopiert oder alter Verlauf unbrauchbar. False: später erneut."""
+    import sqlite3
+    history = source / 'history.sqlite'
+    if not history.is_file() or (target / 'history.sqlite').exists():
+        return True   # nichts da, oder die Store-Fassung führt schon einen eigenen Verlauf
+    partial = _unique(target, 'history.sqlite')
+    try:
+        src = sqlite3.connect(f'{history.resolve().as_uri()}?mode=ro', uri=True, timeout=5)
+        try:
+            src.execute('VACUUM INTO ?', (str(partial),))
+        finally:
+            src.close()
+        partial.replace(target / 'history.sqlite')
+        return True
+    except sqlite3.DatabaseError as exc:
+        _discard(partial)
+        text = str(exc).lower()
+        return 'malformed' in text or 'not a database' in text   # kaputt: ohne Verlauf weiter, sonst erneut
+    except OSError:
+        _discard(partial)
         return False
-    return True
+
+
+def migrate_classic(source: Path, target: Path) -> bool:
+    """Beim Start der Store-Fassung die Daten einer vorher installierten EXE/MSI-Fassung übernehmen (Kopie, das
+    Original bleibt). Fertig ist die Übernahme erst mit der Marke ``.migrated``; bis dahin wird bei jedem Start
+    erneut versucht, aber nie etwas überschrieben, das die Store-Fassung schon selbst angelegt hat. Eine
+    Sperrdatei verhindert, dass zwei gleichzeitige Starts sich in die Quere kommen. True = jetzt abgeschlossen."""
+    import shutil
+    if (target / MIGRATED_MARK).exists() or not (source / 'config.json').is_file():
+        return False
+    lock = _take_lock(target)
+    if lock is None:
+        return False
+    try:
+        if (target / MIGRATED_MARK).exists():
+            return False
+        for name in MIGRATE_DIRS:
+            if (source / name).is_dir():
+                try:
+                    shutil.copytree(source / name, target / name, dirs_exist_ok=True)
+                except OSError:
+                    return False
+        if not _copy_history(source, target):
+            return False
+        if not (target / 'config.json').exists():
+            tmp = _unique(target, 'config.json')
+            try:
+                shutil.copy2(source / 'config.json', tmp)
+                tmp.replace(target / 'config.json')
+            except OSError:
+                _discard(tmp)
+                return False
+        try:
+            (target / MIGRATED_MARK).write_text(time.strftime('%Y-%m-%d %H:%M:%S'), encoding='utf-8')
+        except OSError:
+            return False
+        return True
+    finally:
+        _discard(lock)
 
 
 def data_dir() -> Path:

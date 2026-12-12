@@ -144,3 +144,48 @@ def test_listing_fills_exported_csv():
     assert rows[3][5] == listing['en']['keywords'][6]
     assert rows[4][4] == 'alt.png'   # Bilder bleiben, wie sie sind
     assert len(filled) == 9
+
+
+def test_migrate_retry_keeps_store_config(tmp_path, monkeypatch):
+    import sqlite3
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{"host": "alt"}', encoding='utf-8')
+    db = sqlite3.connect(source / 'history.sqlite')
+    db.execute('CREATE TABLE t (x)')
+    db.commit()
+    db.close()
+    real_connect = sqlite3.connect
+
+    def unavailable(*args, **kwargs):
+        if 'mode=ro' in str(args[0]):
+            raise sqlite3.OperationalError('unable to open database file')
+        return real_connect(*args, **kwargs)
+    monkeypatch.setattr(sqlite3, 'connect', unavailable)
+    assert paths.migrate_classic(source, target) is False   # E/A-Fehler gilt nicht als kaputt
+    (target / 'config.json').write_text('{"host": "store"}', encoding='utf-8')   # App lief inzwischen und speicherte
+    monkeypatch.setattr(sqlite3, 'connect', real_connect)
+    assert paths.migrate_classic(source, target) is True
+    assert 'store' in (target / 'config.json').read_text(encoding='utf-8')   # nie überschrieben
+    assert (target / 'history.sqlite').exists()   # Verlauf nachgeholt
+    assert paths.migrate_classic(source, target) is False   # Marke gesetzt: fertig
+
+
+def test_migrate_respects_lock(tmp_path):
+    import os
+    import time
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{}', encoding='utf-8')
+    lock = target / paths.MIGRATE_LOCK
+    lock.write_text('', encoding='utf-8')
+    assert paths.migrate_classic(source, target) is False   # anderer Start übernimmt gerade
+    assert not (target / 'config.json').exists()
+    old = time.time() - paths.MIGRATE_LOCK_STALE - 5
+    os.utime(lock, (old, old))
+    assert paths.migrate_classic(source, target) is True   # verwaiste Sperre wird aufgeräumt
+    assert not lock.exists()
