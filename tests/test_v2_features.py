@@ -529,3 +529,18 @@ def test_radler_labs_theme_and_bundled_font():
     fonts = APP_DIR / 'wanmonitor' / 'fonts'
     assert (fonts / 'MartianMono-Regular.ttf').is_file() and (fonts / 'MartianMono-Bold.ttf').is_file()
     assert (fonts / 'OFL.txt').is_file()
+
+
+def test_update_swap_script_waits_without_console_and_retries(tmp_path, monkeypatch):
+    import subprocess
+    from wanmonitor import updates
+    calls = []
+    monkeypatch.setattr(subprocess, 'Popen', lambda *a, **k: calls.append((a, k)))
+    new = tmp_path / 'udm-wan-speed-monitor-9.9.9.exe.download'
+    new.write_bytes(b'x')
+    updates.apply_on_exit(new)
+    script = new.with_suffix('.cmd').read_bytes().decode('cp850')
+    assert 'timeout' not in script            # bricht ohne Konsole sofort ab
+    assert script.count('PING.EXE" -n 2 127.0.0.1') == 2 and 'find.exe" " ' in script
+    assert 'goto place' in script and 'move /y "%CUR%" "%CUR%.old"' in script
+    assert calls and calls[0][1]['stdin'] is subprocess.DEVNULL

@@ -13,6 +13,9 @@ Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start
 **Neu**
 - Theme „Radler Labs“: Farben und Schrift wie radler-labs.de, dunkles Blau, ein UniFi-Blau als Akzent, eckig. Die Schrift Martian Mono (SIL Open Font License) reist in der App mit und wird nicht installiert
 
+**Behoben**
+- Die eingebaute Update-Funktion tauscht die Programmdatei wieder zuverlässig aus: Sie wartet, bis die App beendet ist, und startet danach die neue Version. Bisher konnte nach dem Update die alte Version weiterlaufen
+
 **Verbessert**
 - Ein eigenes Theme, das zufällig so heißt wie ein neues eingebautes, heißt jetzt „… (eigen)“ und behält gespeicherte Änderungen
 
