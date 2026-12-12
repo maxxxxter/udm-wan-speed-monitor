@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -249,6 +250,17 @@ def _normalize_map(key: str, value: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _keep_broken(path: Path) -> None:
+    """Beschaedigte Einstellungen beiseitelegen, damit das naechste Speichern sie nicht ueberschreibt."""
+    if isinstance(path, Path) and path.is_file():
+        backup = path.with_name(f'{path.name}.broken-{time.strftime("%Y%m%d-%H%M%S")}')
+        try:
+            path.replace(backup)
+            log.warning('Beschaedigte Einstellungen gesichert als %s', backup.name)
+        except OSError as exc:
+            log.warning('Beschaedigte Einstellungen nicht gesichert: %s', exc)
+
+
 def load() -> dict[str, Any]:
     path = paths.config_path()
     if not path.exists():
@@ -266,6 +278,7 @@ def load() -> dict[str, Any]:
             loaded = json.loads(path.read_text(encoding='utf-8-sig'))
         except (OSError, ValueError) as exc:
             log.warning('Einstellungen nicht lesbar, Standardwerte werden genutzt: %s', exc)
+            _keep_broken(path)
     if not isinstance(loaded, dict):
         loaded = {}
     config = normalize(loaded)

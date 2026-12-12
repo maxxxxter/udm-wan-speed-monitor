@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import sqlite3
 import time
 from dataclasses import dataclass
@@ -19,6 +20,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from unifi_core.model import Snapshot
+
+log = logging.getLogger(__name__)
 
 BUCKET = 10
 
@@ -37,10 +40,36 @@ class Event:
         return None if self.end is None else max(0.0, self.end - self.start)
 
 
+def open_history(path: Path | str, days: int = 30) -> History:
+    """Oeffnet den Verlauf. Ist die Datenbank beschaedigt, wird sie als .broken-<Zeit> beiseitegelegt
+    (nicht geloescht) und ein neuer, leerer Verlauf angelegt, statt den Verlauf dauerhaft abzuschalten."""
+    try:
+        return History(path, days)
+    except sqlite3.DatabaseError as exc:
+        if str(path) == ':memory:':
+            raise
+        source = Path(path)
+        backup = source.with_name(f'{source.name}.broken-{time.strftime("%Y%m%d-%H%M%S")}')
+        log.warning('Verlauf beschaedigt (%s), lege ihn als %s beiseite', exc, backup.name)
+        source.replace(backup)
+        for suffix in ('-wal', '-shm'):
+            side = source.with_name(source.name + suffix)
+            if side.exists():
+                side.replace(backup.with_name(backup.name + suffix))
+        return History(path, days)
+
+
 class History:
     def __init__(self, path: Path | str, days: int = 30) -> None:
         self.days = days
         self.db = sqlite3.connect(str(path))
+        try:
+            self._setup()
+        except sqlite3.Error:
+            self.db.close()
+            raise
+
+    def _setup(self) -> None:
         self.db.execute('PRAGMA journal_mode=WAL')
         self.db.executescript(
             'CREATE TABLE IF NOT EXISTS samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL,'

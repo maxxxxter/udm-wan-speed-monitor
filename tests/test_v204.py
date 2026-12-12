@@ -169,3 +169,29 @@ def test_diagnosis_redacts_secrets():
     assert dev['vap_table'][0]['x_passphrase'] == '***' and dev['vap_table'][0]['num_sta'] == 3
     assert dev['name'] == 'UDM' and dev['wan1'] == {'ip': '1.2.3.4'}
     assert raw['data'][0]['x_authkey'] == 'abc'   # Original unveraendert
+
+
+def test_broken_config_is_kept_aside(tmp_path, monkeypatch):
+    from wanmonitor import config as cfg
+    from wanmonitor import paths
+    target = tmp_path / 'config.json'
+    target.write_text('{kaputt', encoding='utf-8')
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+    monkeypatch.setattr(paths, 'legacy_config_paths', lambda: [])
+    loaded = cfg.load()
+    assert loaded['poll_seconds'] > 0
+    assert not target.exists()
+    backups = list(tmp_path.glob('config.json.broken-*'))
+    assert len(backups) == 1 and backups[0].read_text(encoding='utf-8') == '{kaputt'
+
+
+def test_broken_history_db_is_replaced(tmp_path):
+    from wanmonitor.history import open_history
+    db = tmp_path / 'history.db'
+    db.write_bytes(b'das ist keine sqlite-datei' * 100)
+    hist = open_history(db, 30)
+    try:
+        assert hist.wan_indexes() == [] or list(hist.wan_indexes()) == []
+    finally:
+        hist.close()
+    assert list(tmp_path.glob('history.db.broken-*'))

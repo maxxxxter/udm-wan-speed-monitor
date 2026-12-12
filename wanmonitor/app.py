@@ -20,7 +20,7 @@ from unifi_core.client import short_fp
 
 from . import APP_NAME, AUTHOR, PUBLISHER, WEBSITE, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
 from .alerts import AlertEngine, Notification, send_webhook
-from .history import History
+from .history import History, open_history
 from .quality import Pinger, bufferbloat_grade, summarize
 from .shaping import BAD_GRADES, baseline, diagnose
 from unifi_core.plaintext import PlaintextWatcher, names_missing, plaintext_usage
@@ -58,12 +58,15 @@ class App:
         self.history: History | None = None
         if self.config['history_enabled']:
             try:
-                self.history = History(paths.history_path() if not demo else ':memory:', self.config['history_days'])
+                self.history = open_history(paths.history_path() if not demo else ':memory:', self.config['history_days'])
                 self.history.prune()
                 # Kennungen mit vorhandenem Verlauf (auch von frueher entfernten Routern) nicht neu vergeben
                 cfg.reserve_router_ids(self.config, self.history.wan_indexes())
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
+                if self.history is not None:
+                    self.history.close()
+                self.history = None
         self.alerts = AlertEngine(self.config, self._names())
         self.live: dict[int, deque[Point]] = {}
         self.snapshot: Snapshot | None = None
@@ -848,7 +851,7 @@ class App:
         self.root.attributes('-topmost', bool(self.config['always_on_top']))
         if self.history is None and self.config['history_enabled']:
             try:
-                self.history = History(paths.history_path(), self.config['history_days'])
+                self.history = open_history(paths.history_path(), self.config['history_days'])
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         elif self.history is not None and not self.config['history_enabled']:
