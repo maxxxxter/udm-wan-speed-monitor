@@ -435,5 +435,8 @@
  "Suche …": "檢查中 …",
  "GitHub nicht erreichbar: {e}": "無法連線 GitHub：{e}",
  "Du hast die neueste Version ({v}).": "已是最新版本（{v}）。",
- "Neue Version {v} verfügbar.": "有新版本 {v}。"
+ "Neue Version {v} verfügbar.": "有新版本 {v}。",
+ "Bild nicht gespeichert: {e}": "圖片未儲存：{e}",
+ "DNS-Check fehlgeschlagen: {e}": "DNS 檢查失敗：{e}",
+ "Diagnose nicht gespeichert: {e}": "診斷未儲存：{e}"
 }

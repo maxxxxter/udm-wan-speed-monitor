@@ -87,6 +87,19 @@ class _PinningHandler(request.HTTPSHandler):
         return self.do_open(Connection, req, context=client.ssl_context)
 
 
+_SECRET_HINTS = ('pass', 'secret', 'token', 'key', 'psk', 'auth', 'cookie', 'csrf', 'cert', 'private')
+
+
+def redact(value: Any) -> Any:
+    """Ersetzt Werte von Feldern, die nach Geheimnis klingen (x_authkey, x_passphrase, wpa_psk ...), durch '***'."""
+    if isinstance(value, dict):
+        return {k: ('***' if isinstance(k, str) and any(h in k.lower() for h in _SECRET_HINTS) and value[k] not in (None, '', [], {})
+                    else redact(value[k])) for k in value}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
 def describe_connection_error(host: str, reason: object) -> str:
     """Verstaendliche Meldung fuer Verbindungsfehler: falscher Port, kein HTTPS, Zertifikat."""
     if isinstance(reason, ssl.SSLCertVerificationError):
@@ -316,10 +329,10 @@ class UdmClient:
             return []
 
     def raw(self) -> dict[str, Any]:
-        """Rohdaten fuer die Diagnose-Datei."""
+        """Rohdaten fuer die Diagnose-Datei, ohne Schluessel und Passwoerter (die Datei wird oft in Issues geteilt)."""
         data = {'device': self.api('stat/device'), 'health': self.api('stat/health')}
         data['stadpi'] = self.dpi_by_app()
-        return data
+        return redact(data)
 
     def start_speedtest(self) -> None:
         try:

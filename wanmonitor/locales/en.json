@@ -435,5 +435,8 @@
  "Suche …": "Checking …",
  "GitHub nicht erreichbar: {e}": "GitHub not reachable: {e}",
  "Du hast die neueste Version ({v}).": "You have the latest version ({v}).",
- "Neue Version {v} verfügbar.": "New version {v} available."
+ "Neue Version {v} verfügbar.": "New version {v} available.",
+ "Bild nicht gespeichert: {e}": "Image not saved: {e}",
+ "DNS-Check fehlgeschlagen: {e}": "DNS check failed: {e}",
+ "Diagnose nicht gespeichert: {e}": "Diagnostics not saved: {e}"
 }

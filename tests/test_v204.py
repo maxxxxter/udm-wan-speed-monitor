@@ -157,3 +157,15 @@ def test_ping_target_rejects_options_and_garbage():
     assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
     assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'
     assert icmp_ping('-t') is None
+
+
+def test_diagnosis_redacts_secrets():
+    from unifi_core.client import redact
+    raw = {'data': [{'name': 'UDM', 'x_authkey': 'abc', 'x_ssh_hostkey_fingerprint': 'fp', 'mac': 'aa',
+                     'vap_table': [{'essid': 'Heim', 'x_passphrase': 'geheim', 'num_sta': 3}], 'wan1': {'ip': '1.2.3.4'}}]}
+    out = redact(raw)
+    dev = out['data'][0]
+    assert dev['x_authkey'] == '***' and dev['x_ssh_hostkey_fingerprint'] == '***'
+    assert dev['vap_table'][0]['x_passphrase'] == '***' and dev['vap_table'][0]['num_sta'] == 3
+    assert dev['name'] == 'UDM' and dev['wan1'] == {'ip': '1.2.3.4'}
+    assert raw['data'][0]['x_authkey'] == 'abc'   # Original unveraendert

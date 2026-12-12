@@ -903,7 +903,13 @@ class App:
                 client.logout()
             except Exception as exc:
                 info['error'] = str(exc)
-            Path(target).write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
+            try:
+                Path(target).write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
+            except OSError as exc:   # Platte voll, keine Rechte, Ordner weg
+                log.warning('Diagnose nicht gespeichert: %s', exc)
+                text = _('Diagnose nicht gespeichert: {e}').format(e=exc)
+                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                return
             self.root.after(0, lambda: self.status(_('Diagnose gespeichert: {p}').format(p=target), 'ok', hold=15))
 
         threading.Thread(target=run, daemon=True).start()
@@ -1293,7 +1299,11 @@ class App:
                                               filetypes=[('PNG', '*.png')])
         if not target:
             return
-        share_card.save(test, self.theme, self.wan_label(test['wan']), Path(target), cfg.plan_for(self.config, test['wan'], 'down') / 1e6)
+        try:
+            share_card.save(test, self.theme, self.wan_label(test['wan']), Path(target), cfg.plan_for(self.config, test['wan'], 'down') / 1e6)
+        except OSError as exc:
+            self.status(_('Bild nicht gespeichert: {e}').format(e=exc), 'error', hold=20)
+            return
         self.status(_('Bild gespeichert: {p}').format(p=target), 'ok', hold=15)
         if sys.platform == 'win32':
             import os
@@ -1306,7 +1316,13 @@ class App:
         self.status(_('DNS-Check läuft …'), 'muted', hold=30)
 
         def run() -> None:
-            result = dns_check(servers)
+            try:
+                result = dns_check(servers)
+            except Exception as exc:   # der Thread darf nie still sterben, sonst bleibt „läuft …“ stehen
+                log.warning('DNS-Check fehlgeschlagen: %s', exc)
+                text = _('DNS-Check fehlgeschlagen: {e}').format(e=exc)
+                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                return
             self.root.after(0, lambda: self._show_dns(result))
         threading.Thread(target=run, daemon=True).start()
 

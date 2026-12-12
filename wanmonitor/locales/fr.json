@@ -435,5 +435,8 @@
  "Suche …": "Recherche …",
  "GitHub nicht erreichbar: {e}": "GitHub injoignable : {e}",
  "Du hast die neueste Version ({v}).": "Tu as la dernière version ({v}).",
- "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible."
+ "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible.",
+ "Bild nicht gespeichert: {e}": "Image non enregistrée : {e}",
+ "DNS-Check fehlgeschlagen: {e}": "Échec du test DNS : {e}",
+ "Diagnose nicht gespeichert: {e}": "Diagnostic non enregistré : {e}"
 }

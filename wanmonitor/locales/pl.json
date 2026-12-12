@@ -435,5 +435,8 @@
  "Suche …": "Sprawdzanie …",
  "GitHub nicht erreichbar: {e}": "GitHub niedostępny: {e}",
  "Du hast die neueste Version ({v}).": "Masz najnowszą wersję ({v}).",
- "Neue Version {v} verfügbar.": "Dostępna nowa wersja {v}."
+ "Neue Version {v} verfügbar.": "Dostępna nowa wersja {v}.",
+ "Bild nicht gespeichert: {e}": "Nie zapisano obrazu: {e}",
+ "DNS-Check fehlgeschlagen: {e}": "Test DNS nie powiódł się: {e}",
+ "Diagnose nicht gespeichert: {e}": "Nie zapisano diagnostyki: {e}"
 }

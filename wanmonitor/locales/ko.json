@@ -435,5 +435,8 @@
  "Suche …": "확인 중 …",
  "GitHub nicht erreichbar: {e}": "GitHub에 연결할 수 없음: {e}",
  "Du hast die neueste Version ({v}).": "최신 버전입니다 ({v}).",
- "Neue Version {v} verfügbar.": "새 버전 {v}을(를) 사용할 수 있습니다."
+ "Neue Version {v} verfügbar.": "새 버전 {v}을(를) 사용할 수 있습니다.",
+ "Bild nicht gespeichert: {e}": "이미지를 저장하지 못했습니다: {e}",
+ "DNS-Check fehlgeschlagen: {e}": "DNS 검사 실패: {e}",
+ "Diagnose nicht gespeichert: {e}": "진단을 저장하지 못했습니다: {e}"
 }

@@ -435,5 +435,8 @@
  "Suche …": "Procurando …",
  "GitHub nicht erreichbar: {e}": "GitHub inacessível: {e}",
  "Du hast die neueste Version ({v}).": "Você tem a versão mais recente ({v}).",
- "Neue Version {v} verfügbar.": "Nova versão {v} disponível."
+ "Neue Version {v} verfügbar.": "Nova versão {v} disponível.",
+ "Bild nicht gespeichert: {e}": "Imagem não salva: {e}",
+ "DNS-Check fehlgeschlagen: {e}": "Verificação de DNS falhou: {e}",
+ "Diagnose nicht gespeichert: {e}": "Diagnóstico não salvo: {e}"
 }
