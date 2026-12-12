@@ -436,5 +436,8 @@
  "GitHub nicht erreichbar: {e}": "GitHub inacessível: {e}",
  "Du hast die neueste Version ({v}).": "Você tem a versão mais recente ({v}).",
  "Neue Version {v} verfügbar.": "Nova versão {v} disponível.",
+ "Bild nicht gespeichert: {e}": "Imagem não salva: {e}",
+ "DNS-Check fehlgeschlagen: {e}": "Verificação de DNS falhou: {e}",
+ "Diagnose nicht gespeichert: {e}": "Diagnóstico não salvo: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping inválido. Introduza um endereço IP ou um nome de anfitrião."
 }

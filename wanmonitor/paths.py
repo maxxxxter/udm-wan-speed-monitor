@@ -10,6 +10,18 @@ RUNTIME_DIR = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', Fa
 BUNDLE_DIR = Path(getattr(sys, '_MEIPASS', APP_DIR))
 
 
+def backup_path(path: Path) -> Path:
+    """Freier Name ``<datei>.broken-<Zeit>[-n]`` neben ``path``; ueberschreibt nie ein vorhandenes Backup."""
+    import time
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    candidate = path.with_name(f'{path.name}.broken-{stamp}')
+    n = 1
+    while candidate.exists():
+        n += 1
+        candidate = path.with_name(f'{path.name}.broken-{stamp}-{n}')
+    return candidate
+
+
 def data_dir() -> Path:
     override = os.environ.get('WANMON_DATA_DIR')
     if override:

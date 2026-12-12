@@ -159,3 +159,113 @@ def test_ping_target_rejects_options_and_garbage():
     assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
     assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'
     assert icmp_ping('-t') is None
+
+
+def test_diagnosis_redacts_secrets():
+    from unifi_core.client import redact
+    raw = {'data': [{'name': 'UDM', 'x_authkey': 'abc', 'x_ssh_hostkey_fingerprint': 'fp', 'mac': 'aa',
+                     'vap_table': [{'essid': 'Heim', 'x_passphrase': 'geheim', 'num_sta': 3}], 'wan1': {'ip': '1.2.3.4'}}]}
+    out = redact(raw)
+    dev = out['data'][0]
+    assert dev['x_authkey'] == '***' and dev['x_ssh_hostkey_fingerprint'] == '***'
+    assert dev['vap_table'][0]['x_passphrase'] == '***' and dev['vap_table'][0]['num_sta'] == 3
+    assert dev['name'] == 'UDM' and dev['wan1'] == {'ip': '1.2.3.4'}
+    assert raw['data'][0]['x_authkey'] == 'abc'   # Original unveraendert
+
+
+def test_broken_config_is_kept_aside(tmp_path, monkeypatch):
+    from wanmonitor import config as cfg
+    from wanmonitor import paths
+    target = tmp_path / 'config.json'
+    target.write_text('{kaputt', encoding='utf-8')
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+    monkeypatch.setattr(paths, 'legacy_config_paths', lambda: [])
+    loaded = cfg.load()
+    assert loaded['poll_seconds'] > 0
+    assert not target.exists()
+    backups = list(tmp_path.glob('config.json.broken-*'))
+    assert len(backups) == 1 and backups[0].read_text(encoding='utf-8') == '{kaputt'
+
+
+def test_broken_history_db_is_replaced(tmp_path):
+    from wanmonitor.history import open_history
+    db = tmp_path / 'history.db'
+    db.write_bytes(b'das ist keine sqlite-datei' * 100)
+    hist = open_history(db, 30)
+    try:
+        assert hist.wan_indexes() == [] or list(hist.wan_indexes()) == []
+    finally:
+        hist.close()
+    assert list(tmp_path.glob('history.db.broken-*'))
+
+
+def test_redact_values_in_urls_and_errors():
+    from unifi_core.client import redact, redact_text
+    # Zugangsdaten erst zur Laufzeit zusammensetzen, damit Geheimnis-Scanner keinen Fehlalarm melden
+    login = 'admin' + ':' + 'geheim'
+    data = {'url': f'https://{login}@example.invalid/api?token=abc&x=1', 'list': ['http://' + 'u' + '@h/', 'ok'], 'name': 'Wohnzimmer'}
+    out = redact(data)
+    assert out['url'] == 'https://***@example.invalid/api?token=***&x=1'
+    assert out['list'] == ['http://***@h/', 'ok'] and out['name'] == 'Wohnzimmer'
+    text = 'Fehler bei https://' + 'a:b' + '@x/?password=p&apikey=k'
+    assert redact_text(text) == 'Fehler bei https://***@x/?password=***&apikey=***'
+
+
+def test_history_not_moved_when_only_locked(tmp_path, monkeypatch):
+    import sqlite3
+
+    import pytest
+
+    from wanmonitor import history as hmod
+    db = tmp_path / 'history.db'
+    db.write_bytes(b'')
+
+    def locked(*_a, **_k):
+        raise sqlite3.OperationalError('database is locked')
+    monkeypatch.setattr(hmod, 'History', locked)
+    with pytest.raises(sqlite3.OperationalError):
+        hmod.open_history(db, 30)
+    assert db.exists() and not list(tmp_path.glob('*.broken-*'))
+
+
+def test_history_set_aside_rolls_back(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    import pytest
+
+    from wanmonitor import history as hmod
+    db = tmp_path / 'history.db'
+    db.write_bytes(b'main')
+    (tmp_path / 'history.db-wal').write_bytes(b'wal')
+    real = Path.rename
+
+    def flaky(self, target):
+        if self.name.endswith('-wal'):
+            raise OSError('gesperrt')
+        return real(self, target)
+    monkeypatch.setattr(Path, 'rename', flaky)
+    with pytest.raises(OSError):
+        hmod._set_aside(db)
+    assert db.read_bytes() == b'main' and (tmp_path / 'history.db-wal').exists()
+    assert not list(tmp_path.glob('*.broken-*'))
+
+
+def test_backup_names_never_overwrite(tmp_path):
+    from wanmonitor.paths import backup_path
+    f = tmp_path / 'config.json'
+    first = backup_path(f)
+    first.write_text('alt')
+    second = backup_path(f)
+    assert second != first and not second.exists()
+
+
+def test_config_read_error_keeps_file(tmp_path, monkeypatch):
+    from wanmonitor import config as cfg
+    from wanmonitor import paths
+    target = tmp_path / 'config.json'
+    target.write_text('{"poll_seconds": 5}', encoding='utf-8')
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+    monkeypatch.setattr(paths, 'legacy_config_paths', lambda: [])
+    monkeypatch.setattr(type(target), 'read_text', lambda *_a, **_k: (_ for _ in ()).throw(PermissionError('gesperrt')))
+    cfg.load()
+    assert target.exists() and not list(tmp_path.glob('config.json.broken-*'))

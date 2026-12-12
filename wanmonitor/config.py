@@ -249,6 +249,17 @@ def _normalize_map(key: str, value: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _keep_broken(path: Path) -> None:
+    """Beschaedigte Einstellungen beiseitelegen, damit das naechste Speichern sie nicht ueberschreibt."""
+    if isinstance(path, Path) and path.is_file():
+        backup = paths.backup_path(path)
+        try:
+            path.rename(backup)
+            log.warning('Beschaedigte Einstellungen gesichert als %s', backup.name)
+        except OSError as exc:
+            log.warning('Beschaedigte Einstellungen nicht gesichert: %s', exc)
+
+
 def load() -> dict[str, Any]:
     path = paths.config_path()
     if not path.exists():
@@ -264,8 +275,15 @@ def load() -> dict[str, Any]:
     if path.exists():
         try:
             loaded = json.loads(path.read_text(encoding='utf-8-sig'))
-        except (OSError, ValueError) as exc:
+        except OSError as exc:   # voruebergehend gesperrt o. ae.: Datei nicht anfassen
             log.warning('Einstellungen nicht lesbar, Standardwerte werden genutzt: %s', exc)
+        except ValueError as exc:   # kaputtes JSON: sichern, bevor das naechste Speichern es ueberschreibt
+            log.warning('Einstellungen beschaedigt, Standardwerte werden genutzt: %s', exc)
+            _keep_broken(path)
+        else:
+            if not isinstance(loaded, dict):
+                log.warning('Einstellungen haben ein unerwartetes Format, Standardwerte werden genutzt')
+                _keep_broken(path)
     if not isinstance(loaded, dict):
         loaded = {}
     config = normalize(loaded)
