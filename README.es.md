@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # datos de ejemplo, sin router
 python -m pytest               # ejecutar las pruebas
 ```
 
-EXE de la versión: `build_release.ps1`, MSI: `build_msi.ps1`. Una etiqueta git `v2.0.0` compila el EXE en GitHub Actions y lo publica con sumas de comprobación.
+EXE de la versión: `build_release.ps1`, MSI: `build_msi.ps1`. Una etiqueta git `v2.0.1` compila el EXE en GitHub Actions y lo publica con sumas de comprobación.
 
 ## Verificar la descarga
 
 Compara la suma SHA256 de tu archivo con `SHA256SUMS.txt` de la versión:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## Proyecto hermano

@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # dados de exemplo, sem roteador
 python -m pytest               # executar os testes
 ```
 
-EXE de versão: `build_release.ps1`, MSI: `build_msi.ps1`. Uma tag git `v2.0.0` compila o EXE no GitHub Actions e o publica com checksums.
+EXE de versão: `build_release.ps1`, MSI: `build_msi.ps1`. Uma tag git `v2.0.1` compila o EXE no GitHub Actions e o publica com checksums.
 
 ## Verificar o download
 
 Compare o checksum SHA256 do seu arquivo com `SHA256SUMS.txt` da versão:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## Projeto irmão

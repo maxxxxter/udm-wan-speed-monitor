@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # 範例資料，不需路由器
 python -m pytest               # 執行測試
 ```
 
-發行版 EXE：`build_release.ps1`，MSI：`build_msi.ps1`。加上 git 標籤 `v2.0.0` 後，GitHub Actions 會建置 EXE 並附上校驗碼發布。
+發行版 EXE：`build_release.ps1`，MSI：`build_msi.ps1`。加上 git 標籤 `v2.0.1` 後，GitHub Actions 會建置 EXE 並附上校驗碼發布。
 
 ## 驗證下載
 
 將檔案的 SHA256 校驗碼與發行版中的 `SHA256SUMS.txt` 比對：
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## 姊妹專案

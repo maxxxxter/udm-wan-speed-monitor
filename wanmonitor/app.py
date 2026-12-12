@@ -66,6 +66,7 @@ class App:
         self.live: dict[int, deque[Point]] = {}
         self.snapshot: Snapshot | None = None
         self.known_wans: list[int] = []
+        self._shown_no_data = False
         self.open_events: dict[tuple[int, str], int] = {}
         self.monitors: dict[int, Monitor] = {}
         self.router_snaps: dict[int, Snapshot] = {}
@@ -166,7 +167,9 @@ class App:
         """Leitungen fuer Statistik und Wochenbericht: bekannte plus alle mit gespeicherten Daten."""
         wans = set(self.known_wans)
         if self.history is not None:
-            wans.update(self.history.wan_indexes())
+            # Leitungen entfernter Router nicht weiter anzeigen
+            routers = len(self.config.get('routers', []))
+            wans.update(w for w in self.history.wan_indexes() if w // cfg.ROUTER_OFFSET <= routers)
         return sorted(wans or {1})
 
     def display_index(self, snapshot: Snapshot) -> int:
@@ -969,12 +972,16 @@ class App:
                 self.window.update_snapshot(self.snapshot)
                 shown = self.display_index(self.snapshot)
                 if self.is_stale(shown):
-                    # Kein Router meldet mehr: kleine Anzeigen nicht mit der letzten Rate stehen lassen
-                    self.tray.update(0.0, 0.0, f"{self.wan_label(shown)}  ·  {_('keine Daten')}")
-                    if self.taskbar is not None:
-                        self.taskbar.update_values(None, None)
-                    if self.mini is not None:
-                        self.mini.show_no_data()
+                    # Kein Router meldet mehr: kleine Anzeigen nicht mit der letzten Rate stehen lassen (nur einmal zeichnen)
+                    if not self._shown_no_data:
+                        self._shown_no_data = True
+                        self.tray.update(0.0, 0.0, f"{self.wan_label(shown)}  ·  {_('keine Daten')}")
+                        if self.taskbar is not None:
+                            self.taskbar.update_values(None, None)
+                        if self.mini is not None:
+                            self.mini.show_no_data()
+                else:
+                    self._shown_no_data = False
             active = self.snapshot.active_index if self.snapshot else None
             quality, q_level = self.quality_text()
             congestion = self.congestion_text()

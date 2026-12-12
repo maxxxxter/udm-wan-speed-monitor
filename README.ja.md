@@ -78,14 +78,14 @@ python -m wanmonitor --demo    # サンプルデータ、ルーター不要
 python -m pytest               # テストを実行
 ```
 
-リリース用 EXE：`build_release.ps1`、MSI：`build_msi.ps1`。git タグ `v2.0.0` を付けると GitHub Actions で EXE をビルドし、チェックサム付きで公開します。
+リリース用 EXE：`build_release.ps1`、MSI：`build_msi.ps1`。git タグ `v2.0.1` を付けると GitHub Actions で EXE をビルドし、チェックサム付きで公開します。
 
 ## ダウンロードの検証
 
 ファイルの SHA256 チェックサムをリリースの `SHA256SUMS.txt` と比較してください：
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 ```
 
 ## 姉妹プロジェクト
