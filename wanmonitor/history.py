@@ -122,6 +122,9 @@ class History:
         self._booked: dict[tuple[int, int], tuple[float, float]] = {}   # Byte, die schon im Volumen stehen
         self._pending: dict[tuple[int, int], tuple[float, float]] = {}  # dito, aber noch nicht committet
         self._current = 0          # Block, in den gerade Messwerte fallen (bleibt bis zu seinem Ende im Puffer)
+        # Beobachtungszeit und Verbraucher erst beim Commit schreiben: ein Rollback verliert sie so nicht
+        self._observed: dict[tuple[str, int], float] = {}
+        self._consumers: dict[tuple[str, str], float] = {}
         self._last_seen: dict[int, float] = {}
         self._dirty = 0
         self._pruned = time.monotonic()
@@ -182,15 +185,20 @@ class History:
         self._written.add(key)
 
     def _observe(self, wan: int, ts: float, seconds: float) -> None:
-        day = datetime.fromtimestamp(ts).date().isoformat()
-        self.db.execute('INSERT INTO observed VALUES (?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET seconds = seconds + excluded.seconds',
-                        (day, wan, seconds))
+        key = (datetime.fromtimestamp(ts).date().isoformat(), wan)
+        self._observed[key] = self._observed.get(key, 0.0) + seconds
 
     def commit(self) -> None:
         with self._guard():
+            self.db.executemany('INSERT INTO observed VALUES (?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET seconds = seconds + excluded.seconds',
+                                [(day, wan, seconds) for (day, wan), seconds in self._observed.items()])
+            self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
+                                [(day, name, value) for (day, name), value in self._consumers.items()])
             self.db.commit()
         self._booked.update(self._pending)
         self._pending.clear()
+        self._observed.clear()
+        self._consumers.clear()
         for key in self._written:   # erst jetzt sicher gespeichert
             if key[1] < self._current:   # der laufende Block sammelt weiter, sonst ersetzt ein Teilmittel das ganze
                 self._acc.pop(key, None)
@@ -270,10 +278,12 @@ class History:
     def add_consumers(self, ts: float, amounts: dict[str, float]) -> None:
         """Geschaetzte Bytes je Geraet aufaddieren (aus den Raten der Grossverbraucher-Liste)."""
         day = datetime.fromtimestamp(ts).date().isoformat()
-        self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
-                            [(day, name, value) for name, value in amounts.items() if value > 0])
+        for name, value in amounts.items():
+            if value > 0:
+                self._consumers[(day, name)] = self._consumers.get((day, name), 0.0) + value
 
     def top_consumers(self, since: float, limit: int = 5) -> list[tuple[str, float]]:
+        self.commit()
         day = datetime.fromtimestamp(since).date().isoformat()
         return [tuple(r) for r in self.db.execute('SELECT name, SUM(bytes) AS b FROM consumers WHERE day >= ? GROUP BY name '
                                                   'ORDER BY b DESC LIMIT ?', (day, limit))]

@@ -106,6 +106,8 @@ class Monitor:
         self.results: queue.Queue = queue.Queue()
         self.commands: queue.Queue = queue.Queue()
         self._stop = threading.Event()
+        # schuetzt das Schalten der Bremse: Beenden wartet, bis ein laufendes Einschalten fertig ist, und loest dann
+        self._brake_lock = threading.RLock()
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -123,8 +125,9 @@ class Monitor:
         if client is not None:
             def finish() -> None:
                 try:
-                    if self.brake_since:
-                        self._brake(client, False)
+                    with self._brake_lock:
+                        if self.brake_since:
+                            self._brake(client, False)
                 finally:
                     client.logout()
             worker = threading.Thread(target=finish, daemon=True)
@@ -150,6 +153,12 @@ class Monitor:
             # Notbremse unabhaengig davon, ob die Abfrage gerade klappt (die Regel darf nie haengen bleiben)
             if self.brake_since and time.time() - self.brake_since > self.BRAKE_LIMIT:
                 self._brake(client, False)
+            # Frist des Speedtests unabhaengig davon pruefen, ob die Abfragen gerade klappen
+            if speedtest_until and time.time() > speedtest_until:
+                speedtest_until = 0.0
+                if self.brake_since:
+                    self._brake(client, False)
+                self.results.put(('speedtest', {'running': False}))
             try:
                 while not self.commands.empty():
                     command = self.commands.get_nowait()
@@ -158,7 +167,15 @@ class Monitor:
                         continue
                     if command == 'speedtest':
                         if self.brake_rule:
-                            self._brake(client, True)
+                            with self._brake_lock:
+                                if stop.is_set():
+                                    break
+                                self._brake(client, True)
+                        if stop.is_set():   # waehrenddessen beendet: nicht mehr testen, Bremse wieder loesen
+                            with self._brake_lock:
+                                if self.brake_since:
+                                    self._brake(client, False)
+                            break
                         try:
                             client.start_speedtest()
                         except (UdmError, OSError, ValueError) as exc:
@@ -170,6 +187,8 @@ class Monitor:
                         speedtest_until = time.time() + 120
                         speedtest_next = time.time() + 15
                         self.results.put(('speedtest', {'running': True}))
+                if stop.is_set():
+                    break
                 snapshot = client.snapshot()
                 errors = 0
                 if not stop.is_set():
@@ -245,13 +264,19 @@ class Monitor:
 
     def _brake(self, client, enabled: bool) -> None:
         """Speedtest-Bremse schalten. Fehler werden gemeldet, halten den Speedtest aber nicht auf."""
+        with self._brake_lock:
+            self._switch_brake(client, enabled)
+
+    def _switch_brake(self, client, enabled: bool) -> None:
+        if enabled:
+            self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
         try:
             client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
             self.brake_since = time.time() if enabled else 0.0
             self.results.put(('brake', enabled))
         except Exception as exc:
             log.warning('Speedtest-Bremse: %s', exc)
-            if not enabled:
-                # Loesen fehlgeschlagen: als aktiv behalten, die Notbremse versucht es beim naechsten Durchlauf erneut
-                self.brake_since = time.time() - self.BRAKE_LIMIT + 30   # in 30 s erneut versuchen
+            # Zustand auf dem Router unklar (auch ein gescheitertes Einschalten kann gegriffen haben):
+            # als aktiv behalten, die Notbremse loest in 30 s erneut
+            self.brake_since = time.time() - self.BRAKE_LIMIT + 30
             self.results.put(('brake_error', str(exc)))
