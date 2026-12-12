@@ -242,7 +242,7 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
     result['password'] = current.get('password', '') if same_router else ''
     result['api_key'] = current.get('api_key', '') if same_router else ''
     result['tls_fingerprint'] = current.get('tls_fingerprint', '') if same_router else ''
-    same_broker = merged.get('mqtt_host') == current.get('mqtt_host') and merged.get('mqtt_username') == current.get('mqtt_username')
+    same_broker = all(merged.get(k) == current.get(k) for k in ('mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls'))
     result['mqtt_password'] = current.get('mqtt_password', '') if same_broker else ''
     result['webhook_url'] = current.get('webhook_url', '')
     result['routers'] = current.get('routers', [])

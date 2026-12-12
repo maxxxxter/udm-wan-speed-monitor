@@ -105,6 +105,13 @@ def download(release: Release, folder: Path, progress=None, timeout: float = 30.
     return target
 
 
+def _oem_codepage() -> int:
+    if os.name == 'nt':
+        import ctypes
+        return int(ctypes.windll.kernel32.GetOEMCP())
+    return 850
+
+
 def apply_on_exit(new_exe: Path) -> None:
     """Startet ein kleines Skript, das auf das Ende der App wartet, die EXE austauscht und neu startet."""
     current = Path(sys.executable)
@@ -119,7 +126,8 @@ def apply_on_exit(new_exe: Path) -> None:
         'del "%~f0"\r\n')
     # cmd.exe liest Batch-Dateien in der OEM-Codepage. Passt der Pfad nicht hinein (z. B. Zeichen ausserhalb), auf UTF-8 umschalten.
     try:
-        data = ('@echo off\r\n' + body).encode('oem' if os.name == 'nt' else 'cp850')
+        codepage = _oem_codepage()
+        data = (f'@echo off\r\nchcp {codepage} >nul\r\n' + body).encode(f'cp{codepage}')
     except (UnicodeEncodeError, LookupError):
         data = ('@echo off\r\nchcp 65001 >nul\r\n' + body).encode('utf-8')
     script.write_bytes(data)

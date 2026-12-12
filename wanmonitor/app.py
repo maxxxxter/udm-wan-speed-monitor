@@ -241,6 +241,7 @@ class App:
         self.alerts = AlertEngine(self.config, self._names())
         self.trackers = {}
         self.router_snaps = {}
+        self.router_seen = {}
         self.standby_live = {}
         interval = float(self.config['poll_seconds'])
         realtime = bool(self.config['realtime']) and not self.demo
@@ -303,6 +304,7 @@ class App:
         for note in self.alerts.from_changes(changes):
             self._notify(note)
         self.router_snaps[router] = snapshot
+        self.router_seen[router] = time.time()
         main = self.router_snaps.get(0)
         readings = [r for key in sorted(self.router_snaps) for r in self.router_snaps[key].readings]
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
@@ -524,11 +526,21 @@ class App:
         level = 'error' if errors >= 3 else 'warning'
         self.window.set_status(_('Verbindung unterbrochen, neuer Versuch ({n}) …').format(n=errors) + f'  {message[:90]}', level)
 
+    def _push_offline(self) -> None:
+        """Sofort an MQTT melden, dass die Werte nicht mehr aktuell sind (Anmeldefehler, gestoppte Verbindung)."""
+        self.router_seen = {}
+        self.snapshot_at = 0.0
+        mqtt = self.exporters.get('mqtt')
+        if mqtt is not None and self.snapshot is not None:
+            mqtt.publish(self.export_state())
+
     def _on_auth(self, message: str) -> None:
         self.window.set_status(message, 'error')
+        self._push_offline()
 
     def _on_certificate(self, exc: CertificateMismatch) -> None:
         self.window.set_status(_('Zertifikat der UDM hat sich geändert. Verbindung gestoppt.'), 'error')
+        self._push_offline()
         accept = messagebox.askyesno(
             APP_NAME,
             _('Das Zertifikat der UDM ist nicht mehr dasselbe wie beim ersten Verbinden.\n\n'
@@ -752,6 +764,20 @@ class App:
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         elif self.history is not None and not self.config['history_enabled']:
+            if self.stats_window is not None:
+                try:
+                    if self.stats_window.winfo_exists():
+                        self.stats_window.destroy()
+                except tk.TclError:
+                    pass
+                self.stats_window = None
+            now = time.time()
+            for event_id in list(self.open_events.values()):
+                try:
+                    self.history.close_event(event_id, now)
+                except Exception:
+                    pass
+            self.open_events.clear()
             try:
                 self.history.close()
             except Exception:
@@ -1013,9 +1039,12 @@ class App:
     # --- Weitergabe ----------------------------------------------------------------------------
     def export_state(self) -> dict[str, Any]:
         wans = []
-        stale = time.time() - getattr(self, 'snapshot_at', 0.0) > max(30.0, 5 * float(self.config['poll_seconds']))
+        limit = max(30.0, 5 * float(self.config['poll_seconds']))
+        seen = getattr(self, 'router_seen', {})
         if self.snapshot is not None:
             for r in self.snapshot.readings:
+                router = r.index // cfg.ROUTER_OFFSET
+                stale = time.time() - seen.get(router, getattr(self, 'snapshot_at', 0.0)) > limit
                 wans.append({'index': r.index, 'name': self.wan_label(r.index),
                              'down_bps': 0.0 if stale else r.down_bps, 'up_bps': 0.0 if stale else r.up_bps,
                              'latency_ms': None if stale else r.latency_ms, 'online': False if stale else r.online,

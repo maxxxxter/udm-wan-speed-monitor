@@ -313,6 +313,10 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'host': 'https://192.168.1.1', 'mqtt_host': 'evil'}))
     result = cfg.import_settings(current, source)
     assert result['password'] == 'pw' and result['mqtt_password'] == ''
+    source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_port': 1884}))
+    assert cfg.import_settings(current, source)['mqtt_password'] == ''
+    source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_host': 'ha.local'}))
+    assert cfg.import_settings(current, source)['mqtt_password'] == 'mq'
 
     # Export ohne Webhook-Token
     target = tmp_path / 'e.json'
