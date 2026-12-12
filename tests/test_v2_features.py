@@ -364,3 +364,21 @@ def test_prometheus_restart_same_port():
             assert resp.status == 200
     finally:
         second.stop()
+
+
+def test_export_state_marks_stale_router_offline():
+    import time
+    import types
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.app import App
+    from wanmonitor.exporters import prometheus_text, state_payload
+    fake = types.SimpleNamespace(config={'poll_seconds': 2.0}, router_seen={0: time.time(), 1: time.time() - 600},
+                                 period_bytes={}, pinger=None, wan_label=lambda i: f'WAN {i}')
+    fake._stale_limit = types.MethodType(App._stale_limit, fake)
+    fake.is_stale = types.MethodType(App.is_stale, fake)
+    fake.snapshot = Snapshot(time.time(), [WanReading(1, 5e6, 1e6, 9, True, True), WanReading(101, 7e6, 2e6, 12, True, True)], 'gw')
+    state = App.export_state(fake)
+    fresh, old = state['wans']
+    assert not fresh['stale'] and fresh['online'] and fresh['active']
+    assert old['stale'] and old['online'] is False and old['active'] is False and old['down_bps'] == 0.0
+    assert 'udm_wan_up{wan="101"' in prometheus_text(state) and 'stale' in state_payload(state)

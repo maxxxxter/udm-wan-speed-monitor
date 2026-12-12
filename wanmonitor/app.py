@@ -162,6 +162,11 @@ class App:
         """Ab diesem Alter in Sekunden gelten die Werte eines Routers als veraltet."""
         return max(30.0, 5 * float(self.config['poll_seconds']))
 
+    def is_stale(self, wan: int) -> bool:
+        """True, wenn der Router dieser Leitung seit einer Weile keine Werte geliefert hat."""
+        router = wan // cfg.ROUTER_OFFSET
+        return time.time() - self.router_seen.get(router, 0.0) > self._stale_limit()
+
     def _configured_theme(self) -> Theme:
         name = self.config['theme']
         if self.config['follow_windows_theme'] and not windows_prefers_dark():
@@ -1070,16 +1075,13 @@ class App:
     # --- Weitergabe ----------------------------------------------------------------------------
     def export_state(self) -> dict[str, Any]:
         wans = []
-        limit = self._stale_limit()
-        seen = self.router_seen
         if self.snapshot is not None:
             for r in self.snapshot.readings:
-                router = r.index // cfg.ROUTER_OFFSET
-                stale = time.time() - seen.get(router, 0.0) > limit
+                stale = self.is_stale(r.index)
                 wans.append({'index': r.index, 'name': self.wan_label(r.index),
                              'down_bps': 0.0 if stale else r.down_bps, 'up_bps': 0.0 if stale else r.up_bps,
                              'latency_ms': None if stale else r.latency_ms, 'online': False if stale else r.online,
-                             'active': r.active, 'stale': stale, 'period_bytes': self.period_bytes.get(r.index)})
+                             'active': False if stale else r.active, 'stale': stale, 'period_bytes': self.period_bytes.get(r.index)})
         quality = {}
         if self.pinger is not None:
             q = self.pinger.quality()

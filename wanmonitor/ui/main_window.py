@@ -135,7 +135,7 @@ class WanCard(tk.Frame):
     def update_reading(self, reading: WanReading | None) -> None:
         t = self.window.theme
         units = self.app.config.get('units', 'bits')
-        if reading is None:
+        if reading is None or self.app.is_stale(self.wan):
             self.down.configure(text=f'{ARROW_DOWN} --')
             self.up.configure(text=f'{ARROW_UP} --')
             self.chip.configure(text=_('keine Daten'), fg=t.color('muted'), bg=t.color('card'))

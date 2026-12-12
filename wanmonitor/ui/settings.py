@@ -684,7 +684,8 @@ class SettingsWindow(tk.Toplevel):
 
     def save(self) -> None:
         values = self._collect()
-        if not cfg.has_credentials(values) and not self.app.demo:
+        extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
+        if not cfg.has_credentials(values) and not self.app.demo and not extra:
             self.show_page('connection')
             self.message.configure(text=_('Router-IP und Zugangsdaten (Passwort oder API-Schlüssel) sind erforderlich.'))
             return

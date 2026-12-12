@@ -156,6 +156,7 @@ def state_payload(state: dict[str, Any]) -> str:
         data[f"wan{wan['index']}"] = {
             'name': wan['name'], 'down_mbps': round(wan['down_bps'] / 1e6, 2), 'up_mbps': round(wan['up_bps'] / 1e6, 2),
             'latency_ms': wan.get('latency_ms'), 'online': wan.get('online'), 'active': wan.get('active'),
+            'stale': bool(wan.get('stale')),
             'period_gb': None if wan.get('period_bytes') is None else round(wan['period_bytes'] / 1e9, 2)}
     return json.dumps(data)
 
