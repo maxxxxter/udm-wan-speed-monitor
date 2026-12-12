@@ -731,3 +731,125 @@ def test_logging_survives_unwritable_log(monkeypatch, tmp_path):
 
     monkeypatch.setattr(entry.paths, 'log_path', lambda: tmp_path / 'fehlt' / 'x' / 'log.txt')
     entry.setup_logging()
+
+
+def test_brake_ownership_survives_failed_release_and_restart():
+    """Runde 3, P2: scheitert das Loesen, bleibt die Regel unsere, auch wenn ein neuer Test sie 'schon an' findet.
+    Runde 3, P1: Was beim Beenden noch unseres ist, wird gespeichert und beim naechsten Start geloest."""
+    from wanmonitor.monitor import Monitor
+
+    state = {'on': False, 'fail_release': True}
+
+    class Client:
+        def set_traffic_rule(self, name, enabled):
+            if not enabled and state['fail_release']:
+                raise OSError('Zeitueberschreitung')
+            changed = state['on'] != enabled
+            state['on'] = enabled
+            return changed
+
+    client = Client()
+    mon = Monitor(lambda: client, interval=0.01)
+    mon.brake_rule = 'Bremse'
+    mon._brake(client, True)
+    assert mon.brake_owned
+    mon._brake(client, False)            # scheitert
+    assert mon.brake_owned and state['on']
+    mon._brake(client, True)             # neuer Speedtest: "schon an", aber unsere
+    assert mon.brake_owned and mon.brake_since
+    state['fail_release'] = False
+    mon._brake(client, False)
+    assert not mon.brake_owned and not state['on']
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('brake', True) in items and items[-1] == ('brake', False)
+
+
+def test_availability_with_slow_polling_and_window_before_first_value(tmp_path):
+    """PR 23 Runde 1, P1: 60-s-Abfrage, 10 min Verlauf, 60 s Ausfall = 90 %, auch wenn das Fenster frueher beginnt."""
+    start = time.time() // 60 * 60 - 3600
+    history = _history_with_polls(tmp_path, start, 60, 11)          # 10 min beobachtet
+    history.open_event(1, 'offline', start + 120, end=start + 180)
+    assert abs(history.availability(1, start, start + 600) - 90.0) < 0.5
+    assert abs(history.availability(1, start - 1800, start + 600) - 90.0) < 0.5
+
+
+def test_volume_gap_is_continuous_and_split_at_midnight(tmp_path):
+    """PR 23 Runde 1, P2: 119 s und 120 s Luecke zaehlen fast gleich; ueber Mitternacht anteilig je Tag."""
+    from datetime import datetime, timedelta
+
+    midnight = datetime.combine(datetime.now().date(), datetime.min.time()).timestamp()
+    history = _history_with_polls(tmp_path, midnight - 2, 4, 2)     # 23:59:58 bis 00:00:02 mit 1 MB/s
+    rows = dict(history.db.execute('SELECT day, down FROM volume').fetchall())
+    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
+    assert abs(rows[yesterday] - 2e6) < 1 and abs(rows[datetime.now().date().isoformat()] - 2e6) < 1
+
+    a = _history_with_polls(tmp_path / 'a', time.time() - 3600, 119, 2) if (tmp_path / 'a').mkdir() is None else None
+    b = _history_with_polls(tmp_path / 'b', time.time() - 3600, 120, 2) if (tmp_path / 'b').mkdir() is None else None
+    used_a, _ = a.period_volume(1, 1)
+    used_b, _ = b.period_volume(1, 1)
+    assert used_a == 119e6 and used_b == 120e6
+
+
+def test_old_history_without_volume_table_is_backfilled(tmp_path):
+    """PR 23 Runde 1, P2: ein Verlauf ohne Volumentabelle bekommt sie einmalig aus den Messwerten."""
+    import sqlite3
+    from wanmonitor.history import History
+
+    path = tmp_path / 'h.sqlite'
+    db = sqlite3.connect(path)
+    db.execute('CREATE TABLE samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
+               ' latency REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID')
+    t = int(time.time()) // 10 * 10
+    db.executemany('INSERT INTO samples VALUES (1, ?, 8000000, 0, NULL)', [(t - i * 10,) for i in range(3)])
+    db.commit()
+    db.close()
+    used, _ = History(path).period_volume(1, 1)
+    assert abs(used - 3 * 10 * 1e6) < 1
+
+
+def test_unreachable_only_counts_while_the_line_was_watched(tmp_path):
+    """Windows-Fund: ein Router-Ausfall vor der ersten Beobachtung einer Leitung zaehlt nicht gegen sie."""
+    start = time.time() // 10 * 10 - 600
+    history = _history_with_polls(tmp_path, start, 2, 2, wan=3)
+    history.open_event(0, 'unreachable', start - 7200, end=start - 10)
+    assert history.availability(3, start - 7200, start + 10) == 100.0
+
+
+def test_failed_close_keeps_event_open(tmp_path):
+    """PR 23 Runde 1, P2: scheitert das Abschliessen, bleibt das Ereignis vermerkt und wird spaeter geschlossen."""
+    from types import SimpleNamespace as NS
+    from wanmonitor.app_parts.polling import PollingMixin
+    from wanmonitor.history import History
+    from wanmonitor.monitor import StateChange
+
+    history = History(tmp_path / 'h.sqlite')
+    app = NS(history=history, open_events={}, config={'failover_measure': False}, pinger=None)
+    PollingMixin._record_changes(app, [StateChange(1, 'offline', 100.0)])
+    real = history.close_event
+    history.close_event = lambda *a: (_ for _ in ()).throw(RuntimeError('gesperrt'))
+    with pytest.raises(RuntimeError):
+        PollingMixin._record_changes(app, [StateChange(1, 'recovered', 150.0)])
+    assert (1, 'offline') in app.open_events
+    history.close_event = real
+    PollingMixin._record_changes(app, [StateChange(1, 'recovered', 160.0)])
+    assert app.open_events == {} and history.events(0, 300)[0].end == 160.0
+
+
+def test_quit_keeps_pending_brake_release_marker(monkeypatch):
+    """PR 22 Runde 4: Beenden vor dem Nachloesen aus dem letzten Lauf loescht den Vermerk nicht."""
+    from types import SimpleNamespace as NS
+    from wanmonitor.app import App
+
+    saved = []
+    main = NS(brake_owned=False, _brake_busy=False, brake_released=False)
+    app = NS(exiting=False, config={'brake_active': True}, monitors={0: main}, pinger=None, history=None,
+             remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
+             stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
+             save_config=lambda: saved.append(dict(app.config)))
+    App.quit(app)
+    assert app.config['brake_active'] is True
+    app.exiting, main.brake_released = False, True
+    App.quit(app)
+    assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
