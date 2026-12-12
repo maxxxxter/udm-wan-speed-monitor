@@ -145,3 +145,15 @@ def test_restart_environment_drops_pyinstaller_vars():
     env = updates.clean_environment({'PATH': 'x', '_PYI_APPLICATION_HOME_DIR': 'C:\\\\Temp\\\\_MEI1', '_PYI_ARCHIVE_FILE': 'a',
                                      '_MEIPASS2': 'b', 'APPDATA': 'y'})
     assert env == {'PATH': 'x', 'APPDATA': 'y', 'PYINSTALLER_RESET_ENVIRONMENT': '1'}
+
+
+def test_ping_target_rejects_options_and_garbage():
+    from wanmonitor.config import normalize
+    from wanmonitor.quality import icmp_ping, valid_target
+    for good in ('1.1.1.1', 'dns.google', '2606:4700:4700::1111', 'router-1.local'):
+        assert valid_target(good)
+    for bad in ('-l 65500', '-t', '', 'a b', 'host;calc', 'x' * 300):
+        assert not valid_target(bad)
+    assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
+    assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'
+    assert icmp_ping('-t') is None

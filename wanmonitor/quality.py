@@ -62,8 +62,19 @@ def _no_window() -> dict:
     return {}
 
 
+_HOST = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9.:\-]{0,252})$')
+
+
+def valid_target(target: str) -> bool:
+    """Nur Hostnamen und IP-Adressen. Kein fuehrendes '-', sonst haelt ping das Ziel fuer eine Option
+    (Ziel kann aus einer importierten Einstellungsdatei stammen)."""
+    return bool(_HOST.match(target or ''))
+
+
 def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
     """Ein ICMP-Ping ueber das System-``ping``. Liefert Millisekunden oder None bei Verlust."""
+    if not valid_target(target):
+        return None
     if sys.platform == 'win32':
         cmd = ['ping', '-n', '1', '-w', str(int(timeout * 1000)), target]
     else:

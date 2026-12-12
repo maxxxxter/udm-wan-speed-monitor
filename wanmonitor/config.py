@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import paths
+from .quality import valid_target
 from .winapi import decrypt_secret, encrypt_secret
 
 log = logging.getLogger('wanmon')
@@ -97,7 +98,9 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
                 config[key] = int(value) if isinstance(default, int) else float(value)
         elif isinstance(default, str):
             if isinstance(value, str) and (key not in CHOICES or value in CHOICES[key]):
-                config[key] = value
+                if key == 'quality_target' and not valid_target(value.strip()):
+                    continue   # kein Hostname/IP: Standardziel behalten
+                config[key] = value.strip() if key == 'quality_target' else value
         elif key == 'routers':
             if isinstance(value, list):
                 config[key] = [_normalize_router(r) for r in value[:MAX_ROUTERS] if isinstance(r, dict)]
