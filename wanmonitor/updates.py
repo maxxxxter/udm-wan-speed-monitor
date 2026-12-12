@@ -116,13 +116,26 @@ def apply_on_exit(new_exe: Path) -> None:
     """Startet ein kleines Skript, das auf das Ende der App wartet, die EXE austauscht und neu startet."""
     current = Path(sys.executable)
     script = new_exe.with_suffix('.cmd')
+    pid = os.getpid()
+    # Warten mit ping statt timeout: timeout bricht ohne Konsole sofort ab ("Input redirection is not supported").
+    # Nach dem Ende des Prozesses kann der PyInstaller-Starter die EXE noch kurz sperren, deshalb den Tausch wiederholen.
     body = (
-        f'for /l %%i in (1,1,60) do (tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul || goto swap & timeout /t 1 >nul)\r\n'
-        ':swap\r\n'
-        f'move /y "{current}" "{current}.old" >nul\r\n'
-        f'move /y "{new_exe}" "{current}" >nul || move /y "{current}.old" "{current}" >nul\r\n'
-        f'start "" "{current}"\r\n'
-        f'del "{current}.old" >nul 2>&1\r\n'
+        # % im Pfad verdoppeln, sonst haelt cmd es fuer eine Umgebungsvariable
+        'set "CUR={}"\r\n'.format(str(current).replace('%', '%%'))
+        + 'set "NEW={}"\r\n'.format(str(new_exe).replace('%', '%%'))
+        +
+        # Systemprogramme mit vollem Pfad: ein fremdes find/ping im PATH (z. B. aus Git) wuerde sonst das Warten aushebeln
+        'set "SYS=%SystemRoot%\\System32"\r\n'
+        f'for /l %%i in (1,1,60) do ("%SYS%\\tasklist.exe" /fi "PID eq {pid}" /nh | "%SYS%\\find.exe" " {pid} " >nul || goto wait & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
+        ':wait\r\n'
+        'for /l %%i in (1,1,30) do (move /y "%CUR%" "%CUR%.old" >nul 2>&1 && goto place & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
+        'goto start\r\n'
+        ':place\r\n'
+        'move /y "%NEW%" "%CUR%" >nul 2>&1 || move /y "%CUR%.old" "%CUR%" >nul 2>&1\r\n'
+        ':start\r\n'
+        'start "" "%CUR%"\r\n'
+        '"%SYS%\\PING.EXE" -n 3 127.0.0.1 >nul\r\n'
+        'del "%CUR%.old" >nul 2>&1\r\n'
         'del "%~f0"\r\n')
     # cmd.exe liest Batch-Dateien in der OEM-Codepage. Passt der Pfad nicht hinein (z. B. Zeichen ausserhalb), auf UTF-8 umschalten.
     try:
@@ -131,4 +144,8 @@ def apply_on_exit(new_exe: Path) -> None:
     except (UnicodeEncodeError, LookupError):
         data = ('@echo off\r\nchcp 65001 >nul\r\n' + body).encode('utf-8')
     script.write_bytes(data)
-    subprocess.Popen(['cmd.exe', '/c', str(script)], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True)
+    # Nur den Dateinamen uebergeben und den Ordner als Arbeitsverzeichnis: so kann cmd Zeichen wie & ( ) % im Pfad
+    # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen; ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
+    subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent),
+                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

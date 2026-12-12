@@ -55,17 +55,17 @@ jobs:
         with:
           name: udm-wan-speed-monitor
           path: |
-            dist/udm-wan-speed-monitor-2.0.2.exe
-            dist/udm-wan-speed-monitor-2.0.2-portable.zip
-            dist/UDM-WAN-Speed-Monitor-2.0.2.msi
+            dist/udm-wan-speed-monitor-2.0.3.exe
+            dist/udm-wan-speed-monitor-2.0.3-portable.zip
+            dist/UDM-WAN-Speed-Monitor-2.0.3.msi
             dist/SHA256SUMS.txt
       - name: Release anlegen (nur bei Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
-            dist/udm-wan-speed-monitor-2.0.2.exe
-            dist/udm-wan-speed-monitor-2.0.2-portable.zip
-            dist/UDM-WAN-Speed-Monitor-2.0.2.msi
+            dist/udm-wan-speed-monitor-2.0.3.exe
+            dist/udm-wan-speed-monitor-2.0.3-portable.zip
+            dist/UDM-WAN-Speed-Monitor-2.0.3.msi
             dist/SHA256SUMS.txt
           body_path: RELEASE_NOTES.md

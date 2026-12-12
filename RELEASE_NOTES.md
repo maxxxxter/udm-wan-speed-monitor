@@ -1,4 +1,27 @@
-# UDM WAN Speed Monitor 2.0.2
+# UDM WAN Speed Monitor 2.0.3
+
+Neues Theme im Look von radler-labs.de. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.3.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.3-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.3.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen
+
+Die Dateien sind noch nicht signiert. Windows SmartScreen kann beim ersten Start warnen: „Weitere Informationen“ und „Trotzdem ausführen“.
+
+**Neu**
+- Theme „Radler Labs“: Farben und Schrift wie radler-labs.de, dunkles Blau, ein UniFi-Blau als Akzent, eckig. Die Schrift Martian Mono (SIL Open Font License) reist in der App mit und wird nicht installiert
+
+**Behoben**
+- Die eingebaute Update-Funktion tauscht die Programmdatei wieder zuverlässig aus: Sie wartet, bis die App beendet ist, und startet danach die neue Version. Bisher konnte nach dem Update die alte Version weiterlaufen
+
+**Verbessert**
+- Ein eigenes Theme, das zufällig so heißt wie ein neues eingebautes, heißt jetzt „… (eigen)“ und behält gespeicherte Änderungen
+
+---
+
+## Version 2.0.2
 
 Pflege-Update zu 2.0.1. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
 

@@ -517,3 +517,30 @@ def test_import_empty_visibility_keeps_local_choice(tmp_path):
     assert cfg.import_settings(cur, f)['visible_wans'] == [1]
     solo = cfg.normalize({'visible_wans': [1]})
     assert cfg.import_settings(solo, f)['visible_wans'] == []
+
+
+def test_radler_labs_theme_and_bundled_font():
+    from wanmonitor import theme as th
+    from wanmonitor.paths import APP_DIR
+    t = th.builtin('Radler Labs')
+    assert t.font == 'Martian Mono' and t.font in th.FONTS
+    assert t.radius == 0 and t.color('background') == '#080f18' and t.color('down') == '#3c88fd'
+    assert th.contrast_warnings(t) == []
+    fonts = APP_DIR / 'wanmonitor' / 'fonts'
+    assert (fonts / 'MartianMono-Regular.ttf').is_file() and (fonts / 'MartianMono-Bold.ttf').is_file()
+    assert (fonts / 'OFL.txt').is_file()
+
+
+def test_update_swap_script_waits_without_console_and_retries(tmp_path, monkeypatch):
+    import subprocess
+    from wanmonitor import updates
+    calls = []
+    monkeypatch.setattr(subprocess, 'Popen', lambda *a, **k: calls.append((a, k)))
+    new = tmp_path / 'udm-wan-speed-monitor-9.9.9.exe.download'
+    new.write_bytes(b'x')
+    updates.apply_on_exit(new)
+    script = new.with_suffix('.cmd').read_bytes().decode('cp850')
+    assert 'timeout' not in script            # bricht ohne Konsole sofort ab
+    assert script.count('PING.EXE" -n 2 127.0.0.1') == 2 and 'find.exe" " ' in script
+    assert 'goto place' in script and 'move /y "%CUR%" "%CUR%.old"' in script
+    assert calls and calls[0][1]['stdin'] is subprocess.DEVNULL

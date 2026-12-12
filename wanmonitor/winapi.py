@@ -220,3 +220,24 @@ def on_battery() -> bool:
     except (AttributeError, OSError):
         return False
     return status.ACLineStatus == 0
+
+
+def load_bundled_fonts() -> list[str]:
+    """Macht die mitgelieferten Schriften (wanmonitor/fonts/*.ttf) fuer diesen Prozess verfuegbar, ohne sie zu installieren."""
+    from .paths import BUNDLE_DIR, APP_DIR
+    loaded = []
+    if sys.platform != 'win32':
+        return loaded
+    for base in (BUNDLE_DIR, APP_DIR):
+        folder = base / 'wanmonitor' / 'fonts'
+        if not folder.is_dir():
+            continue
+        for font in sorted(folder.glob('*.ttf')):
+            try:
+                if ctypes.windll.gdi32.AddFontResourceExW(str(font), 0x10, 0):  # FR_PRIVATE
+                    loaded.append(font.name)
+            except (AttributeError, OSError):
+                pass
+        if loaded:
+            break
+    return loaded
