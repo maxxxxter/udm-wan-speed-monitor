@@ -13,6 +13,7 @@ from unifi_core.client import short_fp
 from .. import APP_NAME, AUTHOR, PUBLISHER, __version__, config as cfg, paths
 from ..alerts import Notification, send_webhook
 from .. import i18n
+from ..quality import valid_target
 from ..i18n import _
 from ..theme import blend
 from .widgets import UNIT_LABELS, FlatButton, format_rate
@@ -725,6 +726,10 @@ class SettingsWindow(tk.Toplevel):
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
             self.show_page('connection')
             self.message.configure(text=_('Router-IP und Zugangsdaten (Passwort oder API-Schlüssel) sind erforderlich.'))
+            return
+        if not valid_target(str(values.get('quality_target', '')).strip()):
+            self.show_page('quality')
+            self.message.configure(text=_('Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.'))
             return
         old = self.app.config
         reconnect = any(values.get(k) != old.get(k) for k in ('host', 'username', 'password', 'site', 'poll_seconds', 'tls_mode',

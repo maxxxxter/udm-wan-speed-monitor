@@ -150,10 +150,12 @@ def test_restart_environment_drops_pyinstaller_vars():
 def test_ping_target_rejects_options_and_garbage():
     from wanmonitor.config import normalize
     from wanmonitor.quality import icmp_ping, valid_target
-    for good in ('1.1.1.1', 'dns.google', '2606:4700:4700::1111', 'router-1.local'):
-        assert valid_target(good)
-    for bad in ('-l 65500', '-t', '', 'a b', 'host;calc', 'x' * 300):
-        assert not valid_target(bad)
+    for good in ('1.1.1.1', 'dns.google', '2606:4700:4700::1111', 'router-1.local', '::1', '::ffff:192.0.2.1',
+                 'fe80::1%12', 'router_1.local', 'münchen.de', 'xn--mnchen-3ya.de', 'fritz.box.'):
+        assert valid_target(good), good
+    for bad in ('-l 65500', '-t', '', 'a b', 'host;calc', 'x' * 300, 'host:443', 'a..b', '1:::2', 'host\n',
+                ' 1.1.1.1', '/t', '-host.de', 'host-.de', '.de'):
+        assert not valid_target(bad), bad
     assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
     assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'
     assert icmp_ping('-t') is None

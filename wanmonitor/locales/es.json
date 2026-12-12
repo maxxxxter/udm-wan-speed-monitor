@@ -435,5 +435,6 @@
  "Suche …": "Buscando …",
  "GitHub nicht erreichbar: {e}": "GitHub no accesible: {e}",
  "Du hast die neueste Version ({v}).": "Tienes la versión más reciente ({v}).",
- "Neue Version {v} verfügbar.": "Nueva versión {v} disponible."
+ "Neue Version {v} verfügbar.": "Nueva versión {v} disponible.",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping no válido. Introduce una dirección IP o un nombre de host."
 }

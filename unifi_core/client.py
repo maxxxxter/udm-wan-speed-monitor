@@ -191,7 +191,7 @@ class UdmClient:
         except error.URLError as exc:
             reason = exc.reason
             if isinstance(reason, CertificateMismatch):
-                raise reason from None
+                raise reason from exc
             raise UdmError(describe_connection_error(self.host, reason)) from exc
         except ssl.SSLError as exc:
             raise UdmError(describe_connection_error(self.host, exc)) from exc
