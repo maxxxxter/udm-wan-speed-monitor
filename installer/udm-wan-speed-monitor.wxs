@@ -5,7 +5,7 @@
     Name="UDM WAN Speed Monitor"
     Language="1033"
     Version="2.0.0"
-    Manufacturer="Maxxter"
+    Manufacturer="Radler Labs"
     UpgradeCode="AF536E61-D31B-43E3-BE84-9AB233D2F401">
     <Package
       InstallerVersion="500"
@@ -13,7 +13,7 @@
       InstallScope="perUser"
       InstallPrivileges="limited"
       Description="UDM WAN Speed Monitor"
-      Manufacturer="Maxxter" />
+      Manufacturer="Radler Labs" />
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of UDM WAN Speed Monitor is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />

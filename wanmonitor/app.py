@@ -17,7 +17,7 @@ from typing import Any
 from unifi_core import CertificateMismatch, Snapshot, UdmClient
 from unifi_core.client import short_fp
 
-from . import APP_NAME, AUTHOR, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
+from . import APP_NAME, AUTHOR, PUBLISHER, WEBSITE, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
 from .alerts import AlertEngine, Notification, send_webhook
 from .history import History
 from .quality import Pinger, bufferbloat_grade, summarize
@@ -715,7 +715,7 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
     def show_about(self) -> None:
-        messagebox.showinfo(APP_NAME, f'{APP_NAME} {__version__}\n{_("Autor")}: {AUTHOR}\n{LICENSE_LINE}\n\n'
+        messagebox.showinfo(APP_NAME, f'{APP_NAME} {__version__}\n{PUBLISHER} · {WEBSITE}\n{_("Autor")}: {AUTHOR}\n{LICENSE_LINE}\n\n'
                             f'https://github.com/{REPO}\n\n{_("Bruderprojekt")}: NightmareCatcher\nhttps://github.com/maxxxxter/NightmareCatcher',
                             parent=self.root)
 

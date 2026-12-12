@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from unifi_core.client import short_fp
 
-from .. import APP_NAME, AUTHOR, __version__, config as cfg, paths
+from .. import APP_NAME, AUTHOR, PUBLISHER, __version__, config as cfg, paths
 from ..alerts import Notification, send_webhook
 from .. import i18n
 from ..i18n import _
@@ -572,7 +572,7 @@ class SettingsWindow(tk.Toplevel):
                             'GitHub, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, '
                             'Prometheus). Es gibt keine Telemetrie und kein Konto.'), style='Hint.TLabel', wraplength=520,
                   justify='left').pack(anchor='w')
-        ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
+        ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {PUBLISHER}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
         logout = ttk.Frame(f)
         logout.pack(anchor='w', pady=(10, 0))
         FlatButton(logout, _('Abmelden und Passwort löschen'), self._logout, self.app.theme, padx=12, pady=5).pack(side='left')

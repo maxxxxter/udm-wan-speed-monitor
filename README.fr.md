@@ -4,7 +4,7 @@
 [![Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · **Français** · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [Page du projet](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · **Français** · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Page du projet](https://maxxxxter.github.io/udm-wan-speed-monitor/)
 
 Application de bureau Windows qui montre en direct ce qui passe sur les lignes internet de ton UniFi Dream Machine : débit descendant, montant et ping par WAN, ligne active, utilisation de l’abonnement, plus gros consommateurs et coupures. Fonctionne avec UDM, UDM Pro, UDM SE, UDM Pro Max, UCG et UXG. Gratuite, open source, sans compte, sans cloud.
 
@@ -19,7 +19,7 @@ Application de bureau Windows qui montre en direct ce qui passe sur les lignes i
 - **Coupures et alertes**: notifications Windows en cas de coupure, basculement, nouvelle IP publique ou ligne lente. En option par webhook (ntfy, Discord, Home Assistant) avec test en un clic.
 - **Rapports**: rapport d’abonnement selon les critères du régulateur allemand, rapport hebdomadaire, disponibilité en %, carte de chaleur par heure, volume mensuel avec limite.
 - **Thèmes**: UniFi (par défaut), Silberpfeil métallique, Neon, Graphite, Clair, Contraste élevé, Terminal. Crée, importe et partage les tiens dans l’éditeur.
-- **Et plus**: jusqu’à 4 routeurs, connexion par clé API ou compte en lecture seule, MQTT avec découverte Home Assistant, point d’accès Prometheus, épingle, affichage dans la barre des tâches, mini fenêtre, test DNS, carte à partager, économie d’énergie, mises à jour automatiques, 8 langues, mode portable, mode démo (`--demo`).
+- **Et plus**: jusqu’à 4 routeurs, connexion par clé API ou compte en lecture seule, MQTT avec découverte Home Assistant, point d’accès Prometheus, épingle, affichage dans la barre des tâches, mini fenêtre, test DNS, carte à partager, économie d’énergie, mises à jour automatiques, 11 langues, mode portable, mode démo (`--demo`).
 
 ![Gros consommateurs dépliés](assets/screenshot-2.0-grossverbraucher.png)
 
@@ -74,4 +74,4 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 
 ## Licence
 
-**GPL-3.0-or-later**, © Maxxter. Par la communauté, pour la communauté : tu peux utiliser, modifier, forker et partager l’app librement. Si tu distribues ta propre version, tu dois aussi publier son code sous GPL et citer l’auteur. Les versions jusqu’à 1.x ont été publiées sous CC BY 4.0 et le restent. Pas un produit officiel Ubiquiti.
+**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Par la communauté, pour la communauté : tu peux utiliser, modifier, forker et partager l’app librement. Si tu distribues ta propre version, tu dois aussi publier son code sous GPL et citer l’auteur. Les versions jusqu’à 1.x ont été publiées sous CC BY 4.0 et le restent. Pas un produit officiel Ubiquiti.

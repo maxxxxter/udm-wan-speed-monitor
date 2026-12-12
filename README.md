@@ -4,7 +4,7 @@
 [![Test und Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-blue)](LICENSE)
 
-**Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [Projektseite](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+**Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Projektseite](https://maxxxxter.github.io/udm-wan-speed-monitor/)
 
 Desktop-App für Windows, die live zeigt, was über die Internetleitungen deiner UniFi Dream Machine läuft:
 Download, Upload und Ping je WAN, welche Leitung gerade aktiv ist, wie viel vom gebuchten Tarif du nutzt
@@ -34,7 +34,7 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Mini-Fenster** zum Anpinnen und **Live-Werte im Infobereich-Symbol**.
 - **Sicherer**: Das Zertifikat der UDM wird beim ersten Verbinden gemerkt und danach bei jeder Verbindung geprüft.
   Version 1.x hat die Prüfung komplett abgeschaltet.
-- **Oberfläche in 8 Sprachen** (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch), portabler Modus, Diagnose-Export, Einstellungen sichern und übertragen, Update-Hinweis.
+- **Oberfläche in 11 Sprachen** (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Japanisch, Koreanisch, Chinesisch), portabler Modus, Diagnose-Export, Einstellungen sichern und übertragen, Update-Hinweis.
 - **Anmeldung mit API-Schlüssel** (UniFi Network ab 9) statt Passwort, oder klassisch mit einem Nur-Anzeigen-Konto.
 - **Echtzeit** über den Event-Stream der UDM, ohne Dauer-Abfrage. Fällt er aus, fragt die App wie gewohnt ab.
 - **Großverbraucher**: Die Zeile füllt sich mit dem Anteil am Verkehr, ab 50 % rot mit Blitz. Flamme neben dem Namen
@@ -158,6 +158,6 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 
 ## Lizenz
 
-**GPL-3.0-or-later**, © Maxxter. Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
+**GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
 forken und weitergeben. Wer eine eigene Version verteilt, muss deren Quellcode ebenfalls unter der GPL offenlegen
 und den Urheber nennen. Versionen bis 1.x wurden unter CC BY 4.0 veröffentlicht und bleiben es.
