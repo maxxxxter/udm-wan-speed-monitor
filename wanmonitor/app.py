@@ -60,6 +60,8 @@ class App:
             try:
                 self.history = History(paths.history_path() if not demo else ':memory:', self.config['history_days'])
                 self.history.prune()
+                # Kennungen mit vorhandenem Verlauf (auch von frueher entfernten Routern) nicht neu vergeben
+                cfg.reserve_router_ids(self.config, self.history.wan_indexes())
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         self.alerts = AlertEngine(self.config, self._names())

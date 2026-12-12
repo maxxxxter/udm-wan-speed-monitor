@@ -146,8 +146,15 @@ def ensure_router_ids(config: dict[str, Any], legacy: bool = False) -> None:
         router['id'] = rid
         used.add(rid)
         if not legacy:
-            next_id = rid + 1
+            next_id = max(next_id, rid + 1)
     config['router_next_id'] = min(MAX_ROUTER_ID + 1, max([next_id, *(i + 1 for i in used)]))
+
+
+def reserve_router_ids(config: dict[str, Any], wans: Any) -> None:
+    """Kennungen, unter denen schon Verlauf liegt, nicht an neue Router vergeben (soweit noch Kennungen frei sind)."""
+    highest = max((int(w) // ROUTER_OFFSET for w in wans), default=0)
+    if highest:
+        config['router_next_id'] = min(MAX_ROUTER_ID + 1, max(config.get('router_next_id', 1), highest + 1))
 
 
 def router_ids(config: dict[str, Any]) -> list[int]:
@@ -286,7 +293,8 @@ def save(config: dict[str, Any]) -> None:
     routers = []
     for router in data['routers']:
         router = {k: v for k, v in router.items() if k not in ('password', 'api_key')}
-        source = next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
+        source = next((r for r in config.get('routers', []) if r.get('id') == router.get('id')), None) or \
+            next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
         router['password_encrypted'] = _encrypt(source.get('password', '')) if remember else ''
         router['api_key_encrypted'] = _encrypt(source.get('api_key', '')) if remember else ''
         routers.append(router)
@@ -328,6 +336,8 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
     result['tls_mode'] = before.get('tls_mode', result.get('tls_mode'))
     result['routers'] = current.get('routers', [])
     result['router_next_id'] = before.get('router_next_id', result.get('router_next_id', 1))
+    # Leitungseinstellungen fuer Router, die es hier nicht gibt, nicht an einen spaeteren Router vererben
+    prune_router_wans(result, set(range(1, MAX_ROUTER_ID + 1)) - set(router_ids(result)))
     return result
 
 

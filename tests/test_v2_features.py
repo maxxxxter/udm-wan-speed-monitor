@@ -450,3 +450,16 @@ def test_router_ids_stable():
     assert conf['visible_wans'] == [1, 201]
     # Labels nach Position, Hauptrouter ist Router 1
     assert cfg.router_label(cfg.normalize({'routers': [{'name': ''}]}), 1) == 'Router 2'
+
+
+def test_router_ids_reserve_and_import():
+    from wanmonitor import config as cfg
+    conf = cfg.normalize({'routers': [{'name': 'A'}]})
+    assert conf['router_next_id'] == 2
+    cfg.reserve_router_ids(conf, [1, 2, 101, 401])   # Verlauf eines frueher entfernten Routers 4
+    assert conf['router_next_id'] == 5
+    conf['routers'].append({'name': 'B'})
+    cfg.ensure_router_ids(conf)
+    assert cfg.router_ids(conf) == [1, 5]
+    cfg.reserve_router_ids(conf, [])
+    assert conf['router_next_id'] == 6
