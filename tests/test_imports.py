@@ -19,8 +19,11 @@ def test_all_imports_resolve():
                 if importlib.util.find_spec(base) is None:
                     missing.append(f'{file.name}:{node.lineno} {base}')
                     continue
-                if node.module is None:
-                    for alias in node.names:
-                        if importlib.util.find_spec(f'{base}.{alias.name}') is None and not hasattr(importlib.import_module(base), alias.name):
-                            missing.append(f'{file.name}:{node.lineno} {base}.{alias.name}')
+                module = importlib.import_module(base)
+                for alias in node.names:
+                    if alias.name == '*':
+                        continue
+                    sub = importlib.util.find_spec(f'{base}.{alias.name}') if hasattr(module, '__path__') else None
+                    if sub is None and not hasattr(module, alias.name):
+                        missing.append(f'{file.name}:{node.lineno} {base}.{alias.name}')
     assert not missing, missing

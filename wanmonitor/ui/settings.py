@@ -250,7 +250,7 @@ class SettingsWindow(tk.Toplevel):
 
         def run() -> None:
             try:
-                from ..app import make_client
+                from ..app_parts.polling import make_client
                 client = make_client(values)
                 snapshot = client.snapshot()
                 client.logout()

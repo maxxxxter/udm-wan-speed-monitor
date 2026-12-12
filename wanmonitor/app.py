@@ -27,7 +27,7 @@ from .winapi import repair_autostart, show_in_taskbar, style_title_bar, windows_
 
 from .app_parts.dialogs import DialogsMixin
 from .app_parts.features import FeaturesMixin
-from .app_parts.polling import PollingMixin  # make_client: von ui.settings genutzt
+from .app_parts.polling import PollingMixin
 
 log = logging.getLogger('wanmon')
 
