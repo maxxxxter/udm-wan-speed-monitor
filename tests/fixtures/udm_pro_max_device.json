@@ -1,0 +1,20 @@
+{
+  "_note": "Synthetische, anonymisierte Antwort im Aufbau von /proxy/network/api/s/default/stat/device einer UDM Pro Max mit drei WANs.",
+  "meta": {"rc": "ok"},
+  "data": [
+    {"type": "usw", "name": "Switch Keller", "model": "USW24", "uplink": {"name": "eth0"}},
+    {
+      "type": "udm", "model": "UDMPROMAX", "name": "UDM Pro Max",
+      "wan1": {"ifname": "eth8", "name": "wan", "ip": "203.0.113.24", "up": true, "enable": true,
+               "rx_bytes-r": 106250000, "tx_bytes-r": 18750000, "latency": 9},
+      "wan2": {"ifname": "eth9", "name": "wan2", "ip": "198.51.100.7", "up": true, "enable": true,
+               "rx_bytes-r": 125000, "tx_bytes-r": 25000},
+      "wan3": {"ifname": "eth10", "name": "wan3", "ip": "", "up": false, "enable": true},
+      "wan4": {"ifname": "eth11", "enable": false},
+      "uplink": {"name": "eth8", "comment": "WAN", "rx_bytes-r": 106250000, "tx_bytes-r": 18750000, "latency": 9},
+      "last_wan_status": {"WAN": "online", "WAN2": "online", "WAN3": "offline"},
+      "uptime_stats": {"WAN": {"availability": 100.0, "latency_average": 9}, "WAN2": {"availability": 99.9, "latency_average": 21}},
+      "geo_info": {"WAN": {"isp_name": "Glasfaser AG"}, "WAN2": {"isp_name": "Kabel GmbH"}}
+    }
+  ]
+}

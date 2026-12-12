@@ -1,0 +1,384 @@
+"""HTTP-Client fuer UniFi OS (UDM, UCG, UXG) mit Zertifikats-Pinning.
+
+UniFi-Gateways nutzen meist ein selbstsigniertes Zertifikat. Statt die Pruefung ganz abzuschalten
+(wie Version 1.x), merkt sich der Client beim ersten Verbinden den SHA-256-Fingerabdruck
+("trust on first use") und prueft ihn bei jeder weiteren Verbindung. Aendert er sich, bricht
+der Client mit ``CertificateMismatch`` ab. Optional ist eine normale CA-Pruefung moeglich.
+"""
+from __future__ import annotations
+
+import hashlib
+import http.client
+import http.cookiejar
+import json
+import ssl
+import threading
+import time
+from typing import Any, Callable
+from urllib import error, parse as urlparse, request
+
+from .model import Snapshot
+from .parser import parse
+
+USER_AGENT = 'udm-wan-speed-monitor'
+
+
+class UdmError(RuntimeError):
+    pass
+
+
+class UdmAuthError(UdmError):
+    pass
+
+
+class _LegacyRejected(UdmError):
+    """Der API-Schluessel gilt fuer diesen klassischen Endpunkt nicht."""
+
+
+class CertificateMismatch(UdmError):
+    def __init__(self, expected: str, actual: str) -> None:
+        super().__init__(f'Zertifikat der UDM hat sich geaendert (erwartet {short_fp(expected)}, erhalten {short_fp(actual)}).')
+        self.expected = expected
+        self.actual = actual
+
+
+def short_fp(fingerprint: str) -> str:
+    return ':'.join(fingerprint[i:i + 2] for i in range(0, min(len(fingerprint), 16), 2)).upper() + ('…' if len(fingerprint) > 16 else '')
+
+
+def normalize_host(host: str) -> str:
+    host = (host or '').strip().rstrip('/')
+    if not host:
+        return ''
+    if '://' in host:
+        scheme, rest = host.split('://', 1)
+        host = rest  # nur HTTPS: Zugangsdaten nie unverschluesselt senden
+    return 'https://' + host
+
+
+class _SafeRedirects(request.HTTPRedirectHandler):
+    """Folgt Umleitungen nur innerhalb desselben HTTPS-Hosts, damit Cookies und API-Schluessel nicht abwandern."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        from urllib.parse import urljoin, urlsplit
+        old, new = urlsplit(req.full_url), urlsplit(urljoin(req.full_url, newurl))
+        if new.scheme != 'https' or new.netloc.lower() != old.netloc.lower():
+            raise UdmError(f'Umleitung nach {new.scheme}://{new.netloc} abgelehnt.')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class _PinningHandler(request.HTTPSHandler):
+    """HTTPS-Handler, der nach dem TLS-Handshake den Fingerabdruck prueft."""
+
+    def __init__(self, client: 'UdmClient') -> None:
+        self.client = client
+        super().__init__(context=client.ssl_context)
+
+    def https_open(self, req):
+        client = self.client
+
+        class Connection(http.client.HTTPSConnection):
+            def connect(self) -> None:
+                super().connect()
+                if client.verify_mode == 'pin':
+                    der = self.sock.getpeercert(binary_form=True) or b''
+                    client._check_fingerprint(hashlib.sha256(der).hexdigest())
+
+        return self.do_open(Connection, req, context=client.ssl_context)
+
+
+class UdmClient:
+    """Thread-sicherer Minimal-Client. ``verify_mode``: ``pin`` (Standard), ``ca`` oder ``off``."""
+
+    def __init__(self, host: str, username: str, password: str, site: str = 'default',
+                 verify_mode: str = 'pin', fingerprint: str = '', timeout: float = 6.0,
+                 on_new_fingerprint: Callable[[str], None] | None = None, api_key: str = '') -> None:
+        self.host = normalize_host(host)
+        self.username = username
+        self.password = password
+        self.api_key = (api_key or '').strip()
+        self.integration_only = False   # API-Schluessel wird von den klassischen Endpunkten abgelehnt
+        self._site_id = ''
+        self.last_health: Any = None
+        self._gateway_id = ''
+        self.site = site or 'default'
+        self.verify_mode = verify_mode if verify_mode in {'pin', 'ca', 'off'} else 'pin'
+        self.fingerprint = (fingerprint or '').lower()
+        self.timeout = timeout
+        self.on_new_fingerprint = on_new_fingerprint
+        self.csrf = ''
+        self.logged_in = False
+        self._lock = threading.RLock()
+        if self.verify_mode == 'ca':
+            self.ssl_context = ssl.create_default_context()
+        else:
+            self.ssl_context = ssl.create_default_context()
+            self.ssl_context.check_hostname = False
+            self.ssl_context.verify_mode = ssl.CERT_NONE
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = request.build_opener(request.HTTPCookieProcessor(self.cookies), _PinningHandler(self), _SafeRedirects())
+
+    # --- Zertifikat -----------------------------------------------------------------------------
+    def _check_fingerprint(self, actual: str) -> None:
+        if not self.fingerprint:
+            self.fingerprint = actual
+            if self.on_new_fingerprint:
+                self.on_new_fingerprint(actual)
+            return
+        if actual != self.fingerprint:
+            raise CertificateMismatch(self.fingerprint, actual)
+
+    # --- HTTP -----------------------------------------------------------------------------------
+    def _open(self, path: str, payload: Any = None, retry: bool = True, method: str | None = None) -> Any:
+        if not self.host:
+            raise UdmError('Keine Router-Adresse eingetragen.')
+        headers = {'Accept': 'application/json', 'User-Agent': USER_AGENT}
+        data = None
+        if payload is not None:
+            data = json.dumps(payload).encode('utf-8')
+            headers['Content-Type'] = 'application/json'
+        if self.api_key:
+            headers['X-API-KEY'] = self.api_key
+        elif self.csrf:
+            headers['X-CSRF-Token'] = self.csrf
+        req = request.Request(self.host + path, data=data, headers=headers, method=method or ('POST' if data is not None else 'GET'))
+        try:
+            with self.opener.open(req, timeout=self.timeout) as response:
+                token = response.headers.get('X-Updated-CSRF-Token') or response.headers.get('X-CSRF-Token')
+                if token:
+                    self.csrf = token
+                body = response.read()
+        except CertificateMismatch:
+            raise
+        except error.HTTPError as exc:
+            if self.api_key and exc.code in (401, 403):
+                if path.startswith('/proxy/network/integration/'):
+                    raise UdmAuthError('API-Schlüssel abgelehnt. Bitte in UniFi unter Einstellungen › Control Plane › Integrationen prüfen.') from exc
+                raise _LegacyRejected(path) from exc
+            if exc.code == 401 and path != '/api/auth/login':
+                self.logged_in = False
+                if retry:
+                    self.login()
+                    return self._open(path, payload, retry=False, method=method)
+            if path == '/api/auth/login':
+                if exc.code in (400, 401, 403):
+                    raise UdmAuthError('Anmeldung abgelehnt. Benutzername und Passwort pruefen (lokales Konto ohne 2FA).') from exc
+                if exc.code == 429:
+                    raise UdmAuthError('Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig, bitte einige Minuten warten.') from exc
+            raise UdmError(f'HTTP {exc.code} bei {path}') from exc
+        except error.URLError as exc:
+            reason = exc.reason
+            if isinstance(reason, CertificateMismatch):
+                raise reason
+            raise UdmError(f'{self.host} nicht erreichbar ({reason})') from exc
+        except (TimeoutError, OSError) as exc:
+            raise UdmError(f'{self.host} antwortet nicht ({exc})') from exc
+        if not body:
+            return {}
+        try:
+            return json.loads(body.decode('utf-8'))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise UdmError(f'Antwort von {path} war kein JSON') from exc
+
+    def login(self) -> None:
+        if self.api_key:
+            self.logged_in = True
+            return
+        with self._lock:
+            self.csrf = ''
+            self._open('/api/auth/login', {'username': self.username, 'password': self.password, 'rememberMe': True}, retry=False)
+            self.logged_in = True
+
+    def logout(self) -> None:
+        with self._lock:
+            if not self.logged_in or self.api_key:
+                return
+            try:
+                self._open('/api/auth/logout', {}, retry=False)
+            except Exception:
+                pass
+            self.logged_in = False
+            self.csrf = ''
+
+    def api(self, endpoint: str, payload: Any = None) -> Any:
+        with self._lock:
+            if not self.logged_in:
+                self.login()
+            site = urlparse.quote(self.site, safe='')
+            return self._open(f'/proxy/network/api/s/{site}/{endpoint}', payload)
+
+    def integration(self, path: str) -> Any:
+        """Offizielle Integration-API (nur mit API-Schluessel)."""
+        with self._lock:
+            return self._open('/proxy/network/integration/v1/' + path.lstrip('/'))
+
+    # --- Fachliche Abfragen ---------------------------------------------------------------------
+    def snapshot(self) -> Snapshot:
+        if self.integration_only:
+            return self._integration_snapshot()
+        try:
+            device = self.api('stat/device')
+            health = self.api('stat/health')
+        except _LegacyRejected:
+            self.integration_only = True
+            return self._integration_snapshot()
+        self.last_health = health
+        result = parse(device, health, now=time.time())
+        if result is None:
+            raise UdmError('Keine WAN-Werte in der Antwort der UDM gefunden.')
+        return result
+
+    def _integration_snapshot(self) -> Snapshot:
+        """Fallback fuer API-Schluessel ohne Zugriff auf die klassischen Endpunkte: nur das aktive Uplink."""
+        if not self._site_id:
+            sites = _items(self.integration('sites'))
+            match = next((s for s in sites if s.get('internalReference') == self.site), sites[0] if sites else None)
+            if not match:
+                raise UdmError('Keine Site über die Integration-API gefunden.')
+            self._site_id = str(match.get('id'))
+        if not self._gateway_id:
+            devices = _items(self.integration(f'sites/{self._site_id}/devices?limit=200'))
+            gateway = pick_gateway(devices)
+            if not gateway:
+                raise UdmError('Kein Gateway über die Integration-API gefunden.')
+            self._gateway_id = str(gateway.get('id'))
+            self._gateway_name = str(gateway.get('name') or gateway.get('model') or '')
+        stats = self.integration(f'sites/{self._site_id}/devices/{self._gateway_id}/statistics/latest')
+        return parse_integration_stats(stats, getattr(self, '_gateway_name', ''), time.time())
+
+    # --- Speedtest-Bremse (experimentell, braucht Schreibrechte) -----------------------------------
+    def traffic_rules(self) -> list[dict[str, Any]]:
+        with self._lock:
+            if not self.logged_in:
+                self.login()
+            site = urlparse.quote(self.site, safe='')
+            return _items(self._open(f'/proxy/network/v2/api/site/{site}/trafficrules'))
+
+    def set_traffic_rule(self, name: str, enabled: bool) -> bool:
+        """Schaltet eine vom Nutzer angelegte Regel ein oder aus. Sucht sie ueber Beschreibung oder Namen."""
+        wanted = name.strip().lower()
+        rule = next((r for r in self.traffic_rules()
+                     if str(r.get('description') or r.get('name') or '').strip().lower() == wanted), None)
+        if rule is None:
+            raise UdmError(f'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.')
+        if bool(rule.get('enabled')) == enabled:
+            return enabled
+        rule = dict(rule, enabled=enabled)
+        site = urlparse.quote(self.site, safe='')
+        with self._lock:
+            self._open(f"/proxy/network/v2/api/site/{site}/trafficrules/{urlparse.quote(str(rule.get('_id')), safe='')}",
+                       rule, method='PUT')
+        return enabled
+
+    def clients(self, limit: int = 10) -> list[dict[str, Any]]:
+        """Die Geraete mit dem meisten Verkehr gerade jetzt (bit/s)."""
+        if self.integration_only:
+            return []
+        try:
+            data = self.api('stat/sta')
+        except _LegacyRejected:
+            return []
+        return top_clients(data, limit)
+
+    def dpi_by_app(self) -> Any:
+        """Verkehrserkennung je Geraet und Anwendung (fuer die Klartext-Warnung). Leer, wenn nicht verfuegbar."""
+        if self.integration_only:
+            return []
+        try:
+            return self.api('stat/stadpi', {'type': 'by_app'})
+        except (_LegacyRejected, UdmError):
+            return []
+
+    def raw(self) -> dict[str, Any]:
+        """Rohdaten fuer die Diagnose-Datei."""
+        data = {'device': self.api('stat/device'), 'health': self.api('stat/health')}
+        data['stadpi'] = self.dpi_by_app()
+        return data
+
+    def start_speedtest(self) -> None:
+        try:
+            self.api('cmd/devmgr', {'cmd': 'speedtest'})
+        except _LegacyRejected as exc:
+            raise UdmError('Speedtest braucht ein lokales Konto, der API-Schlüssel darf ihn nicht starten.') from exc
+
+    def speedtest_status(self) -> dict[str, Any]:
+        result = self.api('cmd/devmgr', {'cmd': 'speedtest-status'})
+        data = result.get('data') if isinstance(result, dict) else None
+        entry = data[0] if isinstance(data, list) and data else {}
+        return {
+            'running': str(entry.get('status_summary', '')).lower() in {'running', 'in progress'} or entry.get('status_download') == 1,
+            'down_mbps': entry.get('xput_download'),
+            'up_mbps': entry.get('xput_upload'),
+            'latency_ms': entry.get('latency'),
+            'timestamp': entry.get('rundate'),
+        }
+
+
+# --- Auswertung ohne Netzwerk (testbar) ---------------------------------------------------------
+GATEWAY_MODELS = ('UDM', 'UDR', 'UDW', 'UCG', 'UXG', 'UX', 'EFG', 'USG', 'UGW', 'UCK-G')
+
+
+def _items(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, dict):
+        payload = payload.get('data', [])
+    return [item for item in payload if isinstance(item, dict)] if isinstance(payload, list) else []
+
+
+def pick_gateway(devices: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for device in devices:
+        features = [str(f).lower() for f in device.get('features') or []]
+        if 'gateway' in features or 'routing' in features:
+            return device
+    for device in devices:
+        model = str(device.get('model') or '').upper().replace(' ', '')
+        if model.startswith(GATEWAY_MODELS) or 'DREAM' in model or 'GATEWAY' in model:
+            return device
+    return None
+
+
+def parse_integration_stats(stats: Any, gateway: str, now: float) -> Snapshot:
+    from .model import WanReading
+    stats = stats if isinstance(stats, dict) else {}
+    uplink = stats.get('uplink') if isinstance(stats.get('uplink'), dict) else {}
+    down, up = uplink.get('rxRateBps'), uplink.get('txRateBps')
+    if not isinstance(down, (int, float)) or not isinstance(up, (int, float)):
+        raise UdmError('Integration-API liefert keine Uplink-Werte.')
+    reading = WanReading(index=1, down_bps=float(down), up_bps=float(up), online=True, active=True, source='integration')
+    return Snapshot(timestamp=now, readings=[reading], gateway=gateway)
+
+
+def top_clients(payload: Any, limit: int = 10) -> list[dict[str, Any]]:
+    result = []
+    for client in _items(payload):
+        # Aus Sicht des Access Points: tx = zum Client (Download), rx = vom Client (Upload)
+        down = client.get('tx_bytes-r') or client.get('wired-tx_bytes-r') or 0
+        up = client.get('rx_bytes-r') or client.get('wired-rx_bytes-r') or 0
+        if not isinstance(down, (int, float)) or not isinstance(up, (int, float)):
+            continue
+        name = client.get('name') or client.get('hostname') or client.get('oui') or client.get('mac') or '?'
+        result.append({'name': str(name)[:40], 'ip': str(client.get('ip') or ''), 'mac': str(client.get('mac') or ''),
+                       'down_bps': float(down) * 8, 'up_bps': float(up) * 8, 'wired': bool(client.get('is_wired')),
+                       'kind': device_kind(client)})
+    result.sort(key=lambda c: c['down_bps'] + c['up_bps'], reverse=True)
+    return result[:limit]
+
+
+DEVICE_KINDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ('console', ('playstation', 'ps4', 'ps5', 'xbox', 'nintendo', 'switch', 'steamdeck', 'steam deck')),
+    ('tv', ('tv', 'fernseher', 'bravia', 'webos', 'tizen', 'chromecast', 'fire stick', 'firetv', 'roku', 'shield', 'beamer')),
+    ('tablet', ('ipad', 'tablet', 'tab ', 'galaxy tab', 'kindle')),
+    ('phone', ('iphone', 'android', 'pixel', 'galaxy', 'phone', 'handy', 'xiaomi', 'oneplus', 'huawei')),
+    ('speaker', ('sonos', 'echo', 'homepod', 'speaker', 'lautsprecher', 'alexa')),
+    ('camera', ('cam', 'kamera', 'protect', 'doorbell', 'klingel')),
+    ('server', ('nas', 'synology', 'qnap', 'server', 'unraid', 'proxmox', 'truenas', 'raspberry', 'pi-hole', 'homeassistant')),
+    ('pc', ('pc', 'desktop', 'laptop', 'notebook', 'macbook', 'imac', 'mac-mini', 'mac mini', 'workstation', 'gaming', 'windows')),
+)
+
+
+def device_kind(client: dict[str, Any]) -> str:
+    """Grobe Geraeteart fuer das Symbol in der Liste, aus Name, Hostname und Hersteller."""
+    text = ' '.join(str(client.get(k) or '') for k in ('name', 'hostname', 'oui', 'dev_vendor', 'os_name')).lower()
+    for kind, words in DEVICE_KINDS:
+        if any(word in text for word in words):
+            return kind
+    return 'pc' if client.get('is_wired') else 'device'

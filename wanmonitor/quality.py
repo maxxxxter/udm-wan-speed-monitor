@@ -1,0 +1,134 @@
+"""Leitungsqualitaet: eigener Ping ins Internet fuer Paketverlust, Jitter und den Bufferbloat-Test.
+
+Die UDM meldet nur einen Durchschnitts-Ping. Fuer Ruckler in Spielen und Videocalls zaehlen aber
+verlorene Pakete und schwankende Laufzeiten. Deshalb pingt die App selbst, ohne Adminrechte:
+ueber das Windows-Programm ``ping`` (ICMP) oder, falls das nicht geht, per TCP-Verbindungsaufbau.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import socket
+import statistics
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+
+log = logging.getLogger('wanmon')
+
+TARGETS = ('1.1.1.1', '8.8.8.8', '9.9.9.9')
+_RTT = re.compile(r'(?:time|zeit)[=<]\s*([\d.,]+)\s*ms', re.IGNORECASE)
+
+
+@dataclass(slots=True)
+class Quality:
+    samples: int
+    loss_pct: float
+    rtt_ms: float | None
+    jitter_ms: float | None
+    rtt_max_ms: float | None
+
+
+def summarize(rtts: list[float | None]) -> Quality:
+    """``None`` steht fuer ein verlorenes Paket. Jitter = mittlere Differenz aufeinanderfolgender Laufzeiten (RFC 3550, vereinfacht)."""
+    if not rtts:
+        return Quality(0, 0.0, None, None, None)
+    received = [r for r in rtts if r is not None]
+    loss = 100.0 * (len(rtts) - len(received)) / len(rtts)
+    if not received:
+        return Quality(len(rtts), loss, None, None, None)
+    diffs = [abs(b - a) for a, b in zip(received, received[1:])]
+    return Quality(len(rtts), loss, statistics.fmean(received), statistics.fmean(diffs) if diffs else 0.0, max(received))
+
+
+def bufferbloat_grade(idle_ms: float | None, loaded_ms: float | None) -> tuple[str, float | None]:
+    """Note aus dem Anstieg der Laufzeit unter Last (Grenzen wie bei gaengigen Bufferbloat-Tests)."""
+    if idle_ms is None or loaded_ms is None:
+        return '?', None
+    increase = max(0.0, loaded_ms - idle_ms)
+    for limit, grade in ((5, 'A+'), (30, 'A'), (60, 'B'), (200, 'C'), (400, 'D')):
+        if increase < limit:
+            return grade, increase
+    return 'F', increase
+
+
+def _no_window() -> dict:
+    if sys.platform == 'win32':
+        return {'creationflags': 0x08000000}  # CREATE_NO_WINDOW
+    return {}
+
+
+def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
+    """Ein ICMP-Ping ueber das System-``ping``. Liefert Millisekunden oder None bei Verlust."""
+    if sys.platform == 'win32':
+        cmd = ['ping', '-n', '1', '-w', str(int(timeout * 1000)), target]
+    else:
+        cmd = ['ping', '-n', '-c', '1', '-W', str(max(1, int(timeout))), target]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, **_no_window())
+    except (OSError, subprocess.SubprocessError):
+        raise
+    match = _RTT.search(result.stdout or '')
+    if result.returncode != 0 or not match:
+        return None
+    return float(match.group(1).replace(',', '.'))
+
+
+def tcp_ping(target: str, timeout: float = 1.0, port: int = 443) -> float | None:
+    """Ersatz ohne ICMP: Dauer des TCP-Verbindungsaufbaus."""
+    started = time.perf_counter()
+    try:
+        with socket.create_connection((target, port), timeout=timeout):
+            return (time.perf_counter() - started) * 1000
+    except OSError:
+        return None
+
+
+class Pinger:
+    """Pingt im Hintergrund einmal pro Sekunde und haelt die letzten ``window`` Ergebnisse."""
+
+    def __init__(self, target: str = TARGETS[0], interval: float = 1.0, window: int = 60) -> None:
+        self.target = target
+        self.interval = interval
+        self.samples: deque[tuple[float, float | None]] = deque(maxlen=3600)
+        self.window = window
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._probe = icmp_ping
+        self._lock = threading.Lock()
+
+    def start(self) -> None:
+        if self._thread is not None:
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name='pinger', daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread = None
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            started = time.monotonic()
+            try:
+                rtt = self._probe(self.target)
+            except (OSError, subprocess.SubprocessError) as exc:
+                log.info('ICMP-Ping nicht moeglich (%s), nutze TCP', exc)
+                self._probe = tcp_ping
+                rtt = self._probe(self.target)
+            with self._lock:
+                self.samples.append((time.time(), rtt))
+            self._stop.wait(max(0.0, self.interval - (time.monotonic() - started)))
+
+    def since(self, timestamp: float) -> list[float | None]:
+        with self._lock:
+            return [rtt for ts, rtt in self.samples if ts >= timestamp]
+
+    def quality(self, seconds: float | None = None) -> Quality:
+        with self._lock:
+            recent = list(self.samples)[-(int(seconds) if seconds else self.window):]
+        return summarize([rtt for _ts, rtt in recent])

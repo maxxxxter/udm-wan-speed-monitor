@@ -9,8 +9,10 @@ $python = if (Test-Path $localPython) { $localPython } else { 'python' }
     --noconfirm `
     --onefile `
     --windowed `
-    --name 'udm-wan-speed-monitor-1.0.1' `
+    --name 'udm-wan-speed-monitor-2.0.0' `
     --icon 'udm-wan-speed-monitor-v2.ico' `
+    --add-data 'udm-wan-speed-monitor-v2.ico;.' `
+    --add-data 'wanmonitor/locales;wanmonitor/locales' `
     --version-file 'version_info.txt' `
     'app.py'
 

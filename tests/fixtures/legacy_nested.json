@@ -1,0 +1,6 @@
+{"_note": "Ungewoehnliche Struktur, die nur die Heuristik findet.", "data": [
+  {"type": "uxg", "stats": {"interfaces": [
+    {"display_name": "Internet 1", "throughput_down": 50000000, "throughput_up": 10000000, "ping_ms": "12.5 ms"},
+    {"display_name": "Internet 2", "rx_rate": 2000000, "tx_rate": 500000}
+  ]}}
+]}

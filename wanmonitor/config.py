@@ -1,0 +1,302 @@
+"""Einstellungen: laden, pruefen, speichern (atomar), Migration aus Version 1.x, Export ohne Passwort."""
+from __future__ import annotations
+
+import json
+import logging
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+from . import paths
+from .winapi import decrypt_secret, encrypt_secret
+
+log = logging.getLogger('wanmon')
+
+DEFAULTS: dict[str, Any] = {
+    # Verbindung
+    'host': '', 'username': '', 'password_encrypted': '', 'remember_password': True,
+    'site': 'default', 'poll_seconds': 2.0, 'tls_mode': 'pin', 'tls_fingerprint': '',
+    'auth_mode': 'password', 'api_key_encrypted': '', 'realtime': True,
+    'routers': [],  # weitere Router: name, host, auth_mode, username, password_encrypted, api_key_encrypted, site, tls_mode, tls_fingerprint
+    # Anzeige
+    'language': 'de', 'theme': 'UniFi', 'theme_light': 'Hell', 'follow_windows_theme': False,
+    'units': 'bits', 'chart_range': '5m', 'visible_wans': [], 'wan_names': {},
+    'always_on_top': False, 'start_minimized': False, 'minimize_to_tray': True, 'close_to_tray': False,
+    'mini_window': False, 'mini_x': -1, 'mini_y': -1, 'tray_values': True,
+    # Tarif (Mbit/s, 0 = aus): down, up und optional down_normal, down_min, up_normal, up_min
+    'plans': {},
+    # Datenvolumen: Limit in GB je WAN, Stichtag des Abrechnungszeitraums
+    'volume_limits': {}, 'billing_day': 1, 'alert_volume': True,
+    # Leitungsqualitaet (eigener Ping) und Speedtests
+    'quality_enabled': True, 'quality_target': '1.1.1.1', 'alert_loss_enabled': False, 'alert_loss_pct': 2.0,
+    'speedtest_every_hours': 0,
+    'brake_enabled': False, 'brake_rule': 'Speedtest-Bremse', 'brake_active': False,
+    # Grossverbraucher
+    'top_clients': True, 'top_expanded': False, 'heavy_share_pct': 25.0, 'heavy_min_mbps': 10.0,
+    'plaintext_warn': True, 'plaintext_min_mb': 100.0,
+    # Taskleisten-Anzeige
+    'taskbar_widget': False, 'taskbar_x': -1, 'taskbar_y': -1,
+    # Weitergabe an Prometheus und MQTT / Home Assistant
+    'prometheus_enabled': False, 'prometheus_port': 9877, 'prometheus_lan': False,
+    'mqtt_enabled': False, 'mqtt_host': '', 'mqtt_port': 1883, 'mqtt_username': '', 'mqtt_password_encrypted': '',
+    'mqtt_prefix': 'udm_wan', 'mqtt_tls': False,
+    # Extras: Ampel, Warnungen, Berichte, Strom sparen
+    'call_light': False, 'notify_new_devices': False, 'known_devices': [], 'failover_measure': False,
+    'notify_ip_change': True, 'weekly_report': True, 'weekly_last': 0.0, 'power_saver': True,
+    # Verlauf
+    'history_enabled': True, 'history_days': 30,
+    # Benachrichtigungen und Alarme
+    'notify_offline': True, 'notify_failover': True, 'notify_recovered': True,
+    'alert_low_enabled': False, 'alert_low_mbps': 100.0, 'alert_low_minutes': 5,
+    'alert_latency_enabled': False, 'alert_latency_ms': 80.0, 'alert_latency_minutes': 2,
+    'alert_cooldown_minutes': 30, 'webhook_url': '',
+    # System
+    'autostart': False, 'check_updates': True, 'skipped_version': '',
+    'window_width': 1100, 'window_height': 360, 'window_x': 120, 'window_y': 120,
+}
+
+CHOICES: dict[str, tuple[Any, ...]] = {
+    'tls_mode': ('pin', 'ca', 'off'),
+    'auth_mode': ('password', 'api_key'),
+    'units': ('bits', 'bps', 'mbit', 'gbit', 'bytes', 'mbyte', 'bytes_bin'),
+    'chart_range': ('5m', '1h', '24h', '7d', '30d'),
+}
+
+RANGES: dict[str, tuple[float, float]] = {  # (Bereich in Sekunden, Breite einer Saeule/Punkt)
+    '5m': (300, 2), '1h': (3600, 15), '24h': (86400, 300), '7d': (604800, 1800), '30d': (2592000, 7200),
+}
+LIMITS: dict[str, tuple[float, float]] = {
+    'poll_seconds': (1.0, 60.0), 'history_days': (1, 365), 'alert_low_mbps': (0.1, 100000), 'alert_low_minutes': (1, 240),
+    'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
+    'window_width': (220, 10000), 'window_height': (120, 10000),
+    'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
+    'heavy_min_mbps': (0, 100000), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
+}
+SECRET_KEYS = {'password', 'password_encrypted', 'api_key', 'api_key_encrypted', 'mqtt_password', 'mqtt_password_encrypted'}
+ROUTER_OFFSET = 100  # WAN 2 von Router 1 heisst intern 102
+MAX_ROUTERS = 4
+
+
+def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
+    """Unbekannte Schluessel verwerfen, fehlende ergaenzen, falsche Typen und Werte auf Standard setzen."""
+    config = deepcopy(DEFAULTS)
+    for key, default in DEFAULTS.items():
+        if key not in loaded:
+            continue
+        value = loaded[key]
+        if isinstance(default, bool):
+            if isinstance(value, bool):
+                config[key] = value
+        elif isinstance(default, (int, float)):
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                low, high = LIMITS.get(key, (float('-inf'), float('inf')))
+                value = min(high, max(low, value))
+                config[key] = int(value) if isinstance(default, int) else float(value)
+        elif isinstance(default, str):
+            if isinstance(value, str) and (key not in CHOICES or value in CHOICES[key]):
+                config[key] = value
+        elif key == 'routers':
+            if isinstance(value, list):
+                config[key] = [_normalize_router(r) for r in value[:MAX_ROUTERS] if isinstance(r, dict)]
+        elif key == 'known_devices':
+            if isinstance(value, list):
+                config[key] = [str(v).lower()[:17] for v in value if isinstance(v, str)][:2000]
+        elif isinstance(default, list):
+            if isinstance(value, list):
+                config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 999]
+        elif isinstance(default, dict):
+            if isinstance(value, dict):
+                config[key] = _normalize_map(key, value)
+    # Uebernahme aus 1.x
+    if 'show_wan2' in loaded and 'visible_wans' not in loaded:
+        config['visible_wans'] = [1, 2] if loaded.get('show_wan2') else [1]
+    if 'minimize_to_tray' in loaded and isinstance(loaded['minimize_to_tray'], bool):
+        config['minimize_to_tray'] = loaded['minimize_to_tray']
+    return config
+
+
+ROUTER_FIELDS = {'name': '', 'host': '', 'auth_mode': 'password', 'username': '', 'password_encrypted': '',
+                 'api_key_encrypted': '', 'site': 'default', 'tls_mode': 'pin', 'tls_fingerprint': '',
+                 'role': 'parallel', 'enabled': 'on'}
+ROUTER_CHOICES = {'role': ('parallel', 'standby'), 'enabled': ('on', 'off')}
+
+
+def _normalize_router(value: dict[str, Any]) -> dict[str, Any]:
+    router = {}
+    for key, default in ROUTER_FIELDS.items():
+        item = value.get(key, default)
+        if not isinstance(item, str) or (key in CHOICES and item not in CHOICES[key]) \
+                or (key in ROUTER_CHOICES and item not in ROUTER_CHOICES[key]):
+            item = default
+        router[key] = item.strip()[:200] if key not in ('password_encrypted', 'api_key_encrypted') else item
+    router['name'] = router['name'][:24]
+    # Klartext-Geheimnisse gibt es nur zur Laufzeit
+    for secret in ('password', 'api_key'):
+        if isinstance(value.get(secret), str):
+            router[secret] = value[secret]
+    return router
+
+
+def router_secrets_decrypt(router: dict[str, Any]) -> dict[str, Any]:
+    router = dict(router)
+    router['password'] = decrypt_secret(router.get('password_encrypted', ''))
+    router['api_key'] = decrypt_secret(router.get('api_key_encrypted', ''))
+    return router
+
+
+def _normalize_map(key: str, value: dict[str, Any]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for wan, entry in value.items():
+        if not str(wan).isdigit():
+            continue
+        if key == 'wan_names' and isinstance(entry, str):
+            result[str(wan)] = entry.strip()[:24]
+        elif key == 'volume_limits' and isinstance(entry, (int, float)) and not isinstance(entry, bool) and entry > 0:
+            result[str(wan)] = float(min(entry, 1e6))
+        elif key == 'plans' and isinstance(entry, dict):
+            plan = {}
+            for direction in ('down', 'up', 'down_normal', 'down_min', 'up_normal', 'up_min'):
+                number = entry.get(direction)
+                if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
+                    plan[direction] = float(number)
+            result[str(wan)] = plan
+    return result
+
+
+def load() -> dict[str, Any]:
+    path = paths.config_path()
+    if not path.exists():
+        for legacy in paths.legacy_config_paths():
+            if legacy.exists() and legacy != path:
+                try:
+                    path.write_text(legacy.read_text(encoding='utf-8'), encoding='utf-8')
+                    log.info('Einstellungen aus %s uebernommen', legacy)
+                    break
+                except OSError:
+                    pass
+    loaded: dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, ValueError) as exc:
+            log.warning('Einstellungen nicht lesbar, Standardwerte werden genutzt: %s', exc)
+    if not isinstance(loaded, dict):
+        loaded = {}
+    config = normalize(loaded)
+    config['password'] = decrypt_secret(config['password_encrypted'])
+    config['api_key'] = decrypt_secret(config['api_key_encrypted'])
+    config['mqtt_password'] = decrypt_secret(config['mqtt_password_encrypted'])
+    config['routers'] = [router_secrets_decrypt(r) for r in config['routers']]
+    return config
+
+
+def _encrypt(value: str) -> str:
+    if not value:
+        return ''
+    try:
+        return encrypt_secret(value)
+    except OSError as exc:
+        log.warning('Geheimnis konnte nicht verschluesselt werden: %s', exc)
+        return ''
+
+
+def save(config: dict[str, Any]) -> None:
+    data = normalize(config)
+    remember = bool(config.get('remember_password'))
+    data['password_encrypted'] = _encrypt(config.get('password', '')) if remember else ''
+    data['api_key_encrypted'] = _encrypt(config.get('api_key', '')) if remember else ''
+    data['mqtt_password_encrypted'] = _encrypt(config.get('mqtt_password', ''))
+    routers = []
+    for router in data['routers']:
+        router = {k: v for k, v in router.items() if k not in ('password', 'api_key')}
+        source = next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
+        router['password_encrypted'] = _encrypt(source.get('password', '')) if remember else ''
+        router['api_key_encrypted'] = _encrypt(source.get('api_key', '')) if remember else ''
+        routers.append(router)
+    data['routers'] = routers
+    path = paths.config_path()
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(path)
+
+
+EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active'}
+
+
+def export_settings(config: dict[str, Any], target: Path) -> None:
+    data = {k: v for k, v in normalize(config).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}
+    data['routers'] = [{k: v for k, v in r.items() if k in ROUTER_FIELDS and k not in SECRET_KEYS and k != 'tls_fingerprint'}
+                       for r in data.get('routers', [])]
+    target.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, **data}, indent=2, ensure_ascii=False), encoding='utf-8')
+
+
+def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
+    loaded = json.loads(source.read_text(encoding='utf-8-sig'))
+    if not isinstance(loaded, dict) or 'udm_wan_speed_monitor_settings' not in loaded:
+        raise ValueError('Keine Einstellungsdatei des UDM WAN Speed Monitor.')
+    merged = {**current, **{k: v for k, v in loaded.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}}
+    result = normalize(merged)
+    before = normalize(dict(current))   # nach der Normalisierung vergleichen, damit z. B. 1 statt true nichts umgeht
+    same_router = (normalize_host_key(result.get('host')) == normalize_host_key(before.get('host'))
+                   and result.get('username') == before.get('username'))
+    # Gespeicherte Geheimnisse nur behalten, wenn das Ziel gleich bleibt; sonst neu abfragen
+    result['password'] = current.get('password', '') if same_router else ''
+    result['api_key'] = current.get('api_key', '') if same_router else ''
+    result['tls_fingerprint'] = current.get('tls_fingerprint', '') if same_router else ''
+    same_broker = all(type(result.get(k)) is type(before.get(k)) and result.get(k) == before.get(k)
+                      for k in ('mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls'))
+    result['mqtt_password'] = current.get('mqtt_password', '') if same_broker else ''
+    result['webhook_url'] = current.get('webhook_url', '')
+    # Zertifikatspruefung nie per Import abschwaechen: der eigene Modus bleibt
+    result['tls_mode'] = before.get('tls_mode', result.get('tls_mode'))
+    result['routers'] = current.get('routers', [])
+    return result
+
+
+def normalize_host_key(host: Any) -> str:
+    """Vergleichsschluessel: genau die Adresse, aus der der Client seine Anfragen baut. Nur der Hostname
+    ist unabhaengig von Gross/Klein; jeder andere Unterschied (Pfad, Slash, Query) gilt als anderes Ziel."""
+    from unifi_core.client import normalize_host
+    url = normalize_host(str(host or ''))
+    rest = url[len('https://'):]
+    cut = min([k for k in (rest.find('/'), rest.find('?'), rest.find('#')) if k >= 0], default=len(rest))
+    return 'https://' + rest[:cut].lower() + rest[cut:]
+
+
+def plan_for(config: dict[str, Any], wan: int, direction: str) -> float:
+    """Gebuchte Bandbreite in bit/s, 0 wenn nicht gesetzt."""
+    return float(config.get('plans', {}).get(str(wan), {}).get(direction, 0.0)) * 1_000_000.0
+
+
+def wan_name(config: dict[str, Any], wan: int) -> str:
+    custom = config.get('wan_names', {}).get(str(wan))
+    if custom:
+        return custom
+    router, index = divmod(wan, ROUTER_OFFSET)
+    if router:
+        routers = config.get('routers', [])
+        prefix = routers[router - 1].get('name') if router - 1 < len(routers) else ''
+        return f"{prefix or f'Router {router + 1}'} · WAN {index}"
+    return f'WAN {index}'
+
+
+def volume_limit(config: dict[str, Any], wan: int) -> float:
+    """Monatslimit in Byte, 0 wenn keins gesetzt ist."""
+    return float(config.get('volume_limits', {}).get(str(wan), 0.0)) * 1e9
+
+
+def router_enabled(entry: dict[str, Any]) -> bool:
+    return entry.get('enabled', 'on') != 'off'
+
+
+def router_is_standby(config: dict[str, Any], router: int) -> bool:
+    routers = config.get('routers', [])
+    return 0 < router <= len(routers) and routers[router - 1].get('role') == 'standby'
+
+
+def has_credentials(entry: dict[str, Any]) -> bool:
+    if not entry.get('host'):
+        return False
+    if entry.get('auth_mode') == 'api_key':
+        return bool(entry.get('api_key'))
+    return bool(entry.get('username') and entry.get('password'))

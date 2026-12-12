@@ -1,0 +1,158 @@
+"""Kleine Helfer ohne Oberflaeche: Ampel, DNS-Check, IP- und Geraete-Waechter, Failover-Luecke, Tageszeit-Profil."""
+from __future__ import annotations
+
+import os
+import socket
+import statistics
+import struct
+import time
+from collections import defaultdict
+from datetime import datetime
+
+from .i18n import _
+from .quality import Quality
+
+# --- Ampel: reicht die Leitung gerade fuer Videocall und Gaming? ----------------------------------
+# Grenzwerte angelehnt an die Empfehlungen von Zoom/Teams (Ping < 150 ms, Jitter < 30 ms, Verlust < 1 %)
+# und an uebliche Werte fuer schnelle Online-Spiele (Ping < 60 ms, Jitter < 15 ms, Verlust < 0,5 %).
+CALL_LIMITS = (150.0, 30.0, 1.0)
+GAME_LIMITS = (60.0, 15.0, 0.5)
+
+
+def suitable(q: Quality, limits: tuple[float, float, float]) -> bool | None:
+    if q.samples < 10 or q.rtt_ms is None:
+        return None
+    rtt, jitter, loss = limits
+    return q.rtt_ms < rtt and (q.jitter_ms or 0.0) < jitter and q.loss_pct < loss
+
+
+def call_light(q: Quality) -> tuple[str, str]:
+    """Text und Stufe (ok, warning, error, muted) fuer die Ampel."""
+    call, game = suitable(q, CALL_LIMITS), suitable(q, GAME_LIMITS)
+    if call is None:
+        return '', 'muted'
+    mark = lambda ok: '✓' if ok else '✗'  # noqa: E731
+    text = _('Videocall {c} · Gaming {g}').format(c=mark(call), g=mark(game))
+    return text, 'ok' if call and game else 'warning' if call else 'error'
+
+
+# --- DNS-Check ------------------------------------------------------------------------------------
+DNS_SERVERS = (('Cloudflare', '1.1.1.1'), ('Google', '8.8.8.8'), ('Quad9', '9.9.9.9'))
+DNS_NAMES = ('wikipedia.org', 'github.com', 'example.com', 'heise.de', 'tagesschau.de')
+
+
+def dns_query(server: str, name: str, timeout: float = 2.0) -> float | None:
+    """Eine A-Abfrage per UDP, Antwortzeit in ms oder None. Ohne Fremdpakete."""
+    ident = int.from_bytes(os.urandom(2), 'big')
+    packet = struct.pack('>HHHHHH', ident, 0x0100, 1, 0, 0, 0)
+    for label in name.split('.'):
+        packet += bytes([len(label)]) + label.encode('ascii')
+    packet += b'\x00' + struct.pack('>HH', 1, 1)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout)
+        start = time.perf_counter()
+        try:
+            sock.sendto(packet, (server, 53))
+            while True:
+                data, _addr = sock.recvfrom(1500)
+                if len(data) >= 4 and struct.unpack('>H', data[:2])[0] == ident:
+                    if data[3] & 0x0F:          # Fehlercode in der Antwort
+                        return None
+                    return (time.perf_counter() - start) * 1000.0
+        except OSError:
+            return None
+
+
+def dns_check(servers: list[tuple[str, str]], names=DNS_NAMES, rounds: int = 2) -> list[tuple[str, str, float | None, int]]:
+    """Median-Antwortzeit je Server, sortiert (schnellster zuerst). Liefert (Name, IP, ms, Fehler)."""
+    result = []
+    for label, server in servers:
+        times, failed = [], 0
+        for _round in range(rounds):
+            for name in names:
+                ms = dns_query(server, name)
+                if ms is None:
+                    failed += 1
+                else:
+                    times.append(ms)
+        result.append((label, server, statistics.median(times) if times else None, failed))
+    result.sort(key=lambda r: (r[2] is None, r[2] or 0.0))
+    return result
+
+
+# --- Oeffentliche IP und neue Geraete --------------------------------------------------------------
+class IpWatcher:
+    def __init__(self) -> None:
+        self.ips: dict[int, str] = {}
+
+    def update(self, readings) -> list[tuple[int, str, str]]:
+        """Liefert (WAN, alt, neu) fuer jede WAN-IP, die sich geaendert hat."""
+        changes = []
+        for reading in readings:
+            ip = getattr(reading, 'ip', '') or ''
+            if not ip:
+                continue
+            old = self.ips.get(reading.index)
+            if old and old != ip:
+                changes.append((reading.index, old, ip))
+            self.ips[reading.index] = ip
+        return changes
+
+
+class DeviceWatcher:
+    """Merkt sich bekannte Geraete (MAC). Beim ersten Lauf wird nur gelernt, nicht gemeldet."""
+
+    def __init__(self, known: list[str] | None = None) -> None:
+        self.known = {m.lower() for m in (known or []) if m}
+        self.learning = not self.known
+
+    def update(self, clients: list[dict]) -> list[dict]:
+        fresh = []
+        for client in clients:
+            mac = (client.get('mac') or '').lower()
+            if not mac or mac in self.known:
+                continue
+            self.known.add(mac)
+            if not self.learning:
+                fresh.append(client)
+        self.learning = False
+        return fresh
+
+
+# --- Failover: wie lange war das Internet weg? -----------------------------------------------------
+def failover_gap(samples: list[tuple[float, float | None]], at: float, before: float = 180.0, after: float = 60.0) -> float | None:
+    """Laengste Folge verlorener Pings rund um die Umschaltung, in Sekunden. None ohne Messwerte."""
+    window = [(ts, rtt) for ts, rtt in samples if at - before <= ts <= at + after]
+    if len(window) < 5:
+        return None
+    longest, start, last_ok = 0.0, None, None
+    for ts, rtt in window:
+        if rtt is None:
+            if start is None:
+                start = last_ok if last_ok is not None else ts
+        else:
+            if start is not None:
+                longest = max(longest, ts - start)
+                start = None
+            last_ok = ts
+    if start is not None:
+        longest = max(longest, window[-1][0] - start)
+    return longest
+
+
+# --- Tageszeit-Profil (Heatmap) --------------------------------------------------------------------
+def weekly_profile(rows: list[tuple[float, float | None]]) -> list[list[float | None]]:
+    """7 x 24 Mittelwerte (Montag zuerst) aus (Zeitstempel, Wert)."""
+    buckets: dict[tuple[int, int], list[float]] = defaultdict(list)
+    for ts, value in rows:
+        if value is None:
+            continue
+        moment = datetime.fromtimestamp(ts)
+        buckets[(moment.weekday(), moment.hour)].append(value)
+    return [[(sum(buckets[(d, h)]) / len(buckets[(d, h)])) if buckets.get((d, h)) else None for h in range(24)] for d in range(7)]
+
+
+def worst_hours(profile: list[list[float | None]], count: int = 3) -> list[tuple[int, int, float]]:
+    cells = [(d, h, v) for d, row in enumerate(profile) for h, v in enumerate(row) if v is not None]
+    cells.sort(key=lambda c: c[2], reverse=True)
+    return cells[:count]

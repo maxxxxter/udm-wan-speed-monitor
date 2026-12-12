@@ -1,0 +1,205 @@
+"""Windows-Anbindung: DPAPI, Autostart, dunkle Titelleiste, Hell/Dunkel-Erkennung.
+
+Ausserhalb von Windows gibt es harmlose Ersatzfunktionen, damit Tests und Entwicklung unter
+Linux/macOS laufen. Ein dort "verschluesseltes" Passwort ist nur hex-kodiert und wird markiert.
+"""
+from __future__ import annotations
+
+import ctypes
+import logging
+import sys
+from pathlib import Path
+
+IS_WINDOWS = sys.platform == 'win32'
+log = logging.getLogger('wanmon')
+DPAPI_DESCRIPTION = 'UDM WAN Speed Monitor'  # wie in 1.x, damit gespeicherte Passwoerter lesbar bleiben
+RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+RUN_VALUE = 'UDM WAN Speed Monitor'
+DEV_PREFIX = 'dev:'
+
+if IS_WINDOWS:
+    from ctypes import wintypes
+
+    class _Blob(ctypes.Structure):
+        _fields_ = [('cbData', wintypes.DWORD), ('pbData', ctypes.POINTER(ctypes.c_char))]
+
+    _crypt32 = ctypes.windll.crypt32
+    _kernel32 = ctypes.windll.kernel32
+
+
+def encrypt_secret(text: str) -> str:
+    if not text:
+        return ''
+    raw = text.encode('utf-8')
+    if not IS_WINDOWS:
+        return DEV_PREFIX + raw.hex()
+    buffer = ctypes.create_string_buffer(raw, len(raw))
+    blob_in = _Blob(len(raw), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char)))
+    blob_out = _Blob()
+    if not _crypt32.CryptProtectData(ctypes.byref(blob_in), DPAPI_DESCRIPTION, None, None, None, 0x01, ctypes.byref(blob_out)):
+        raise ctypes.WinError()
+    try:
+        return ctypes.string_at(blob_out.pbData, blob_out.cbData).hex()
+    finally:
+        _kernel32.LocalFree(blob_out.pbData)
+
+
+def decrypt_secret(value: str) -> str:
+    if not value:
+        return ''
+    if value.startswith(DEV_PREFIX):
+        try:
+            return bytes.fromhex(value[len(DEV_PREFIX):]).decode('utf-8')
+        except ValueError:
+            return ''
+    if not IS_WINDOWS:
+        return ''
+    try:
+        data = bytes.fromhex(value)
+    except ValueError:
+        return ''
+    buffer = ctypes.create_string_buffer(data, len(data))
+    blob_in = _Blob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char)))
+    blob_out = _Blob()
+    if not _crypt32.CryptUnprotectData(ctypes.byref(blob_in), None, None, None, None, 0x01, ctypes.byref(blob_out)):
+        return ''
+    try:
+        return ctypes.string_at(blob_out.pbData, blob_out.cbData).decode('utf-8', errors='ignore')
+    finally:
+        _kernel32.LocalFree(blob_out.pbData)
+
+
+def autostart_command() -> str:
+    if getattr(sys, 'frozen', False):
+        return f'"{sys.executable}" --minimized'
+    pythonw = Path(sys.executable).with_name('pythonw.exe')
+    interpreter = pythonw if pythonw.exists() else Path(sys.executable)
+    return f'"{interpreter}" -m wanmonitor --minimized'
+
+
+def set_autostart(enabled: bool) -> None:
+    """Autostart ueber HKCU\\...\\Run statt einer .bat im Autostart-Ordner (kein Konsolenfenster)."""
+    if not IS_WINDOWS:
+        return
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            if enabled:
+                winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, autostart_command())
+            else:
+                try:
+                    winreg.DeleteValue(key, RUN_VALUE)
+                except FileNotFoundError:
+                    pass
+    except OSError as exc:
+        log.warning('Autostart konnte nicht gesetzt werden: %s', exc)
+    legacy = Path.home() / 'AppData' / 'Roaming' / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs' / 'Startup' / 'UDM WAN Speed Monitor.bat'
+    if legacy.exists():
+        try:
+            legacy.unlink()  # Starter aus Version 1.x aufraeumen
+        except OSError:
+            pass
+
+
+def windows_prefers_dark() -> bool:
+    if not IS_WINDOWS:
+        return True
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize') as key:
+            value, _ = winreg.QueryValueEx(key, 'AppsUseLightTheme')
+            return int(value) == 0
+    except OSError:
+        return True
+
+
+def style_title_bar(window, dark: bool, caption: str | None = None, text: str | None = None) -> None:
+    if not IS_WINDOWS:
+        return
+    try:
+        window.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        dwm = ctypes.windll.dwmapi
+        flag = ctypes.c_int(1 if dark else 0)
+        dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(flag), ctypes.sizeof(flag))
+        for attribute, color in ((35, caption), (36, text)):
+            if color:
+                r, g, b = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
+                value = ctypes.c_int(r | (g << 8) | (b << 16))
+                dwm.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
+    except Exception:  # rein kosmetisch
+        pass
+
+
+def enable_dpi_awareness() -> None:
+    if not IS_WINDOWS:
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def show_in_taskbar(window) -> None:
+    """Randlose Fenster (overrideredirect) erscheinen unter Windows sonst nicht in der Taskleiste."""
+    if not IS_WINDOWS:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = user32.GetParent(window.winfo_id())
+        style = user32.GetWindowLongW(hwnd, -20)
+        style = (style & ~0x00000080) | 0x00040000   # ohne WS_EX_TOOLWINDOW, mit WS_EX_APPWINDOW
+        user32.SetWindowLongW(hwnd, -20, style)
+        window.withdraw()
+        window.after(10, window.deiconify)
+    except Exception:
+        pass
+
+
+def taskbar_rect() -> tuple[int, int, int, int] | None:
+    """Position der Windows-Taskleiste (links, oben, rechts, unten) oder None."""
+    if not IS_WINDOWS:
+        return None
+    try:
+        class APPBARDATA(ctypes.Structure):
+            _fields_ = [('cbSize', wintypes.DWORD), ('hWnd', wintypes.HWND), ('uCallbackMessage', wintypes.UINT),
+                        ('uEdge', wintypes.UINT), ('rc', wintypes.RECT), ('lParam', wintypes.LPARAM)]
+
+        data = APPBARDATA()
+        data.cbSize = ctypes.sizeof(APPBARDATA)
+        if not ctypes.windll.shell32.SHAppBarMessage(0x00000005, ctypes.byref(data)):  # ABM_GETTASKBARPOS
+            return None
+        return data.rc.left, data.rc.top, data.rc.right, data.rc.bottom
+    except (OSError, AttributeError):
+        return None
+
+
+def hide_from_taskbar(window) -> None:
+    """Toolwindow-Stil: das Fenster bekommt keinen eigenen Taskleisten-Knopf und kein Alt-Tab-Eintrag."""
+    if not IS_WINDOWS:
+        return
+    try:
+        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        style = ctypes.windll.user32.GetWindowLongW(hwnd, -20)
+        ctypes.windll.user32.SetWindowLongW(hwnd, -20, (style | 0x00000080) & ~0x00040000)  # WS_EX_TOOLWINDOW, ohne APPWINDOW
+    except (OSError, AttributeError):
+        pass
+
+
+def on_battery() -> bool:
+    """True, wenn der PC gerade ohne Netzteil laeuft (Laptop im Akkubetrieb)."""
+    if sys.platform != 'win32':
+        return False
+    class PowerStatus(ctypes.Structure):
+        _fields_ = [('ACLineStatus', ctypes.c_ubyte), ('BatteryFlag', ctypes.c_ubyte), ('BatteryLifePercent', ctypes.c_ubyte),
+                    ('SystemStatusFlag', ctypes.c_ubyte), ('BatteryLifeTime', ctypes.c_ulong), ('BatteryFullLifeTime', ctypes.c_ulong)]
+    status = PowerStatus()
+    try:
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+            return False
+    except (AttributeError, OSError):
+        return False
+    return status.ACLineStatus == 0
