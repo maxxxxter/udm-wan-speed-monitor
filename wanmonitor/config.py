@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import paths
+from .quality import valid_target
 from .winapi import decrypt_secret, encrypt_secret
 
 log = logging.getLogger('wanmon')
@@ -71,7 +72,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     'alert_latency_ms': (1, 10000), 'alert_latency_minutes': (1, 240), 'alert_cooldown_minutes': (1, 1440),
     'window_width': (220, 10000), 'window_height': (120, 10000),
     'billing_day': (1, 28), 'alert_loss_pct': (0.1, 100), 'speedtest_every_hours': (0, 24), 'heavy_share_pct': (5, 100),
-    'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 100), 'plaintext_min_mb': (10, 100000), 'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
+    'heavy_min_mbps': (0, 100000), 'router_next_id': (1, 100), 'plaintext_min_mb': (10, 100000),
+    'prometheus_port': (1024, 65535), 'mqtt_port': (1, 65535),
 }
 SECRET_KEYS = {'password', 'password_encrypted', 'api_key', 'api_key_encrypted', 'mqtt_password', 'mqtt_password_encrypted'}
 ROUTER_OFFSET = 100  # WAN 2 des Routers mit Kennung 1 heisst intern 102
@@ -96,7 +98,9 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
                 config[key] = int(value) if isinstance(default, int) else float(value)
         elif isinstance(default, str):
             if isinstance(value, str) and (key not in CHOICES or value in CHOICES[key]):
-                config[key] = value
+                if key == 'quality_target' and not valid_target(value.strip()):
+                    continue   # kein Hostname/IP: Standardziel behalten
+                config[key] = value.strip() if key == 'quality_target' else value
         elif key == 'routers':
             if isinstance(value, list):
                 config[key] = [_normalize_router(r) for r in value[:MAX_ROUTERS] if isinstance(r, dict)]
@@ -106,9 +110,8 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
         elif isinstance(default, list):
             if isinstance(value, list):
                 config[key] = [int(v) for v in value if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 9999]
-        elif isinstance(default, dict):
-            if isinstance(value, dict):
-                config[key] = _normalize_map(key, value)
+        elif isinstance(default, dict) and isinstance(value, dict):
+            config[key] = _normalize_map(key, value)
     # Uebernahme aus 1.x
     if 'show_wan2' in loaded and 'visible_wans' not in loaded:
         config['visible_wans'] = [1, 2] if loaded.get('show_wan2') else [1]
@@ -291,8 +294,8 @@ def save(config: dict[str, Any]) -> None:
     data['api_key_encrypted'] = _encrypt(config.get('api_key', '')) if remember else ''
     data['mqtt_password_encrypted'] = _encrypt(config.get('mqtt_password', ''))
     routers = []
-    for router in data['routers']:
-        router = {k: v for k, v in router.items() if k not in ('password', 'api_key')}
+    for entry in data['routers']:
+        router = {k: v for k, v in entry.items() if k not in ('password', 'api_key')}
         source = next((r for r in config.get('routers', []) if r.get('id') == router.get('id')), None) or \
             next((r for r in config.get('routers', []) if r.get('host') == router['host'] and r.get('name') == router['name']), {})
         router['password_encrypted'] = _encrypt(source.get('password', '')) if remember else ''

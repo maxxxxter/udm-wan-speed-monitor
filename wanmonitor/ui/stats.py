@@ -23,7 +23,7 @@ KIND_LABELS = {'offline': 'Ausfall', 'unreachable': 'UDM nicht erreichbar', 'fai
 
 
 class StatsWindow(tk.Toplevel):
-    def __init__(self, app: 'App') -> None:
+    def __init__(self, app: App) -> None:
         super().__init__(app.root)
         self.app = app
         self.days = 7
@@ -146,7 +146,7 @@ class StatsWindow(tk.Toplevel):
         data = {wan: self.app.history.daily_volume(wan, self.days) for wan in wans}
         days = [d for d, _down, _up in data[wans[0]]]
         totals = [sum(data[wan][i][1] + data[wan][i][2] for wan in wans) for i in range(len(days))]
-        top = max(totals + [1.0])
+        top = max([*totals, 1.0])
         left, bottom = 8, h - 22
         weekdays = _('Mo Di Mi Do Fr Sa So').split()
         slot = (w - left * 2) / max(1, len(days))

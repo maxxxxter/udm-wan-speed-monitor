@@ -127,7 +127,7 @@ def test_manual_update_check_states(monkeypatch):
     for result, state in ((None, 'none'), (updates.Release(version='9.9.9', url='u'), 'new')):
         monkeypatch.setattr(appmod.updates, 'latest', lambda r=result: r)
         got = []
-        appmod.App.check_updates_now(fake, lambda s, t: got.append(s))
+        appmod.App.check_updates_now(fake, lambda s, t, got=got: got.append(s))
         flush()
         assert got == [state]
 
@@ -145,3 +145,17 @@ def test_restart_environment_drops_pyinstaller_vars():
     env = updates.clean_environment({'PATH': 'x', '_PYI_APPLICATION_HOME_DIR': 'C:\\\\Temp\\\\_MEI1', '_PYI_ARCHIVE_FILE': 'a',
                                      '_MEIPASS2': 'b', 'APPDATA': 'y'})
     assert env == {'PATH': 'x', 'APPDATA': 'y', 'PYINSTALLER_RESET_ENVIRONMENT': '1'}
+
+
+def test_ping_target_rejects_options_and_garbage():
+    from wanmonitor.config import normalize
+    from wanmonitor.quality import icmp_ping, valid_target
+    for good in ('1.1.1.1', 'dns.google', '2606:4700:4700::1111', 'router-1.local', '::1', '::ffff:192.0.2.1',
+                 'fe80::1%12', 'router_1.local', 'münchen.de', 'xn--mnchen-3ya.de', 'fritz.box.'):
+        assert valid_target(good), good
+    for bad in ('-l 65500', '-t', '', 'a b', 'host;calc', 'x' * 300, 'host:443', 'a..b', '1:::2', 'host\n',
+                ' 1.1.1.1', '/t', '-host.de', 'host-.de', '.de', 'fe80::1%12\nfoo', 'fe80::1%a b', 'fe80::1%', 'a\tb'):
+        assert not valid_target(bad), bad
+    assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
+    assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'
+    assert icmp_ping('-t') is None

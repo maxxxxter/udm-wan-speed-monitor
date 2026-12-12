@@ -105,7 +105,7 @@ def draw_device_icon(canvas: tk.Canvas, cx: float, cy: float, kind: str, color: 
 
 
 class TopPanel(tk.Frame):
-    def __init__(self, parent: tk.Misc, window: 'MainWindow') -> None:
+    def __init__(self, parent: tk.Misc, window: MainWindow) -> None:
         self.window = window
         self.app = window.app
         t = window.theme

@@ -1187,7 +1187,7 @@ class App:
         if c['prometheus_enabled']:
             try:
                 self.exporters['prometheus'] = PrometheusServer(c['prometheus_port'], self.export_state,
-                                                                '0.0.0.0' if c['prometheus_lan'] else '127.0.0.1')
+                                                                '0.0.0.0' if c['prometheus_lan'] else '127.0.0.1')  # noqa: S104 (nur mit Schalter „im LAN“)
             except OSError as exc:
                 self.status(_('Prometheus-Port {p} nicht verfügbar: {e}').format(p=c['prometheus_port'], e=exc), 'warning', hold=15)
         if c['mqtt_enabled'] and c['mqtt_host'] and not self.demo:

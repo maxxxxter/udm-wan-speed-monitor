@@ -7,6 +7,7 @@ ueber das Windows-Programm ``ping`` (ICMP) oder, falls das nicht geht, per TCP-V
 from __future__ import annotations
 
 import logging
+import ipaddress
 import re
 import socket
 import statistics
@@ -16,6 +17,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+import itertools
 
 log = logging.getLogger('wanmon')
 
@@ -40,7 +42,7 @@ def summarize(rtts: list[float | None]) -> Quality:
     loss = 100.0 * (len(rtts) - len(received)) / len(rtts)
     if not received:
         return Quality(len(rtts), loss, None, None, None)
-    diffs = [abs(b - a) for a, b in zip(received, received[1:])]
+    diffs = [abs(b - a) for a, b in itertools.pairwise(received)]
     return Quality(len(rtts), loss, statistics.fmean(received), statistics.fmean(diffs) if diffs else 0.0, max(received))
 
 
@@ -61,16 +63,39 @@ def _no_window() -> dict:
     return {}
 
 
+_LABEL = re.compile(r'[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?')
+_ZONE = re.compile(r'[0-9A-Za-z_.-]{1,64}')
+
+
+def valid_target(target: str) -> bool:
+    """Nur IP-Adressen (auch IPv6 mit Zone, z. B. fe80::1%12) und Hostnamen (auch mit Unterstrich und
+    Umlauten). Kein fuehrendes '-', sonst haelt ping das Ziel fuer eine Option; das Ziel kann aus einer
+    importierten Einstellungsdatei stammen."""
+    if not isinstance(target, str) or not target or len(target) > 253 or not target.isprintable() or any(c.isspace() for c in target):
+        return False
+    try:
+        ipaddress.ip_address(target)
+    except ValueError:
+        pass
+    else:
+        return '%' not in target or bool(_ZONE.fullmatch(target.split('%', 1)[1]))
+    try:
+        ascii_name = target.encode('idna').decode('ascii')
+    except UnicodeError:
+        return False
+    labels = ascii_name[:-1].split('.') if ascii_name.endswith('.') else ascii_name.split('.')
+    return all(_LABEL.fullmatch(label) for label in labels)
+
+
 def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
     """Ein ICMP-Ping ueber das System-``ping``. Liefert Millisekunden oder None bei Verlust."""
+    if not valid_target(target):
+        return None
     if sys.platform == 'win32':
         cmd = ['ping', '-n', '1', '-w', str(int(timeout * 1000)), target]
     else:
         cmd = ['ping', '-n', '-c', '1', '-W', str(max(1, int(timeout))), target]
-    try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, **_no_window())
-    except (OSError, subprocess.SubprocessError):
-        raise
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, check=False, **_no_window())
     match = _RTT.search(result.stdout or '')
     if result.returncode != 0 or not match:
         return None

@@ -77,6 +77,7 @@ def render_html(wan_name: str, all_tests: list[dict], plan: dict, since: float, 
     esc = html.escape
     tests = all_tests
     corrected = sum(1 for t in all_tests if t.get('line_down'))
+    corrected_note = f', davon {corrected} um fremden Verkehr bereinigt' if corrected else ''
     fmt_day = lambda ts: datetime.fromtimestamp(ts).strftime('%d.%m.%Y')  # noqa: E731
     sections = []
     for direction, label in (('down', 'Download'), ('up', 'Upload')):
@@ -105,7 +106,7 @@ th,td{{text-align:left;padding:6px 8px;border-bottom:1px solid #dde3eb;font-vari
 .ok{{color:#0a7d32}}.bad{{color:#c62828}}.na{{color:#6b7787}}.note{{background:#fff8e6;border:1px solid #f2d48a;padding:10px 14px;border-radius:6px}}
 small{{color:#6b7787}}@media print{{body{{margin:0}}}}</style></head><body>
 <h1>Tarif-Bericht: {esc(wan_name)}</h1>
-<small>Zeitraum {fmt_day(since)} bis {fmt_day(until)} · {len(tests)} Speedtests{f', davon {corrected} um fremden Verkehr bereinigt' if corrected else ''} · erstellt mit {esc(APP_NAME)} {__version__}</small>
+<small>Zeitraum {fmt_day(since)} bis {fmt_day(until)} · {len(tests)} Speedtests{corrected_note} · erstellt mit {esc(APP_NAME)} {__version__}</small>
 <p class="note">Vorab-Check nach den Kriterien der Bundesnetzagentur. Rechtlich verbindlich ist nur ein Messprotokoll der
 Desktop-App von <b>breitbandmessung.de</b> (30 Messungen an 3 Tagen, per LAN-Kabel). Die Werte hier stammen vom Speedtest
 der UniFi-Konsole und zeigen, ob sich diese offizielle Messung lohnt.</p>

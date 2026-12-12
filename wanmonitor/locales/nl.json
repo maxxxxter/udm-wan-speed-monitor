@@ -435,5 +435,6 @@
  "Suche …": "Zoeken …",
  "GitHub nicht erreichbar: {e}": "GitHub niet bereikbaar: {e}",
  "Du hast die neueste Version ({v}).": "Je hebt de nieuwste versie ({v}).",
- "Neue Version {v} verfügbar.": "Nieuwe versie {v} beschikbaar."
+ "Neue Version {v} verfügbar.": "Nieuwe versie {v} beschikbaar.",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ongeldig ping-doel. Vul een IP-adres of hostnaam in."
 }

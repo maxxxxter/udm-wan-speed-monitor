@@ -222,10 +222,10 @@ def _generic_walk(value: Any, path: tuple[str, ...], found: dict[int, WanReading
                 elif current.latency_ms is None and latency is not None:
                     current.latency_ms = latency
         for key, child in value.items():
-            _generic_walk(child, path + (str(key),), found)
+            _generic_walk(child, (*path, str(key)), found)
     elif isinstance(value, list):
         for position, child in enumerate(value):
-            _generic_walk(child, path + (str(position),), found)
+            _generic_walk(child, (*path, str(position)), found)
 
 
 def parse_heuristic(*payloads: Any, now: float | None = None) -> Snapshot | None:

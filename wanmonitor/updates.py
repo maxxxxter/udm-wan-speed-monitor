@@ -90,9 +90,10 @@ def download(release: Release, folder: Path, progress=None, timeout: float = 30.
         raise ValueError('Im Release fehlen EXE oder Prüfsummen.')
     if not release.sig_url:
         raise ValueError('Das Release ist nicht signiert, Update abgelehnt. Bitte von Hand von GitHub laden.')
-    with request.urlopen(request.Request(release.sums_url, headers=HEADERS), timeout=timeout) as response:
+    # Alle URLs stammen aus parse_release und beginnen mit ALLOWED_HOSTS (https://github.com/...)
+    with request.urlopen(request.Request(release.sums_url, headers=HEADERS), timeout=timeout) as response:  # noqa: S310
         sums = response.read(1_000_000)
-    with request.urlopen(request.Request(release.sig_url, headers=HEADERS), timeout=timeout) as response:
+    with request.urlopen(request.Request(release.sig_url, headers=HEADERS), timeout=timeout) as response:  # noqa: S310
         signature = response.read(4096).decode('ascii', 'replace')
     if not signing.verify_trusted(sums, signature):
         raise ValueError('Signatur der Prüfsummen ist ungültig, Update abgelehnt.')
@@ -101,7 +102,8 @@ def download(release: Release, folder: Path, progress=None, timeout: float = 30.
         raise ValueError('Keine Prüfsumme für die EXE gefunden.')
     target = folder / (release.exe_name + '.download')
     digest = hashlib.sha256()
-    with request.urlopen(request.Request(release.exe_url, headers=HEADERS), timeout=timeout) as response, open(target, 'wb') as out:
+    exe_request = request.Request(release.exe_url, headers=HEADERS)  # noqa: S310
+    with request.urlopen(exe_request, timeout=timeout) as response, open(target, 'wb') as out:  # noqa: S310
         total = int(response.headers.get('Content-Length') or 0)
         done = 0
         while chunk := response.read(256 * 1024):
@@ -146,7 +148,8 @@ def apply_on_exit(new_exe: Path) -> None:
         +
         # Systemprogramme mit vollem Pfad: ein fremdes find/ping im PATH (z. B. aus Git) wuerde sonst das Warten aushebeln
         'set "SYS=%SystemRoot%\\System32"\r\n'
-        f'for /l %%i in (1,1,60) do ("%SYS%\\tasklist.exe" /fi "PID eq {pid}" /nh | "%SYS%\\find.exe" " {pid} " >nul || goto wait & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
+        f'for /l %%i in (1,1,60) do ("%SYS%\\tasklist.exe" /fi "PID eq {pid}" /nh | "%SYS%\\find.exe" " {pid} " >nul '
+        f'|| goto wait & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
         ':wait\r\n'
         'for /l %%i in (1,1,30) do (move /y "%CUR%" "%CUR%.old" >nul 2>&1 && goto place & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
         'goto start\r\n'
@@ -165,7 +168,8 @@ def apply_on_exit(new_exe: Path) -> None:
         data = ('@echo off\r\nchcp 65001 >nul\r\n' + body).encode('utf-8')
     script.write_bytes(data)
     # Nur den Dateinamen uebergeben und den Ordner als Arbeitsverzeichnis: so kann cmd Zeichen wie & ( ) % im Pfad
-    # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen; ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
+    # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen;
+    # ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
     subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent), env=clean_environment(),
                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

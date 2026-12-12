@@ -115,7 +115,8 @@ PRESETS: dict[str, dict[str, Any]] = {
     # Wie radler-labs.de: Tinte auf dunklem Blau, Haarlinien, eckig, Martian Mono (wird mitgeliefert)
     'Radler Labs': {'dark': True, 'colors': _palette('#080f18', '#0e1623', '#0e1623', '#080f18', '#232e3f', '#3a4c63',
                                                      '#eef2f7', '#8a9aae', '#3c88fd', '#65adff', '#c8d2de', '#3a4c63',
-                                                     ok='#65adff', warning='#e5b552', error='#f2766b', accent='#3c88fd'),   # online blau wie der Live-Punkt der Seite
+                                                     ok='#65adff', warning='#e5b552', error='#f2766b', accent='#3c88fd'),
+                                           # online blau wie der Live-Punkt der Seite
                     'font': 'Martian Mono', 'graph_style': 'area', 'line_width': 2.0, 'radius': 0, 'author': 'Radler Labs'},
 }
 
@@ -189,7 +190,7 @@ def rgb(color: str) -> tuple[int, int, int]:
 def blend(fg: str, bg: str, alpha: float) -> str:
     """Mischt zwei Farben; Tk kennt keine Transparenz, Flaechen werden so vorab gemischt."""
     a, b = rgb(fg), rgb(bg)
-    return '#%02x%02x%02x' % tuple(round(x * alpha + y * (1 - alpha)) for x, y in zip(a, b))
+    return '#{:02x}{:02x}{:02x}'.format(*tuple(round(x * alpha + y * (1 - alpha)) for x, y in zip(a, b, strict=True)))
 
 
 def luminance(color: str) -> float:

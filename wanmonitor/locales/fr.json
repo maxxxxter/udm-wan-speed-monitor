@@ -435,5 +435,6 @@
  "Suche …": "Recherche …",
  "GitHub nicht erreichbar: {e}": "GitHub injoignable : {e}",
  "Du hast die neueste Version ({v}).": "Tu as la dernière version ({v}).",
- "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible."
+ "Neue Version {v} verfügbar.": "Nouvelle version {v} disponible.",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Cible de ping invalide. Saisissez une adresse IP ou un nom d’hôte."
 }

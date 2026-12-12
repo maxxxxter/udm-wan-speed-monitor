@@ -435,5 +435,6 @@
  "Suche …": "Sprawdzanie …",
  "GitHub nicht erreichbar: {e}": "GitHub niedostępny: {e}",
  "Du hast die neueste Version ({v}).": "Masz najnowszą wersję ({v}).",
- "Neue Version {v} verfügbar.": "Dostępna nowa wersja {v}."
+ "Neue Version {v} verfügbar.": "Dostępna nowa wersja {v}.",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Nieprawidłowy cel pinga. Wpisz adres IP lub nazwę hosta."
 }

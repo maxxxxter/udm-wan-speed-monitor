@@ -13,6 +13,7 @@ from unifi_core.client import short_fp
 from .. import APP_NAME, AUTHOR, PUBLISHER, __version__, config as cfg, paths
 from ..alerts import Notification, send_webhook
 from .. import i18n
+from ..quality import valid_target
 from ..i18n import _
 from ..theme import blend
 from .widgets import UNIT_LABELS, FlatButton, format_rate
@@ -56,7 +57,7 @@ def style_ttk(root: tk.Misc, theme) -> ttk.Style:
 
 
 class SettingsWindow(tk.Toplevel):
-    def __init__(self, app: 'App', page: str = 'connection') -> None:
+    def __init__(self, app: App, page: str = 'connection') -> None:
         super().__init__(app.root)
         self.app = app
         self.title(_('Einstellungen'))
@@ -88,8 +89,10 @@ class SettingsWindow(tk.Toplevel):
         buttons.pack(fill='x', padx=18, pady=(0, 14))
         FlatButton(buttons, _('Speichern'), self.save, t, role='accent', padx=16, pady=6).pack(side='right')
         FlatButton(buttons, _('Abbrechen'), self.destroy, t, padx=14, pady=6).pack(side='right', padx=8)
-        self.message = ttk.Label(buttons, text='', style='Hint.TLabel')
-        self.message.pack(side='left')
+        self.message = ttk.Label(buttons, text='', style='Hint.TLabel', justify='left')
+        self.message.pack(side='left', fill='x', expand=True, padx=(0, 8))
+        # Lange Meldungen umbrechen statt neben den Knoepfen abzuschneiden
+        self.message.bind('<Configure>', lambda e: self.message.configure(wraplength=max(120, e.width)))
         self.pages: dict[str, tk.Widget] = {}
         for key, _label in PAGES:
             outer, inner = self._scrollable(self.page_host)
@@ -274,7 +277,8 @@ class SettingsWindow(tk.Toplevel):
         shown.trace_add('write', lambda *_a: units.set(next((c for c, n in unit_names.items() if n == shown.get()), 'bits')))
         self.unit_display = shown
         self._row(f, _('Einheiten'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(unit_names.values()), state='readonly', width=34),
-                  _('Bit wie beim Tarif und bei Speedtests, Byte wie bei Downloads im Browser oder in Steam. Binär zählt wie Windows-Explorer mit 1024.'))
+                  _('Bit wie beim Tarif und bei Speedtests, Byte wie bei Downloads im Browser oder in Steam. '
+                    'Binär zählt wie Windows-Explorer mit 1024.'))
         names = self.app.themes.names()
         theme = self._var('theme')
         self._row(f, _('Theme'), lambda p: ttk.Combobox(p, textvariable=theme, values=names, state='readonly', width=24))
@@ -380,7 +384,8 @@ class SettingsWindow(tk.Toplevel):
                   '6': _('alle 6 Stunden'), '12': _('alle 12 Stunden'), '24': _('täglich')}
         shown = tk.StringVar(value=labels.get(every.get(), labels['0']))
         shown.trace_add('write', lambda *_a: every.set(next((k for k, v in labels.items() if v == shown.get()), '0')))
-        self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()), state='readonly', width=18),
+        self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()),
+                                                                                   state='readonly', width=18),
                   _('Empfohlen. Startet erst, wenn höchstens 5 % des Tarifs auf der Leitung los sind (wartet bis zu 30 Minuten). '
                     'War trotzdem viel los, rechnet die App den fremden Verkehr heraus.'))
         ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
@@ -630,7 +635,7 @@ class SettingsWindow(tk.Toplevel):
         folder = str(paths.data_dir())
         try:
             if hasattr(os, 'startfile'):
-                os.startfile(folder)  # type: ignore[attr-defined]
+                os.startfile(folder)  # type: ignore[attr-defined]  # noqa: S606 (eigener Datenordner)
             else:
                 subprocess.Popen(['xdg-open', folder])
         except OSError:
@@ -724,6 +729,10 @@ class SettingsWindow(tk.Toplevel):
             self.show_page('connection')
             self.message.configure(text=_('Router-IP und Zugangsdaten (Passwort oder API-Schlüssel) sind erforderlich.'))
             return
+        if not valid_target(str(values.get('quality_target', '')).strip()):
+            self.show_page('quality')
+            self.message.configure(text=_('Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.'))
+            return
         old = self.app.config
         reconnect = any(values.get(k) != old.get(k) for k in ('host', 'username', 'password', 'site', 'poll_seconds', 'tls_mode',
                                                               'tls_fingerprint', 'auth_mode', 'api_key', 'routers', 'realtime'))
@@ -782,7 +791,8 @@ class RouterDialog(tk.Toplevel):
                   style='Hint.TLabel', wraplength=380).grid(row=len(rows) + 2, column=0, columnspan=2, sticky='w')
         enabled = tk.BooleanVar(value=self.vars['enabled'].get() != 'off')
         ttk.Checkbutton(body, text=_('Aktiv'), variable=enabled,
-                        command=lambda: self.vars['enabled'].set('on' if enabled.get() else 'off')).grid(row=len(rows) + 3, column=1, sticky='w', padx=8, pady=3)
+                        command=lambda: self.vars['enabled'].set('on' if enabled.get() else 'off')).grid(
+            row=len(rows) + 3, column=1, sticky='w', padx=8, pady=3)
         self.message = ttk.Label(body, text='', style='Hint.TLabel')
         self.message.grid(row=len(rows) + 4, column=0, columnspan=2, sticky='w', pady=(8, 0))
         buttons = ttk.Frame(body)

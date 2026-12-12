@@ -138,7 +138,7 @@ class History:
         rows = self.db.execute(
             'SELECT (ts / ?) * ? AS t, AVG(down), AVG(up), AVG(latency) FROM samples WHERE wan = ? AND ts >= ? GROUP BY t ORDER BY t',
             (step, step, wan, int(since))).fetchall()
-        return [(float(t), d, u, l) for t, d, u, l in rows]
+        return [(float(t), d, u, lat) for t, d, u, lat in rows]
 
     def peaks(self, wan: int, since: float) -> tuple[float, float, float, float]:
         row = self.db.execute('SELECT MAX(down), AVG(down), MAX(up), AVG(up) FROM samples WHERE wan = ? AND ts >= ?',

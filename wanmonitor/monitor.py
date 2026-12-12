@@ -6,7 +6,7 @@ import queue
 import threading
 import time
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
 from unifi_core import CertificateMismatch, Snapshot, UdmAuthError, UdmClient, UdmError
 from unifi_core.parser import parse
@@ -231,7 +231,7 @@ class Monitor:
             client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
             self.brake_since = time.time() if enabled else 0.0
             self.results.put(('brake', enabled))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning('Speedtest-Bremse: %s', exc)
             if not enabled:
                 # Loesen fehlgeschlagen: als aktiv behalten, die Notbremse versucht es beim naechsten Durchlauf erneut

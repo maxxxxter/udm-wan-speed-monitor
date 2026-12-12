@@ -435,5 +435,6 @@
  "Suche …": "確認中 …",
  "GitHub nicht erreichbar: {e}": "GitHub に接続できません: {e}",
  "Du hast die neueste Version ({v}).": "最新バージョンです（{v}）。",
- "Neue Version {v} verfügbar.": "新しいバージョン {v} があります。"
+ "Neue Version {v} verfügbar.": "新しいバージョン {v} があります。",
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping の宛先が無効です。IP アドレスまたはホスト名を入力してください。"
 }

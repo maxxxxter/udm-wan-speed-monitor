@@ -48,7 +48,7 @@ class Meter(tk.Canvas):
 
 
 class WanCard(tk.Frame):
-    def __init__(self, parent: tk.Misc, window: 'MainWindow', wan: int) -> None:
+    def __init__(self, parent: tk.Misc, window: MainWindow, wan: int) -> None:
         self.window = window
         self.app = window.app
         self.wan = wan
@@ -183,7 +183,7 @@ class WanCard(tk.Frame):
 
 
 class MainWindow:
-    def __init__(self, app: 'App', root: tk.Tk) -> None:
+    def __init__(self, app: App, root: tk.Tk) -> None:
         self.app = app
         self.root = root
         self.theme = app.theme
