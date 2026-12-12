@@ -11,6 +11,7 @@ import hashlib
 import http.client
 import http.cookiejar
 import json
+import re
 import ssl
 import threading
 import time
@@ -85,6 +86,54 @@ class _PinningHandler(request.HTTPSHandler):
                     client._check_fingerprint(hashlib.sha256(der).hexdigest())
 
         return self.do_open(Connection, req, context=client.ssl_context)
+
+
+_SECRET_HINTS = ('pass', 'secret', 'token', 'key', 'psk', 'auth', 'cookie', 'csrf', 'cert', 'private')
+
+
+_URL_USERINFO = re.compile(r'(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@')
+_SECRET_PARAM = re.compile(r'(?i)([?&;][a-z0-9_.-]*(?:pass|secret|token|key|psk|auth|sig|session|cookie)[a-z0-9_.-]*=)[^&#\s"\']*')
+
+
+def _secret_forms(secrets: tuple[str, ...]) -> list[str]:
+    """Jedes bekannte Geheimnis so, wie es in Texten auftauchen kann: roh, ohne Rand-Leerzeichen, als repr()
+    (\\n statt Umbruch) und als bytes-repr in UTF-8 und Latin-1 (HTTP-Header), dazu Teile eines Werts mit Umbruch."""
+    forms: set[str] = set()
+    for secret in secrets:
+        if not isinstance(secret, str) or not secret.strip():
+            continue
+        for value in {secret, secret.strip()}:
+            forms.add(value)
+            forms.add(repr(value)[1:-1])
+            for codec in ('utf-8', 'latin-1'):
+                forms.add(repr(value.encode(codec, 'replace'))[2:-1])
+        forms.update(part for part in secret.split() if len(part) >= 4)
+    forms.discard('')
+    return sorted(forms, key=len, reverse=True)
+
+
+def redact_text(text: str, secrets: tuple[str, ...] = ()) -> str:
+    """Schwaerzt Zugangsdaten in Texten: zuerst ``user:pass@`` in URLs und geheime Query-Parameter (?token=...),
+    danach bekannte Geheimnisse aus den Einstellungen. Werte ab 4 Zeichen ueberall, kuerzere nur als ganzes Wort,
+    damit z. B. ein Passwort "err" nicht "Connection error" zerstoert."""
+    text = _SECRET_PARAM.sub(r'\1***', _URL_USERINFO.sub(r'\1***@', text))
+    for form in _secret_forms(secrets):
+        whole_word = rf'(?<![\w*]){re.escape(form)}(?![\w*])'
+        text = text.replace(form, '***') if len(form) >= 4 else re.sub(whole_word, '***', text)
+    return text
+
+
+def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
+    """Ersetzt Werte von Feldern, die nach Geheimnis klingen (x_authkey, x_passphrase, wpa_psk ...), durch '***'
+    und schwaerzt Zugangsdaten in allen uebrigen Texten (URLs mit Benutzer/Passwort, ?token=...)."""
+    if isinstance(value, str):
+        return redact_text(value, secrets)
+    if isinstance(value, dict):
+        return {k: ('***' if isinstance(k, str) and any(h in k.lower() for h in _SECRET_HINTS) and value[k] not in (None, '', [], {})
+                    else redact(value[k], secrets)) for k in value}
+    if isinstance(value, list):
+        return [redact(v, secrets) for v in value]
+    return value
 
 
 def describe_connection_error(host: str, reason: object) -> str:
@@ -316,10 +365,10 @@ class UdmClient:
             return []
 
     def raw(self) -> dict[str, Any]:
-        """Rohdaten fuer die Diagnose-Datei."""
+        """Rohdaten fuer die Diagnose-Datei, ohne Schluessel und Passwoerter (die Datei wird oft in Issues geteilt)."""
         data = {'device': self.api('stat/device'), 'health': self.api('stat/health')}
         data['stadpi'] = self.dpi_by_app()
-        return data
+        return redact(data)
 
     def start_speedtest(self) -> None:
         try:

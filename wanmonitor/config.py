@@ -249,6 +249,22 @@ def _normalize_map(key: str, value: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+# Laden ist an einem Lesefehler gescheitert: Die Datei auf der Platte ist vermutlich in Ordnung, die App laeuft aber
+# mit Standardwerten. Vor dem ersten Speichern wird sie deshalb gesichert statt still ueberschrieben.
+_unread_config = False
+
+
+def _keep_broken(path: Path) -> None:
+    """Beschaedigte Einstellungen beiseitelegen, damit das naechste Speichern sie nicht ueberschreibt."""
+    if isinstance(path, Path) and path.is_file():
+        backup = paths.backup_path(path)
+        try:
+            path.rename(backup)
+            log.warning('Beschaedigte Einstellungen gesichert als %s', backup.name)
+        except OSError as exc:
+            log.warning('Beschaedigte Einstellungen nicht gesichert: %s', exc)
+
+
 def load() -> dict[str, Any]:
     path = paths.config_path()
     if not path.exists():
@@ -264,8 +280,17 @@ def load() -> dict[str, Any]:
     if path.exists():
         try:
             loaded = json.loads(path.read_text(encoding='utf-8-sig'))
-        except (OSError, ValueError) as exc:
+        except OSError as exc:   # voruebergehend gesperrt o. ae.: Datei jetzt nicht anfassen, erst vor dem Speichern sichern
             log.warning('Einstellungen nicht lesbar, Standardwerte werden genutzt: %s', exc)
+            global _unread_config
+            _unread_config = True
+        except ValueError as exc:   # kaputtes JSON: sichern, bevor das naechste Speichern es ueberschreibt
+            log.warning('Einstellungen beschaedigt, Standardwerte werden genutzt: %s', exc)
+            _keep_broken(path)
+        else:
+            if not isinstance(loaded, dict):
+                log.warning('Einstellungen haben ein unerwartetes Format, Standardwerte werden genutzt')
+                _keep_broken(path)
     if not isinstance(loaded, dict):
         loaded = {}
     config = normalize(loaded)
@@ -286,6 +311,13 @@ def _encrypt(value: str) -> str:
         return ''
 
 
+def known_secrets(config: dict[str, Any]) -> tuple[str, ...]:
+    """Alle Passwoerter und Schluessel aus den Einstellungen (Hauptrouter, weitere Router, MQTT), zum Schwaerzen."""
+    entries = [config, *[r for r in config.get('routers', []) if isinstance(r, dict)]]
+    values = [e.get(k) for e in entries for k in ('password', 'api_key')] + [config.get('mqtt_password')]
+    return tuple(v for v in values if isinstance(v, str) and v)
+
+
 def save(config: dict[str, Any]) -> None:
     ensure_router_ids(config)   # neue Router bekommen ihre Kennung auch im laufenden Programm
     data = normalize(config)
@@ -303,6 +335,16 @@ def save(config: dict[str, Any]) -> None:
         routers.append(router)
     data['routers'] = routers
     path = paths.config_path()
+    global _unread_config
+    if _unread_config and path.exists():
+        backup = paths.backup_path(path)
+        try:
+            path.rename(backup)
+        except OSError as exc:
+            log.warning('Einstellungen nicht gespeichert, die alte Datei liess sich nicht sichern: %s', exc)
+            return
+        log.warning('Nicht lesbare Einstellungen vor dem Speichern gesichert als %s', backup.name)
+    _unread_config = False
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
     tmp.replace(path)

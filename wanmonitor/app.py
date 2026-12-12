@@ -16,11 +16,11 @@ from tkinter import filedialog, messagebox
 from typing import Any
 
 from unifi_core import CertificateMismatch, Snapshot, UdmClient
-from unifi_core.client import short_fp
+from unifi_core.client import redact, short_fp
 
 from . import APP_NAME, AUTHOR, PUBLISHER, WEBSITE, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
 from .alerts import AlertEngine, Notification, send_webhook
-from .history import History
+from .history import History, open_history
 from .quality import Pinger, bufferbloat_grade, summarize
 from .shaping import BAD_GRADES, baseline, diagnose
 from unifi_core.plaintext import PlaintextWatcher, names_missing, plaintext_usage
@@ -58,12 +58,15 @@ class App:
         self.history: History | None = None
         if self.config['history_enabled']:
             try:
-                self.history = History(paths.history_path() if not demo else ':memory:', self.config['history_days'])
+                self.history = open_history(paths.history_path() if not demo else ':memory:', self.config['history_days'])
                 self.history.prune()
                 # Kennungen mit vorhandenem Verlauf (auch von frueher entfernten Routern) nicht neu vergeben
                 cfg.reserve_router_ids(self.config, self.history.wan_indexes())
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
+                if self.history is not None:
+                    self.history.close()
+                self.history = None
         self.alerts = AlertEngine(self.config, self._names())
         self.live: dict[int, deque[Point]] = {}
         self.snapshot: Snapshot | None = None
@@ -848,7 +851,7 @@ class App:
         self.root.attributes('-topmost', bool(self.config['always_on_top']))
         if self.history is None and self.config['history_enabled']:
             try:
-                self.history = History(paths.history_path(), self.config['history_days'])
+                self.history = open_history(paths.history_path(), self.config['history_days'])
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         elif self.history is not None and not self.config['history_enabled']:
@@ -903,7 +906,14 @@ class App:
                 client.logout()
             except Exception as exc:
                 info['error'] = str(exc)
-            Path(target).write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
+            info = redact(info, cfg.known_secrets(self.config))   # auch Geheimnisse, die nur im Fehlertext stehen
+            try:
+                Path(target).write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
+            except OSError as exc:   # Platte voll, keine Rechte, Ordner weg
+                log.warning('Diagnose nicht gespeichert: %s', exc)
+                text = _('Diagnose nicht gespeichert: {e}').format(e=exc)
+                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                return
             self.root.after(0, lambda: self.status(_('Diagnose gespeichert: {p}').format(p=target), 'ok', hold=15))
 
         threading.Thread(target=run, daemon=True).start()
@@ -1293,7 +1303,11 @@ class App:
                                               filetypes=[('PNG', '*.png')])
         if not target:
             return
-        share_card.save(test, self.theme, self.wan_label(test['wan']), Path(target), cfg.plan_for(self.config, test['wan'], 'down') / 1e6)
+        try:
+            share_card.save(test, self.theme, self.wan_label(test['wan']), Path(target), cfg.plan_for(self.config, test['wan'], 'down') / 1e6)
+        except OSError as exc:
+            self.status(_('Bild nicht gespeichert: {e}').format(e=exc), 'error', hold=20)
+            return
         self.status(_('Bild gespeichert: {p}').format(p=target), 'ok', hold=15)
         if sys.platform == 'win32':
             import os
@@ -1306,7 +1320,13 @@ class App:
         self.status(_('DNS-Check läuft …'), 'muted', hold=30)
 
         def run() -> None:
-            result = dns_check(servers)
+            try:
+                result = dns_check(servers)
+            except Exception as exc:   # der Thread darf nie still sterben, sonst bleibt „läuft …“ stehen
+                log.warning('DNS-Check fehlgeschlagen: %s', exc)
+                text = _('DNS-Check fehlgeschlagen: {e}').format(e=exc)
+                self.root.after(0, lambda: self.status(text, 'error', hold=20))
+                return
             self.root.after(0, lambda: self._show_dns(result))
         threading.Thread(target=run, daemon=True).start()
 
