@@ -281,9 +281,11 @@ class PollingMixin:
 
     def _on_brake(self, kind: str, payload) -> None:
         if kind == 'brake':
-            self.config['brake_active'] = bool(payload)
-            self.save_config()
-            if payload:
+            was = bool(self.config.get('brake_active'))
+            if was != bool(payload):
+                self.config['brake_active'] = bool(payload)
+                self.save_config()
+            if payload and not was:
                 self.status(_('Speedtest-Bremse aktiv: andere Geräte sind kurz gedrosselt.'), 'warning', hold=30)
         else:
             self.status(_('Speedtest-Bremse: {e}').format(e=payload), 'warning', hold=20)

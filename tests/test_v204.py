@@ -544,3 +544,36 @@ def test_stop_without_brake_does_not_wait_for_logout():
     mon.stop(wait=5)
     release.set()
     assert time.monotonic() - started < 1
+
+
+def test_brake_ownership_survives_failed_release_and_restart():
+    """Runde 3, P2: scheitert das Loesen, bleibt die Regel unsere, auch wenn ein neuer Test sie 'schon an' findet.
+    Runde 3, P1: Was beim Beenden noch unseres ist, wird gespeichert und beim naechsten Start geloest."""
+    from wanmonitor.monitor import Monitor
+
+    state = {'on': False, 'fail_release': True}
+
+    class Client:
+        def set_traffic_rule(self, name, enabled):
+            if not enabled and state['fail_release']:
+                raise OSError('Zeitueberschreitung')
+            changed = state['on'] != enabled
+            state['on'] = enabled
+            return changed
+
+    client = Client()
+    mon = Monitor(lambda: client, interval=0.01)
+    mon.brake_rule = 'Bremse'
+    mon._brake(client, True)
+    assert mon.brake_owned
+    mon._brake(client, False)            # scheitert
+    assert mon.brake_owned and state['on']
+    mon._brake(client, True)             # neuer Speedtest: "schon an", aber unsere
+    assert mon.brake_owned and mon.brake_since
+    state['fail_release'] = False
+    mon._brake(client, False)
+    assert not mon.brake_owned and not state['on']
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('brake', True) in items and items[-1] == ('brake', False)
