@@ -28,7 +28,7 @@ und dann „Trotzdem ausführen“ klicken. Jede Datei lässt sich mit `SHA256SU
 ## Neu in 2.0
 
 - **Theme-Editor**: jede Farbe, Schrift, Graph-Stil, Layout, Ecken-Radius und Deckkraft live ändern.
-  8 eingebaute Themes (UniFi als Standard, Silberpfeil, Neon, Graphit, Hell, Hoher Kontrast, Terminal, Hacker mit abschaltbarem Zeichenregen), eigene Themes speichern,
+  9 eingebaute Themes (UniFi als Standard, Radler Labs im Look von radler-labs.de, Silberpfeil, Neon, Graphit, Hell, Hoher Kontrast, Terminal, Hacker mit abschaltbarem Zeichenregen), eigene Themes speichern,
   als `.udmtheme` importieren und exportieren, Rückgängig mit Strg+Z, Kontrast-Warnung nach WCAG.
   Auf Wunsch folgt das Theme dem hellen oder dunklen Modus von Windows.
 - **Beliebig viele WANs**: WAN 1, 2, 3 … werden automatisch erkannt, mit eigenem Namen, Anbieter und Status
@@ -83,6 +83,10 @@ Großverbraucher aufgeklappt:
 ![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![Großverbraucher](assets/screenshot-2.0-grossverbraucher.png)
+
+Theme „Radler Labs“, gestaltet wie [radler-labs.de](https://radler-labs.de), mit mitgelieferter Schrift Martian Mono:
+
+![Theme Radler Labs](assets/screenshot-2.0-radler-labs.png)
 
 Theme „Silberpfeil“:
 
@@ -189,6 +193,7 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.1.exe -Algorithm SHA256
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
 forken und weitergeben. Wer eine eigene Version verteilt, muss deren Quellcode ebenfalls unter der GPL offenlegen
 und den Urheber nennen. Versionen bis 1.x wurden unter CC BY 4.0 veröffentlicht und bleiben es.
+Die mitgelieferte Schrift Martian Mono steht unter der SIL Open Font License 1.1 (`wanmonitor/fonts/OFL.txt`).
 
 ---
 

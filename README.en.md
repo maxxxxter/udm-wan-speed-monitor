@@ -30,7 +30,7 @@ The files are not code-signed yet, so Windows SmartScreen may warn on first star
 - **Bufferbloat, jitter, loss**: grade A+ to F for every test, Smart Queues advisor with before/after comparison and a live congestion warning that names the cause.
 - **Outages and alerts**: Windows notifications for outages, failover, a new public IP or a slow line. Optionally via webhook (ntfy, Discord, Home Assistant) with a one-click test.
 - **Reports**: plan report following the German regulator's criteria, weekly report, availability in %, heatmap by time of day, monthly volume with limit.
-- **Themes**: UniFi (default), metallic Silberpfeil, Neon, Graphite, Light, High contrast, Terminal, Hacker. Build, import and share your own in the theme editor.
+- **Themes**: UniFi (default), metallic Silberpfeil, Neon, Graphite, Light, High contrast, Terminal, Hacker, Radler Labs. Build, import and share your own in the theme editor.
 - **Several routers and failover router**: main router plus up to 4 more in one window. Each one runs in parallel or as a standby failover router that reports when it takes over, and can be switched off without deleting it.
 - **Open padlock**: a small padlock appears when a device sends a lot of unencrypted traffic (HTTP, FTP, Telnet, plain mail) to the internet. The app never sees content, only what the UDM's traffic identification reports.
 - **More**: up to 4 routers, login with API key or view-only account, MQTT with Home Assistant discovery, Prometheus endpoint, pin needle, taskbar display, mini window, DNS check, share card, power saver, automatic updates, 11 languages, portable mode, demo mode (`--demo`).

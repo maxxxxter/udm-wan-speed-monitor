@@ -26,8 +26,9 @@ def main(argv: list[str] | None = None) -> None:
     setup_logging()
     logging.getLogger('wanmon').info('Start %s %s', APP_NAME, __version__)
 
-    from .winapi import enable_dpi_awareness
+    from .winapi import enable_dpi_awareness, load_bundled_fonts
     enable_dpi_awareness()
+    load_bundled_fonts()
     import tkinter as tk
     from .app import App
     root = tk.Tk()
