@@ -120,8 +120,10 @@ def apply_on_exit(new_exe: Path) -> None:
     # Warten mit ping statt timeout: timeout bricht ohne Konsole sofort ab ("Input redirection is not supported").
     # Nach dem Ende des Prozesses kann der PyInstaller-Starter die EXE noch kurz sperren, deshalb den Tausch wiederholen.
     body = (
-        f'set "CUR={current}"\r\n'
-        f'set "NEW={new_exe}"\r\n'
+        # % im Pfad verdoppeln, sonst haelt cmd es fuer eine Umgebungsvariable
+        'set "CUR={}"\r\n'.format(str(current).replace('%', '%%'))
+        + 'set "NEW={}"\r\n'.format(str(new_exe).replace('%', '%%'))
+        +
         # Systemprogramme mit vollem Pfad: ein fremdes find/ping im PATH (z. B. aus Git) wuerde sonst das Warten aushebeln
         'set "SYS=%SystemRoot%\\System32"\r\n'
         f'for /l %%i in (1,1,60) do ("%SYS%\\tasklist.exe" /fi "PID eq {pid}" /nh | "%SYS%\\find.exe" " {pid} " >nul || goto wait & "%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul)\r\n'
@@ -142,5 +144,8 @@ def apply_on_exit(new_exe: Path) -> None:
     except (UnicodeEncodeError, LookupError):
         data = ('@echo off\r\nchcp 65001 >nul\r\n' + body).encode('utf-8')
     script.write_bytes(data)
-    subprocess.Popen(['cmd.exe', '/c', str(script)], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
+    # Nur den Dateinamen uebergeben und den Ordner als Arbeitsverzeichnis: so kann cmd Zeichen wie & ( ) % im Pfad
+    # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen; ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
+    subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent),
+                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
