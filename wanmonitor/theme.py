@@ -153,7 +153,7 @@ def from_dict(data: Any, fallback: str = 'UniFi') -> Theme:
     if isinstance(colors, dict):
         for key, _, _ in COLOR_TOKENS:
             value = colors.get(key)
-            if isinstance(value, str) and HEX.match(value):
+            if isinstance(value, str) and HEX.fullmatch(value):
                 theme.colors[key] = value.lower()
     if data.get('font') in FONTS:
         theme.font = data['font']

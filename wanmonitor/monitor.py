@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 
 from unifi_core import CertificateMismatch, Snapshot, UdmAuthError, UdmClient, UdmError
+from unifi_core.client import RuleLookupError
 from unifi_core.parser import parse
 
 log = logging.getLogger('wanmon')
@@ -103,6 +104,11 @@ class Monitor:
         self.results: queue.Queue = queue.Queue()
         self.commands: queue.Queue = queue.Queue()
         self._stop = threading.Event()
+        # schuetzt das Schalten der Bremse: Beenden wartet, bis ein laufendes Einschalten fertig ist, und loest dann
+        self._brake_lock = threading.RLock()
+        self._brake_busy = False
+        self.brake_owned = False   # die Bremse-Regel wurde von uns eingeschaltet und ist noch nicht sicher geloest
+        self.brake_released = False   # in diesem Lauf wurde die Regel nachweislich geloest
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -112,15 +118,25 @@ class Monitor:
         self._thread = threading.Thread(target=self._run, args=(self._stop,), name='udm-poll', daemon=True)
         self._thread.start()
 
-    def stop(self) -> None:
+    def stop(self, wait: float = 0.0) -> None:
+        """Abfrage beenden. Eine aktive Speedtest-Bremse wird geloest; ``wait`` > 0 wartet darauf hoechstens so
+        viele Sekunden (beim Beenden der App, damit keine drosselnde Regel auf dem Router stehen bleibt)."""
         self._stop.set()
         client = self.client
         if client is not None:
             def finish() -> None:
-                if self.brake_since:
-                    self._brake(client, False)
-                client.logout()
-            threading.Thread(target=finish, daemon=True).start()
+                try:
+                    with self._brake_lock:
+                        if self.brake_owned:
+                            self._brake(client, False)
+                finally:
+                    client.logout()
+            # nur warten, wenn die Bremse unsere ist oder gerade geschaltet wird; ein reines Abmelden haelt nicht auf
+            must_wait = wait > 0 and bool(self.brake_owned or self._brake_busy)
+            worker = threading.Thread(target=finish, daemon=True)
+            worker.start()
+            if must_wait:
+                worker.join(wait)
         self.client = None
 
     def request(self, command: str) -> None:
@@ -137,25 +153,55 @@ class Monitor:
         while not stop.is_set():
             started = time.monotonic()
             streaming = time.time() - self.stream_seen < 10
+            # Notbremse unabhaengig davon, ob die Abfrage gerade klappt (die Regel darf nie haengen bleiben)
+            if self.brake_since and time.time() - self.brake_since > self.BRAKE_LIMIT:
+                self._brake(client, False)
+            # Frist des Speedtests unabhaengig davon pruefen, ob die Abfragen gerade klappen
+            if speedtest_until and time.time() > speedtest_until:
+                speedtest_until = 0.0
+                if self.brake_owned:
+                    self._brake(client, False)
+                self.results.put(('speedtest', {'running': False}))
             try:
                 while not self.commands.empty():
                     command = self.commands.get_nowait()
                     if command == 'brake_off':
+                        # die letzte Sitzung endete mit unserer Regel aktiv: sie gehoert uns, jetzt loesen
+                        self.brake_owned = True
                         self._brake(client, False)
                         continue
                     if command == 'speedtest':
                         if self.brake_rule:
-                            self._brake(client, True)
-                        client.start_speedtest()
+                            with self._brake_lock:
+                                self._brake_busy = True
+                                try:
+                                    if stop.is_set():
+                                        break
+                                    self._brake(client, True)
+                                finally:
+                                    self._brake_busy = False
+                        if stop.is_set():   # waehrenddessen beendet: nicht mehr testen, Bremse wieder loesen
+                            with self._brake_lock:
+                                if self.brake_owned:
+                                    self._brake(client, False)
+                            break
+                        try:
+                            client.start_speedtest()
+                        except (UdmError, OSError, ValueError) as exc:
+                            # Start abgelehnt: Bremse sofort loesen und der App melden, damit sie neu starten darf
+                            if self.brake_owned:
+                                self._brake(client, False)
+                            self.results.put(('speedtest', {'running': False, 'error': str(exc)}))
+                            continue
                         speedtest_until = time.time() + 120
                         speedtest_next = time.time() + 15
                         self.results.put(('speedtest', {'running': True}))
+                if stop.is_set():
+                    break
                 snapshot = client.snapshot()
                 errors = 0
                 if not stop.is_set():
                     self.results.put(('snapshot', snapshot))
-                if self.brake_since and time.time() - self.brake_since > self.BRAKE_LIMIT:
-                    self._brake(client, False)   # Notbremse
                 if self.realtime and self._stream_thread is None and hasattr(client, 'cookies') and not getattr(client, 'integration_only', False):
                     self._stream_thread = threading.Thread(target=self._stream, args=(client, stop), name='udm-stream', daemon=True)
                     self._stream_thread.start()
@@ -171,7 +217,7 @@ class Monitor:
                     if not status['running'] or time.time() > speedtest_until:
                         speedtest_until = 0.0
                         status['running'] = False
-                        if self.brake_since:
+                        if self.brake_owned:
                             self._brake(client, False)
                     self.results.put(('speedtest', status))
                 delay = self.STREAM_FALLBACK if streaming and not speedtest_until else self.interval
@@ -227,13 +273,37 @@ class Monitor:
 
     def _brake(self, client, enabled: bool) -> None:
         """Speedtest-Bremse schalten. Fehler werden gemeldet, halten den Speedtest aber nicht auf."""
+        with self._brake_lock:
+            self._switch_brake(client, enabled)
+
+    def _switch_brake(self, client, enabled: bool) -> None:
+        """Eigentum zaehlt: Wir loesen nur eine Regel, die wir selbst eingeschaltet haben (oder vielleicht haben).
+        Das Eigentum endet erst mit einem erfolgreichen Loesen; die App speichert es, damit ein Neustart nachloest."""
+        retry = time.time() - self.BRAKE_LIMIT + 30   # die Notbremse versucht es dann in 30 s erneut
+        if enabled:
+            self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
         try:
-            client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
-            self.brake_since = time.time() if enabled else 0.0
-            self.results.put(('brake', enabled))
-        except Exception as exc:
+            changed = client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
+        except RuleLookupError as exc:
+            # nichts geschrieben: an der Regel hat sich durch diesen Aufruf nichts geaendert
             log.warning('Speedtest-Bremse: %s', exc)
-            if not enabled:
-                # Loesen fehlgeschlagen: als aktiv behalten, die Notbremse versucht es beim naechsten Durchlauf erneut
-                self.brake_since = time.time() - self.BRAKE_LIMIT + 30   # in 30 s erneut versuchen
+            self.brake_since = retry if self.brake_owned else 0.0
             self.results.put(('brake_error', str(exc)))
+        except Exception as exc:
+            # Zustand auf dem Router unklar: auch ein gescheitertes Einschalten kann gegriffen haben
+            log.warning('Speedtest-Bremse: %s', exc)
+            if enabled:
+                self.brake_owned = True
+            self.brake_since = retry if self.brake_owned else 0.0
+            self.results.put(('brake_error', str(exc)))
+        else:
+            if enabled:
+                # schon an und nicht von uns: Wunsch des Nutzers, nie abschalten. Schon an und von uns
+                # (Loesen war gescheitert): bleibt unsere und wird weiter geloest.
+                self.brake_owned = self.brake_owned or bool(changed)
+                self.brake_since = time.time() if self.brake_owned else 0.0
+            else:
+                self.brake_owned = False
+                self.brake_released = True
+                self.brake_since = 0.0
+        self.results.put(('brake', self.brake_owned))

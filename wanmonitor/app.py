@@ -316,7 +316,21 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             self.remember_geometry()
         except tk.TclError:
             pass
-        self.stop_monitoring()
+        try:
+            self.root.withdraw()   # Fenster sofort weg, waehrend eine aktive Bremse noch geloest wird
+        except tk.TclError:
+            pass
+        # Einschalten und Loesen koennen je bis zum HTTP-Timeout dauern. Laenger warten wir nicht: Was dann noch
+        # aktiv ist, merkt sich die Konfiguration, und der naechste Start loest es (brake_off).
+        main = self.monitors.get(0)
+        self.stop_monitoring(wait=13.0)
+        if main is not None:
+            # ein vom letzten Lauf geerbtes Nachloesen (brake_off), das noch nicht bestaetigt ist, bleibt vermerkt
+            pending = bool(self.config.get('brake_active')) and not main.brake_released
+            still_ours = bool(main.brake_owned or main._brake_busy or pending)
+            if still_ours != bool(self.config.get('brake_active')):
+                self.config['brake_active'] = still_ours
+                self.save_config()
         if self.pinger is not None:
             self.pinger.stop()
         self.stop_exporters()

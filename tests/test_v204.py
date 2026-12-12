@@ -2,6 +2,7 @@
 import base64
 import io
 import ssl
+import time
 from pathlib import Path
 
 import pytest
@@ -307,3 +308,290 @@ def test_redaction_order_short_values_and_encodings():
     umlaut = 'gehe' + 'im\xe4\n9'
     leaked = redact_text(f"Invalid header value {umlaut.encode('latin-1')!r}", (umlaut,))
     assert 'geheim' not in leaked, leaked
+
+
+def test_save_aborts_when_encryption_fails(tmp_path, monkeypatch):
+    from wanmonitor import config as cfg
+    from wanmonitor import paths
+    target = tmp_path / 'config.json'
+    target.write_text('{"alt": true}', encoding='utf-8')
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+
+    def broken(_value):
+        raise OSError('DPAPI nicht verfuegbar')
+    monkeypatch.setattr(cfg, 'encrypt_secret', broken)
+    config = cfg.normalize({})
+    config.update(password='pw', remember_password=True)
+    cfg.save(config)
+    assert target.read_text(encoding='utf-8') == '{"alt": true}'   # nichts mit leeren Geheimnissen ueberschrieben
+
+
+def test_config_rejects_infinite_and_huge_numbers():
+    from wanmonitor.config import DEFAULTS, normalize
+    for bad in (float('inf'), float('nan'), 10 ** 400):
+        cfg = normalize({'poll_seconds': bad, 'volume_limits': {'1': bad}, 'plans': {'1': {'down': bad}}})
+        assert cfg['poll_seconds'] == DEFAULTS['poll_seconds']
+
+
+def test_theme_color_needs_exact_hex():
+    from wanmonitor.theme import HEX
+    assert HEX.fullmatch('#a1b2c3') and not HEX.fullmatch('#ffffff\n')
+
+
+def test_history_keeps_samples_when_db_locked(tmp_path, monkeypatch):
+    import sqlite3
+    import time
+
+    import pytest
+
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import BUCKET, History
+    h = History(tmp_path / 'h.sqlite')
+    t0 = (time.time() // BUCKET - 5) * BUCKET
+    h.add(Snapshot(t0 + 1, [WanReading(1, 8e6, 8e6, 5, True, True)], 'gw'))
+    real = h.db
+
+    class Locked:
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+        def commit(self):
+            raise sqlite3.OperationalError('database is locked')
+    h.db = Locked()
+    with pytest.raises(sqlite3.OperationalError):
+        h.flush()
+    h.db = real
+    h.flush()   # zweiter Versuch: der Messwert ist nicht verloren
+    assert real.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
+    h.close()
+
+
+def test_failed_speedtest_start_unblocks():
+    """Audit 15: abgelehnter Start meldet sich und hebt die Sperre in der App auf."""
+    import threading
+    from types import SimpleNamespace as NS
+    from unifi_core import UdmError
+    from wanmonitor.app_parts.polling import PollingMixin
+    from wanmonitor.monitor import Monitor
+
+    stop = threading.Event()
+
+    class Client:
+        logged_in = True
+        def start_speedtest(self):
+            raise UdmError('nur lokales Konto')
+        def snapshot(self):
+            stop.set()
+            raise UdmError('weiter')
+        def logout(self):
+            pass
+
+    mon = Monitor(Client, interval=0.01)
+    mon.commands.put('speedtest')
+    mon._run(stop)
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('speedtest', {'running': False, 'error': 'nur lokales Konto'}) in items
+
+    shown = []
+    app = NS(speedtest_started=123.0, status=lambda t, *a, **k: shown.append(t))
+    PollingMixin._on_speedtest(app, {'running': False, 'error': 'nur lokales Konto'})
+    assert app.speedtest_started == 0.0 and 'nur lokales Konto' in shown[0]
+    app.speedtest_started = 5.0
+    PollingMixin._on_speedtest(app, {'running': False, 'down_mbps': None})
+    assert app.speedtest_started == 0.0
+
+
+def test_stop_during_brake_activation_releases_and_skips_test():
+    """Runde 1, P1: Beenden waehrend die Bremse eingeschaltet wird, loest sie danach und startet keinen Test."""
+    import threading
+    from wanmonitor.monitor import Monitor
+
+    entered, proceed = threading.Event(), threading.Event()
+    calls = []
+
+    class Client:
+        logged_in = True
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            if enabled:
+                entered.set()
+                proceed.wait(2)
+            return True
+        def start_speedtest(self):
+            calls.append('test')
+        def snapshot(self):
+            raise AssertionError('nach Stop keine Abfrage')
+        def logout(self):
+            calls.append('logout')
+
+    mon = Monitor(Client, interval=0.01)
+    mon.brake_rule = 'Bremse'
+    mon.commands.put('speedtest')
+    mon.start()
+    assert entered.wait(2)
+    stopper = threading.Thread(target=mon.stop, kwargs={'wait': 3})
+    stopper.start()
+    time.sleep(0.1)
+    proceed.set()
+    stopper.join(5)
+    mon._thread.join(5)
+    assert 'test' not in calls
+    assert calls[0] is True and False in calls and calls[-1] == 'logout'
+    assert mon.brake_since == 0.0
+
+
+def test_speedtest_deadline_even_when_queries_fail(monkeypatch):
+    """Runde 1, P2: die Frist des Speedtests laeuft auch ab, wenn jede Abfrage scheitert."""
+    import threading
+    from unifi_core import UdmError
+    from wanmonitor import monitor as monmod
+
+    stop = threading.Event()
+    clock = [1000.0]
+    monkeypatch.setattr(monmod.time, 'time', lambda: clock[0])
+
+    class Client:
+        logged_in = True
+        def start_speedtest(self):
+            pass
+        def snapshot(self):
+            clock[0] += 200
+            if clock[0] > 1500:
+                stop.set()
+            raise UdmError('weg')
+        def logout(self):
+            pass
+
+    mon = monmod.Monitor(Client, interval=0.0)
+    monkeypatch.setattr(stop, 'wait', lambda t=None: stop.is_set())
+    mon.commands.put('speedtest')
+    mon._run(stop)
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('speedtest', {'running': False}) in items
+
+
+def test_history_rollback_keeps_observed_and_consumers(tmp_path, monkeypatch):
+    """Runde 1, P2: nach einem gescheiterten Commit gehen Beobachtungszeit und Verbraucher nicht verloren."""
+    import sqlite3
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+
+    history = History(tmp_path / 'h.sqlite')
+    t = time.time() // 10 * 10
+    history.add(Snapshot(t, [WanReading(1, 1.0, 1.0)]))
+    history.add(Snapshot(t + 2, [WanReading(1, 1.0, 1.0)]))
+    history.add_consumers(t, {'PC': 500.0})
+    real = history.db
+
+    class Failing:
+        def __getattr__(self, name):
+            return getattr(real, name)
+        def commit(self):
+            raise sqlite3.OperationalError('database is locked')
+
+    history.db = Failing()
+    with pytest.raises(sqlite3.OperationalError):
+        history.commit()
+    history.db = real
+    history.commit()
+    assert real.execute('SELECT seconds FROM observed WHERE wan = 1').fetchone()[0] == 2
+    assert history.top_consumers(t) == [('PC', 500.0)]
+
+
+def test_brake_never_switches_off_a_rule_it_did_not_switch_on():
+    """Runde 2, P2: scheitert schon das Lesen oder war die Regel schon an, wird sie spaeter nicht abgeschaltet."""
+    from unifi_core.client import RuleLookupError
+    from wanmonitor.monitor import Monitor
+
+    calls = []
+
+    class Unreadable:
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            raise RuleLookupError('nicht lesbar')
+
+    class AlreadyOn:
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            return False
+
+    for client in (Unreadable(), AlreadyOn()):
+        mon = Monitor(lambda c=client: c, interval=0.01)
+        mon.brake_rule = 'Bremse'
+        mon._brake(client, True)
+        assert mon.brake_since == 0.0   # Notbremse und Beenden lassen die Regel in Ruhe
+    assert calls == [True, True]
+
+
+def test_stop_without_brake_does_not_wait_for_logout():
+    """Runde 2: Beenden wartet nur, wenn eine Bremse zu loesen ist, nicht auf ein langsames Abmelden."""
+    import threading
+    from wanmonitor.monitor import Monitor
+
+    release = threading.Event()
+
+    class Slow:
+        def logout(self):
+            release.wait(5)
+
+    mon = Monitor(Slow, interval=0.01)
+    mon.client = Slow()
+    started = time.monotonic()
+    mon.stop(wait=5)
+    release.set()
+    assert time.monotonic() - started < 1
+
+
+def test_brake_ownership_survives_failed_release_and_restart():
+    """Runde 3, P2: scheitert das Loesen, bleibt die Regel unsere, auch wenn ein neuer Test sie 'schon an' findet.
+    Runde 3, P1: Was beim Beenden noch unseres ist, wird gespeichert und beim naechsten Start geloest."""
+    from wanmonitor.monitor import Monitor
+
+    state = {'on': False, 'fail_release': True}
+
+    class Client:
+        def set_traffic_rule(self, name, enabled):
+            if not enabled and state['fail_release']:
+                raise OSError('Zeitueberschreitung')
+            changed = state['on'] != enabled
+            state['on'] = enabled
+            return changed
+
+    client = Client()
+    mon = Monitor(lambda: client, interval=0.01)
+    mon.brake_rule = 'Bremse'
+    mon._brake(client, True)
+    assert mon.brake_owned
+    mon._brake(client, False)            # scheitert
+    assert mon.brake_owned and state['on']
+    mon._brake(client, True)             # neuer Speedtest: "schon an", aber unsere
+    assert mon.brake_owned and mon.brake_since
+    state['fail_release'] = False
+    mon._brake(client, False)
+    assert not mon.brake_owned and not state['on']
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('brake', True) in items and items[-1] == ('brake', False)
+
+
+def test_quit_keeps_pending_brake_release_marker(monkeypatch):
+    """PR 22 Runde 4: Beenden vor dem Nachloesen aus dem letzten Lauf loescht den Vermerk nicht."""
+    from types import SimpleNamespace as NS
+    from wanmonitor.app import App
+
+    saved = []
+    main = NS(brake_owned=False, _brake_busy=False, brake_released=False)
+    app = NS(exiting=False, config={'brake_active': True}, monitors={0: main}, pinger=None, history=None,
+             remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
+             stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
+             save_config=lambda: saved.append(dict(app.config)))
+    App.quit(app)
+    assert app.config['brake_active'] is True
+    app.exiting, main.brake_released = False, True
+    App.quit(app)
+    assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False

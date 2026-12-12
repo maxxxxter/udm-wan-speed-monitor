@@ -15,6 +15,7 @@ import json
 import logging
 import sqlite3
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -113,6 +114,10 @@ class History:
         self.db.execute('UPDATE events SET "end" = start, detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
         self.db.commit()
         self._acc: dict[tuple[int, int], list[float]] = {}
+        self._written: set[tuple[int, int]] = set()   # geschrieben, aber noch nicht committet: bleibt in _acc
+        # Beobachtungszeit und Verbraucher erst beim Commit schreiben: ein Rollback verliert sie so nicht
+        self._observed: dict[tuple[str, int], float] = {}
+        self._consumers: dict[tuple[str, str], float] = {}
         self._last_seen: dict[int, float] = {}
         self._dirty = 0
 
@@ -132,14 +137,26 @@ class History:
             if last is not None and 0 < snapshot.timestamp - last < 120:
                 self._observe(reading.index, snapshot.timestamp, snapshot.timestamp - last)
             self._last_seen[reading.index] = snapshot.timestamp
-        for key in [k for k in self._acc if k[1] < bucket]:
-            self._write(key)
+        with self._guard():
+            for key in [k for k in self._acc if k[1] < bucket and k not in self._written]:
+                self._write(key)
         self._dirty += 1
         if self._dirty >= 30:
             self.commit()
 
+    @contextmanager
+    def _guard(self):
+        """Bei einem SQLite-Fehler (z. B. gesperrt) die offene Transaktion verwerfen. Die Messwerte bleiben im
+        Puffer und werden beim naechsten Mal erneut geschrieben, statt verloren zu gehen."""
+        try:
+            yield
+        except sqlite3.Error:
+            self.db.rollback()
+            self._written.clear()
+            raise
+
     def _write(self, key: tuple[int, int]) -> None:
-        down, up, count, lat, lat_count = self._acc.pop(key)
+        down, up, count, lat, lat_count = self._acc[key]
         if count:
             exists = self.db.execute('SELECT 1 FROM samples WHERE wan = ? AND ts = ?', key).fetchone()
             self.db.execute('INSERT OR REPLACE INTO samples VALUES (?, ?, ?, ?, ?)',
@@ -149,19 +166,30 @@ class History:
                 self.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET '
                                 'down = down + excluded.down, up = up + excluded.up',
                                 (day, key[0], down / count * BUCKET / 8, up / count * BUCKET / 8))
+        self._written.add(key)
 
     def _observe(self, wan: int, ts: float, seconds: float) -> None:
-        day = datetime.fromtimestamp(ts).date().isoformat()
-        self.db.execute('INSERT INTO observed VALUES (?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET seconds = seconds + excluded.seconds',
-                        (day, wan, seconds))
+        key = (datetime.fromtimestamp(ts).date().isoformat(), wan)
+        self._observed[key] = self._observed.get(key, 0.0) + seconds
 
     def commit(self) -> None:
-        self.db.commit()
+        with self._guard():
+            self.db.executemany('INSERT INTO observed VALUES (?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET seconds = seconds + excluded.seconds',
+                                [(day, wan, seconds) for (day, wan), seconds in self._observed.items()])
+            self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
+                                [(day, name, value) for (day, name), value in self._consumers.items()])
+            self.db.commit()
+        self._observed.clear()
+        self._consumers.clear()
+        for key in self._written:   # erst jetzt sicher gespeichert
+            self._acc.pop(key, None)
+        self._written.clear()
         self._dirty = 0
 
     def flush(self) -> None:
-        for key in list(self._acc):
-            self._write(key)
+        with self._guard():
+            for key in [k for k in self._acc if k not in self._written]:
+                self._write(key)
         self.commit()
 
     def prune(self) -> None:
@@ -228,10 +256,12 @@ class History:
     def add_consumers(self, ts: float, amounts: dict[str, float]) -> None:
         """Geschaetzte Bytes je Geraet aufaddieren (aus den Raten der Grossverbraucher-Liste)."""
         day = datetime.fromtimestamp(ts).date().isoformat()
-        self.db.executemany('INSERT INTO consumers VALUES (?, ?, ?) ON CONFLICT(day, name) DO UPDATE SET bytes = bytes + excluded.bytes',
-                            [(day, name, value) for name, value in amounts.items() if value > 0])
+        for name, value in amounts.items():
+            if value > 0:
+                self._consumers[(day, name)] = self._consumers.get((day, name), 0.0) + value
 
     def top_consumers(self, since: float, limit: int = 5) -> list[tuple[str, float]]:
+        self.commit()
         day = datetime.fromtimestamp(since).date().isoformat()
         return [tuple(r) for r in self.db.execute('SELECT name, SUM(bytes) AS b FROM consumers WHERE day >= ? GROUP BY name '
                                                   'ORDER BY b DESC LIMIT ?', (day, limit))]

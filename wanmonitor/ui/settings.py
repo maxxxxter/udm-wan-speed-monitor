@@ -265,11 +265,11 @@ class SettingsWindow(tk.Toplevel):
     def _page_display(self, f) -> None:
         self._head(f, _('Anzeige'))
         lang = self._var('language')
-        names = i18n.languages()
-        lang_shown = tk.StringVar(value=names.get(lang.get(), 'Deutsch'))
-        lang_shown.trace_add('write', lambda *_a: lang.set(next((c for c, n in names.items() if n == lang_shown.get()), 'de')))
+        lang_names = i18n.languages()   # eigener Name: "names" wird weiter unten fuer die Themes neu belegt
+        lang_shown = tk.StringVar(value=lang_names.get(lang.get(), 'Deutsch'))
+        lang_shown.trace_add('write', lambda *_a: lang.set(next((c for c, n in lang_names.items() if n == lang_shown.get()), 'de')))
         self.language_display = lang_shown
-        self._row(f, _('Sprache'), lambda p: ttk.Combobox(p, textvariable=lang_shown, values=list(names.values()), state='readonly', width=16),
+        self._row(f, _('Sprache'), lambda p: ttk.Combobox(p, textvariable=lang_shown, values=list(lang_names.values()), state='readonly', width=16),
                   _('Eigene Übersetzungen: JSON-Datei in den Datenordner unter „locales“ legen. Anleitung auf GitHub.'))
         units = self._var('units')
         unit_names = {code: _(label) for code, label in UNIT_LABELS.items()}

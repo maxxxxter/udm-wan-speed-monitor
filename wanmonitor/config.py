@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -81,6 +82,16 @@ MAX_ROUTERS = 4
 MAX_ROUTER_ID = 99   # Kennungen 1..99; WAN-Nummern bis 9999. So grosszuegig, dass Kennungen praktisch nie wiederverwendet werden
 
 
+def _number(value: Any) -> bool:
+    """Endliche Zahl, die sich als float darstellen laesst (kein bool, kein inf/nan wie 1e309, keine Riesen-Ganzzahl)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
 def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
     """Unbekannte Schluessel verwerfen, fehlende ergaenzen, falsche Typen und Werte auf Standard setzen."""
     config = deepcopy(DEFAULTS)
@@ -92,7 +103,7 @@ def normalize(loaded: dict[str, Any]) -> dict[str, Any]:
             if isinstance(value, bool):
                 config[key] = value
         elif isinstance(default, (int, float)):
-            if isinstance(value, (int, float)) and not isinstance(value, bool):
+            if _number(value):
                 low, high = LIMITS.get(key, (float('-inf'), float('inf')))
                 value = min(high, max(low, value))
                 config[key] = int(value) if isinstance(default, int) else float(value)
@@ -237,13 +248,13 @@ def _normalize_map(key: str, value: dict[str, Any]) -> dict[str, Any]:
             continue
         if key == 'wan_names' and isinstance(entry, str):
             result[str(wan)] = entry.strip()[:24]
-        elif key == 'volume_limits' and isinstance(entry, (int, float)) and not isinstance(entry, bool) and entry > 0:
+        elif key == 'volume_limits' and _number(entry) and entry > 0:
             result[str(wan)] = float(min(entry, 1e6))
         elif key == 'plans' and isinstance(entry, dict):
             plan = {}
             for direction in ('down', 'up', 'down_normal', 'down_min', 'up_normal', 'up_min'):
                 number = entry.get(direction)
-                if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
+                if _number(number) and number >= 0:
                     plan[direction] = float(number)
             result[str(wan)] = plan
     return result
@@ -302,13 +313,8 @@ def load() -> dict[str, Any]:
 
 
 def _encrypt(value: str) -> str:
-    if not value:
-        return ''
-    try:
-        return encrypt_secret(value)
-    except OSError as exc:
-        log.warning('Geheimnis konnte nicht verschluesselt werden: %s', exc)
-        return ''
+    """Verschluesseln; ein Fehler wird weitergereicht, damit save() nicht ein leeres Geheimnis speichert."""
+    return encrypt_secret(value) if value else ''
 
 
 def known_secrets(config: dict[str, Any]) -> tuple[str, ...]:
@@ -322,6 +328,16 @@ def save(config: dict[str, Any]) -> None:
     ensure_router_ids(config)   # neue Router bekommen ihre Kennung auch im laufenden Programm
     data = normalize(config)
     remember = bool(config.get('remember_password'))
+    try:
+        _encrypt_into(data, config, remember)
+    except OSError as exc:
+        # Lieber gar nicht speichern als die gespeicherten Zugangsdaten durch leere Werte zu ersetzen
+        log.warning('Einstellungen nicht gespeichert, Zugangsdaten liessen sich nicht verschluesseln: %s', exc)
+        return
+    _write(data)
+
+
+def _encrypt_into(data: dict[str, Any], config: dict[str, Any], remember: bool) -> None:
     data['password_encrypted'] = _encrypt(config.get('password', '')) if remember else ''
     data['api_key_encrypted'] = _encrypt(config.get('api_key', '')) if remember else ''
     data['mqtt_password_encrypted'] = _encrypt(config.get('mqtt_password', ''))
@@ -334,6 +350,9 @@ def save(config: dict[str, Any]) -> None:
         router['api_key_encrypted'] = _encrypt(source.get('api_key', '')) if remember else ''
         routers.append(router)
     data['routers'] = routers
+
+
+def _write(data: dict[str, Any]) -> None:
     path = paths.config_path()
     global _unread_config
     if _unread_config and path.exists():

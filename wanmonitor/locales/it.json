@@ -439,5 +439,6 @@
  "Bild nicht gespeichert: {e}": "Immagine non salvata: {e}",
  "DNS-Check fehlgeschlagen: {e}": "Controllo DNS non riuscito: {e}",
  "Diagnose nicht gespeichert: {e}": "Diagnostica non salvata: {e}",
- "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destinazione ping non valida. Inserisci un indirizzo IP o un nome host."
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destinazione ping non valida. Inserisci un indirizzo IP o un nome host.",
+ "Speedtest nicht gestartet: {e}": "Speedtest non avviato: {e}"
 }

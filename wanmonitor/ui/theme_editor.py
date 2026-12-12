@@ -225,7 +225,7 @@ class ThemeEditor(tk.Toplevel):
         value = self.hex_vars[key].get().strip()
         if not value.startswith('#'):
             value = '#' + value
-        if HEX.match(value):
+        if HEX.fullmatch(value):
             self._set_color(key, value)
         else:
             self.hex_vars[key].set(self.theme.color(key))

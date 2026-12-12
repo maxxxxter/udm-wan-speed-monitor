@@ -439,5 +439,6 @@
  "Bild nicht gespeichert: {e}": "Image not saved: {e}",
  "DNS-Check fehlgeschlagen: {e}": "DNS check failed: {e}",
  "Diagnose nicht gespeichert: {e}": "Diagnostics not saved: {e}",
- "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Invalid ping target. Please enter an IP address or a host name."
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Invalid ping target. Please enter an IP address or a host name.",
+ "Speedtest nicht gestartet: {e}": "Speed test not started: {e}"
 }
