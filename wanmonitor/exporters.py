@@ -77,7 +77,9 @@ class PrometheusServer:
         threading.Thread(target=self.server.serve_forever, name='prometheus', daemon=True).start()
 
     def stop(self) -> None:
-        threading.Thread(target=self.server.shutdown, daemon=True).start()
+        """Beendet die Schleife und gibt den Port sofort frei, damit ein Neustart auf demselben Port klappt."""
+        self.server.shutdown()
+        self.server.server_close()
 
 
 # --- MQTT 3.1.1 (nur Publish, QoS 0) ---------------------------------------------------------------

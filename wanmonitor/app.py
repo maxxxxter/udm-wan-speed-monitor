@@ -130,7 +130,7 @@ class App:
         self.start_exporters()
         root.after(5000, self._tick_fast)
         root.after(20000, self._tick_slow)
-        if self.has_credentials() or demo:
+        if self.has_credentials() or demo or self._extra_routers():
             self.start_monitoring()
         else:
             self.window.set_status(_('Nicht verbunden. Bitte Router und Zugangsdaten eintragen.'), 'warning')
@@ -150,6 +150,17 @@ class App:
 
     def has_credentials(self) -> bool:
         return cfg.has_credentials(self.config)
+
+    def _extra_routers(self) -> list[int]:
+        """Nummern der weiteren Router, die eingeschaltet sind und Zugangsdaten haben."""
+        if self.demo:
+            return []
+        return [index for index, entry in enumerate(self.config['routers'][:cfg.MAX_ROUTERS], start=1)
+                if cfg.has_credentials(entry) and cfg.router_enabled(entry)]
+
+    def _stale_limit(self) -> float:
+        """Ab diesem Alter in Sekunden gelten die Werte eines Routers als veraltet."""
+        return max(30.0, 5 * float(self.config['poll_seconds']))
 
     def _configured_theme(self) -> Theme:
         name = self.config['theme']
@@ -246,19 +257,19 @@ class App:
         self.standby_live = {}
         interval = float(self.config['poll_seconds'])
         realtime = bool(self.config['realtime']) and not self.demo
-        self.monitors[0] = Monitor(self._client_factory, interval, realtime, router=0)
-        if not self.demo:
-            for index, entry in enumerate(self.config['routers'][:cfg.MAX_ROUTERS], start=1):
-                if cfg.has_credentials(entry) and cfg.router_enabled(entry):
-                    self.monitors[index] = Monitor(self._router_factory(index), max(interval, 3.0), realtime, router=index)
+        if self.has_credentials() or self.demo:
+            self.monitors[0] = Monitor(self._client_factory, interval, realtime, router=0)
+        for index in self._extra_routers():
+            self.monitors[index] = Monitor(self._router_factory(index), max(interval, 3.0), realtime, router=index)
         for monitor in self.monitors.values():
             self._configure_clients(monitor)
         for monitor in self.monitors.values():
             monitor.start()
-        main = self.monitors[0]
-        main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
-        if self.config['brake_active'] and not self.demo:
-            main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
+        main = self.monitors.get(0)
+        if main is not None:
+            main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
+            if self.config['brake_active'] and not self.demo:
+                main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
         self.window.set_status(_('Verbinde …'), 'muted')
 
     def stop_monitoring(self) -> None:
@@ -307,7 +318,11 @@ class App:
         self.router_snaps[router] = snapshot
         self.router_seen[router] = time.time()
         main = self.router_snaps.get(0)
-        readings = [r for key in sorted(self.router_snaps) for r in self.router_snaps[key].readings]
+        # Werte eines Routers, der seit einer Weile nichts geliefert hat, nicht als aktuell weiterreichen:
+        # sonst wuerden Anzeige, Tray und Alarme alte Zahlen unter einem frischen Zeitstempel bewerten.
+        now, limit = time.time(), self._stale_limit()
+        readings = [r for key in sorted(self.router_snaps) if key == router or now - self.router_seen.get(key, 0.0) <= limit
+                    for r in self.router_snaps[key].readings]
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
 
@@ -1047,7 +1062,7 @@ class App:
     # --- Weitergabe ----------------------------------------------------------------------------
     def export_state(self) -> dict[str, Any]:
         wans = []
-        limit = max(30.0, 5 * float(self.config['poll_seconds']))
+        limit = self._stale_limit()
         seen = self.router_seen
         if self.snapshot is not None:
             for r in self.snapshot.readings:

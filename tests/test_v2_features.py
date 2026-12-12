@@ -346,3 +346,21 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     # DPI nur mit Nummern wird erkannt
     assert names_missing({'data': [{'mac': 'aa', 'by_app': [{'cat': 3, 'app': 94, 'rx_bytes': 5}]}]})
     assert not names_missing({'data': [{'mac': 'aa', 'by_app': [{'app_name': 'HTTP', 'rx_bytes': 5}]}]})
+
+
+def test_prometheus_restart_same_port():
+    import socket
+    import urllib.request
+    from wanmonitor.exporters import PrometheusServer
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    first = PrometheusServer(port, lambda: {'wans': []})
+    first.stop()
+    second = PrometheusServer(port, lambda: {'wans': []})
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f'http://127.0.0.1:{port}/metrics', timeout=3) as resp:
+            assert resp.status == 200
+    finally:
+        second.stop()
