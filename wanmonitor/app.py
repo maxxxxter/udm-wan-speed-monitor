@@ -1094,8 +1094,8 @@ class App:
             self.taskbar = TaskbarWidget(self)
             self.config['taskbar_widget'] = True
             if self.snapshot:
-                active = self.snapshot.get(self.snapshot.active_index or 1)
-                if active:
+                active = self.snapshot.get(self.display_index(self.snapshot))
+                if active and not self.is_stale(active.index):
                     self.taskbar.update_values(active.down_bps, active.up_bps)
         self.save_config()
 
