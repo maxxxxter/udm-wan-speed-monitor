@@ -64,19 +64,21 @@ def _no_window() -> dict:
 
 
 _LABEL = re.compile(r'[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?')
+_ZONE = re.compile(r'[0-9A-Za-z_.-]{1,64}')
 
 
 def valid_target(target: str) -> bool:
     """Nur IP-Adressen (auch IPv6 mit Zone, z. B. fe80::1%12) und Hostnamen (auch mit Unterstrich und
     Umlauten). Kein fuehrendes '-', sonst haelt ping das Ziel fuer eine Option; das Ziel kann aus einer
     importierten Einstellungsdatei stammen."""
-    if not isinstance(target, str) or not target or target != target.strip() or len(target) > 253:
+    if not isinstance(target, str) or not target or len(target) > 253 or not target.isprintable() or any(c.isspace() for c in target):
         return False
     try:
         ipaddress.ip_address(target)
-        return True
     except ValueError:
         pass
+    else:
+        return '%' not in target or bool(_ZONE.fullmatch(target.split('%', 1)[1]))
     try:
         ascii_name = target.encode('idna').decode('ascii')
     except UnicodeError:
