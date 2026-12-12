@@ -36,6 +36,12 @@ jobs:
       - name: EXE bauen
         shell: pwsh
         run: ./build_release.ps1
+      - name: Portable ZIP
+        shell: pwsh
+        run: ./build_portable.ps1
+      - name: Installer (MSI)
+        shell: pwsh
+        run: ./build_msi.ps1
       - name: Pruefsummen
         shell: pwsh
         run: ./generate_checksums.ps1
@@ -44,6 +50,8 @@ jobs:
           name: udm-wan-speed-monitor
           path: |
             dist/udm-wan-speed-monitor-*.exe
+            dist/udm-wan-speed-monitor-*-portable.zip
+            dist/UDM-WAN-Speed-Monitor-*.msi
             dist/SHA256SUMS.txt
       - name: Release anlegen (nur bei Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -51,5 +59,7 @@ jobs:
         with:
           files: |
             dist/udm-wan-speed-monitor-*.exe
+            dist/udm-wan-speed-monitor-*-portable.zip
+            dist/UDM-WAN-Speed-Monitor-*.msi
             dist/SHA256SUMS.txt
           body_path: RELEASE_NOTES.md

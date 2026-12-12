@@ -26,3 +26,4 @@ installer/payload/
 *.sqlite-shm
 Daten/
 portable.flag
+installer/license.rtf
