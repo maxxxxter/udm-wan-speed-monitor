@@ -627,7 +627,7 @@ def test_brake_never_switches_off_a_rule_it_did_not_switch_on():
             return False
 
     for client in (Unreadable(), AlreadyOn()):
-        mon = Monitor(lambda: client, interval=0.01)
+        mon = Monitor(lambda c=client: c, interval=0.01)
         mon.brake_rule = 'Bremse'
         mon._brake(client, True)
         assert mon.brake_since == 0.0   # Notbremse und Beenden lassen die Regel in Ruhe
