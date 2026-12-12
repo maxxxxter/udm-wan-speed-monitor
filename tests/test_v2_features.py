@@ -482,3 +482,15 @@ def test_import_maps_router_wans(tmp_path):
     assert r['wan_names'] == {'1': 'Haupt', '101': 'B1', '201': 'C1'}
     assert r['plans'] == {'201': {'down': 100.0}} and r['visible_wans'] == [1, 101]
     assert cfg.router_ids(r) == [1, 2]
+
+
+def test_import_keeps_local_routers(tmp_path):
+    import json
+    from wanmonitor import config as cfg
+    cur = cfg.normalize({'router_next_id': 2, 'routers': [{'name': 'C', 'host': '10.0.0.3', 'id': 1}],
+                         'wan_names': {'101': 'C1'}, 'plans': {'101': {'down': 50}}, 'volume_limits': {'101': 5.0}})
+    f = tmp_path / 'export.json'
+    f.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, 'wan_names': {'1': 'Haupt'}, 'visible_wans': [1, 2]}), encoding='utf-8')
+    r = cfg.import_settings(cur, f)
+    assert r['wan_names'] == {'1': 'Haupt', '101': 'C1'} and r['plans'] == {'101': {'down': 50.0}}
+    assert r['volume_limits'] == {'101': 5.0} and r['visible_wans'] == []

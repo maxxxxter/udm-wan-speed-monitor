@@ -662,12 +662,11 @@ class SettingsWindow(tk.Toplevel):
             # Leitungen, die hier nicht angezeigt werden (z. B. Router gerade aus oder offline), behalten ihre Einstellungen
             before = self.working.get('visible_wans') or []
             shown = [wan for wan, (show, _n) in self.wan_vars.items() if show.get()]
-            if len(shown) == len(self.wan_vars) and not [w for w in before if w not in self.wan_vars]:
-                values['visible_wans'] = []
-            else:
-                others = [w for w in before if w not in self.wan_vars] if before else \
-                    [w for w in self.app.known_wans if w not in self.wan_vars]
-                values['visible_wans'] = sorted(set(shown) | set(others))
+            known_all = set(self.wan_vars) | set(self.app.known_wans) | set(self.app.report_wans())
+            others = {w for w in (before or known_all) if w not in self.wan_vars}
+            result = set(shown) | others
+            # Alles Bekannte sichtbar: "alle" speichern, damit spaeter hinzukommende Leitungen ebenfalls erscheinen
+            values['visible_wans'] = [] if known_all <= result else sorted(result)
             names = {k: v for k, v in self.working.get('wan_names', {}).items() if not _shown_here(k, self.wan_vars)}
             names.update({str(wan): name.get().strip() for wan, (_s, name) in self.wan_vars.items() if name.get().strip()})
             values['wan_names'] = names
