@@ -154,7 +154,7 @@ def test_ping_target_rejects_options_and_garbage():
                  'fe80::1%12', 'router_1.local', 'münchen.de', 'xn--mnchen-3ya.de', 'fritz.box.'):
         assert valid_target(good), good
     for bad in ('-l 65500', '-t', '', 'a b', 'host;calc', 'x' * 300, 'host:443', 'a..b', '1:::2', 'host\n',
-                ' 1.1.1.1', '/t', '-host.de', 'host-.de', '.de'):
+                ' 1.1.1.1', '/t', '-host.de', 'host-.de', '.de', 'fe80::1%12\nfoo', 'fe80::1%a b', 'fe80::1%', 'a\tb'):
         assert not valid_target(bad), bad
     assert normalize({'quality_target': '-t'})['quality_target'] == '1.1.1.1'
     assert normalize({'quality_target': ' 9.9.9.9 '})['quality_target'] == '9.9.9.9'

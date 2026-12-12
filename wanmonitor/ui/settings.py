@@ -89,8 +89,10 @@ class SettingsWindow(tk.Toplevel):
         buttons.pack(fill='x', padx=18, pady=(0, 14))
         FlatButton(buttons, _('Speichern'), self.save, t, role='accent', padx=16, pady=6).pack(side='right')
         FlatButton(buttons, _('Abbrechen'), self.destroy, t, padx=14, pady=6).pack(side='right', padx=8)
-        self.message = ttk.Label(buttons, text='', style='Hint.TLabel')
-        self.message.pack(side='left')
+        self.message = ttk.Label(buttons, text='', style='Hint.TLabel', justify='left')
+        self.message.pack(side='left', fill='x', expand=True, padx=(0, 8))
+        # Lange Meldungen umbrechen statt neben den Knoepfen abzuschneiden
+        self.message.bind('<Configure>', lambda e: self.message.configure(wraplength=max(120, e.width)))
         self.pages: dict[str, tk.Widget] = {}
         for key, _label in PAGES:
             outer, inner = self._scrollable(self.page_host)
