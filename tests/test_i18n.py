@@ -6,9 +6,12 @@ from wanmonitor.i18n_en import EN
 
 ROOT = Path(__file__).resolve().parent.parent / 'wanmonitor'
 DYNAMIC = ['Verbindung', 'Anzeige', 'Tarif', 'Benachrichtigungen', 'Verlauf', 'System', 'Ausfall', 'UDM nicht erreichbar',
-           'Umschaltung', 'Alarm', 'Speedtest', 'Fläche', 'Linie', 'Säulen', 'Standard', 'Kompakt', 'Eine Zeile', 'Nur Zahlen']
+           'Umschaltung', 'Alarm', 'Speedtest', 'Fläche', 'Linie', 'Säulen', 'Standard', 'Kompakt', 'Eine Zeile', 'Nur Zahlen',
+           'Weitere Router', 'Tarif und Volumen', 'Qualität und Speedtest', 'Weitergabe', 'Flach', 'Metallisch',
+           'Automatisch: kbit/s, Mbit/s, Gbit/s', 'Automatisch: kbps, Mbps, Gbps', 'Immer Mbit/s', 'Immer Gbit/s',
+           'Automatisch: kB/s, MB/s, GB/s', 'Immer MB/s', 'Binär: KiB/s, MiB/s, GiB/s']
 SAME_IN_BOTH = {'Ping', 'Theme', 'Site', 'System', 'Layout', 'Name', 'Details', 'Download Mbit/s', 'Upload Mbit/s', 'Themes',
-                'Webhook (optional)', 'Theme-Editor', 'offline', 'online', 'Standard', 'Speedtest'}
+                'Webhook (optional)', 'Theme-Editor', 'offline', 'online', 'Standard', 'Speedtest', 'Port', 'LAN', 'WLAN'}
 
 
 def strings():

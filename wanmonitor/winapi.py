@@ -157,3 +157,33 @@ def show_in_taskbar(window) -> None:
         window.after(10, window.deiconify)
     except Exception:
         pass
+
+
+def taskbar_rect() -> tuple[int, int, int, int] | None:
+    """Position der Windows-Taskleiste (links, oben, rechts, unten) oder None."""
+    if not IS_WINDOWS:
+        return None
+    try:
+        class APPBARDATA(ctypes.Structure):
+            _fields_ = [('cbSize', wintypes.DWORD), ('hWnd', wintypes.HWND), ('uCallbackMessage', wintypes.UINT),
+                        ('uEdge', wintypes.UINT), ('rc', wintypes.RECT), ('lParam', wintypes.LPARAM)]
+
+        data = APPBARDATA()
+        data.cbSize = ctypes.sizeof(APPBARDATA)
+        if not ctypes.windll.shell32.SHAppBarMessage(0x00000005, ctypes.byref(data)):  # ABM_GETTASKBARPOS
+            return None
+        return data.rc.left, data.rc.top, data.rc.right, data.rc.bottom
+    except (OSError, AttributeError):
+        return None
+
+
+def hide_from_taskbar(window) -> None:
+    """Toolwindow-Stil: das Fenster bekommt keinen eigenen Taskleisten-Knopf und kein Alt-Tab-Eintrag."""
+    if not IS_WINDOWS:
+        return
+    try:
+        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        style = ctypes.windll.user32.GetWindowLongW(hwnd, -20)
+        ctypes.windll.user32.SetWindowLongW(hwnd, -20, (style | 0x00000080) & ~0x00040000)  # WS_EX_TOOLWINDOW, ohne APPWINDOW
+    except (OSError, AttributeError):
+        pass

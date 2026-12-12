@@ -102,8 +102,12 @@ class Chart(tk.Canvas):
             x, y = coords[0]
             self.create_oval(x - 1.5, y - 1.5, x + 1.5, y + 1.5, fill=color, outline='')
         elif coords:
-            self.create_line(*[c for xy in coords for c in xy], fill=color, width=width, smooth=len(coords) < 600,
-                             capstyle='round', joinstyle='round')
+            flat = [c for xy in coords for c in xy]
+            self.create_line(*flat, fill=color, width=width, smooth=len(coords) < 600, capstyle='round', joinstyle='round')
+            if self.theme.finish == 'metal' and width >= 1.5:
+                # Lichtreflex: feine helle Linie knapp ueber der Hauptlinie
+                shine = [v - 0.8 if i % 2 else v for i, v in enumerate(flat)]
+                self.create_line(*shine, fill=blend('#ffffff', color, 0.6), width=1, smooth=len(coords) < 600)
 
     def _label(self, text: str, w: int) -> None:
         font = (self.theme.font, 8)

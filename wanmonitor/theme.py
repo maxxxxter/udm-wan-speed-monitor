@@ -35,6 +35,7 @@ COLOR_TOKENS: list[tuple[str, str, str]] = [
     ('accent', 'Akzent', 'Accent'),
 ]
 GRAPH_STYLES = ('area', 'line', 'bars')
+FINISHES = ('flat', 'metal')
 LAYOUTS = ('standard', 'compact', 'row', 'numbers')
 FONTS = ('Segoe UI', 'Segoe UI Variable Display', 'Bahnschrift', 'Consolas', 'Cascadia Mono', 'Arial', 'Verdana')
 
@@ -48,11 +49,14 @@ class Theme:
     font: str = 'Segoe UI'
     number_scale: float = 1.0
     graph_style: str = 'area'
+    finish: str = 'flat'           # flat oder metal (Glanzkante, Lichtreflex auf Linien)
     line_width: float = 2.0
     grid_lines: int = 4
     show_axis: bool = True
     show_plan_line: bool = True
     show_ping: bool = True
+    show_device_icons: bool = True   # Geraetesymbole in der Grossverbraucher-Liste
+    show_heat_marks: bool = True     # Flamme und Blitz bei viel Verkehr
     layout: str = 'standard'
     radius: int = 10
     opacity: float = 1.0
@@ -83,6 +87,11 @@ PRESETS: dict[str, dict[str, Any]] = {
     'UniFi': {'dark': True, 'colors': _palette('#0b0f17', '#111826', '#151c28', '#0f1520', '#1f2a3a', '#243145',
                                                     '#e8eef7', '#7b8aa3', '#4797ff', '#7ad3ff', '#f5a524', '#c084fc'),
                    'radius': 12},
+    'Silberpfeil': {'dark': True, 'colors': _palette('#14161a', '#24272d', '#1d2026', '#17191e', '#2c3038', '#6e7681',
+                                                     '#f4f6f8', '#9aa3ae', '#e6eaef', '#8fb3d9', '#d4b26a', '#c3cad3',
+                                                     ok='#8fd6b4', warning='#e2b85c', error='#ef7a72', accent='#cfd6de'),
+                    'font': 'Bahnschrift', 'graph_style': 'line', 'line_width': 2.2, 'radius': 14, 'finish': 'metal',
+                    'number_scale': 1.05},
     'Neon': {'dark': True, 'colors': _palette('#05070c', '#0b1118', '#0f1724', '#09111a', '#142537', '#1f2937',
                                               '#eff8ff', '#6d7f98', '#39ff14', '#00e5ff', '#ffd60a', '#ff4fd8')},
     'Graphit': {'dark': True, 'colors': _palette('#1b1b1d', '#141416', '#262629', '#202023', '#333338', '#3a3a3f',
@@ -140,9 +149,10 @@ def from_dict(data: Any, fallback: str = 'UniFi') -> Theme:
     theme.number_scale = _clamp(data.get('number_scale'), 0.6, 1.8, 1.0)
     if data.get('graph_style') in GRAPH_STYLES:
         theme.graph_style = data['graph_style']
+    theme.finish = data['finish'] if data.get('finish') in FINISHES else 'flat'
     theme.line_width = _clamp(data.get('line_width'), 1.0, 6.0, theme.line_width)
     theme.grid_lines = int(_clamp(data.get('grid_lines'), 0, 10, 4))
-    for flag in ('show_axis', 'show_plan_line', 'show_ping'):
+    for flag in ('show_axis', 'show_plan_line', 'show_ping', 'show_device_icons', 'show_heat_marks'):
         if isinstance(data.get(flag), bool):
             setattr(theme, flag, data[flag])
     if data.get('layout') in LAYOUTS:

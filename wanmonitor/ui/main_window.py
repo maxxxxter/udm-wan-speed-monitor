@@ -13,7 +13,8 @@ from ..i18n import _, number
 from ..theme import Theme, blend
 from ..winapi import IS_WINDOWS
 from .chart import Chart, Point
-from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, format_rate, round_rect
+from .top_clients import TopPanel
+from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, PinButton, format_rate, paint_metal_edge, round_rect
 
 if TYPE_CHECKING:
     from ..app import App
@@ -42,6 +43,8 @@ class Meter(tk.Canvas):
         ratio = max(0.0, min(1.0, self.ratio))
         color = self.theme.color('error') if ratio >= 0.9 else self.theme.color('warning') if ratio >= 0.7 else self.color
         self.create_rectangle(0, 0, w * ratio, h, fill=color, outline='')
+        if self.theme.finish == 'metal' and ratio > 0:
+            self.create_line(0, 0, w * ratio, 0, fill=blend('#ffffff', color, 0.55))
 
 
 class WanCard(tk.Frame):
@@ -102,6 +105,8 @@ class WanCard(tk.Frame):
         self.ping.pack(side='left')
         self.peaks = tk.Label(foot, text='', bg=card, fg=t.color('muted'), anchor='e')
         self.peaks.pack(side='right')
+        self.extra = tk.Label(foot, text='', bg=card, fg=t.color('muted'), anchor='w')
+        self.extra.pack(side='left', padx=(10, 0))
         for widget in (self, self.body, head, self.title, self.isp):
             widget.bind('<Double-Button-1>', lambda _e: self.app.open_settings('display'))
 
@@ -111,6 +116,8 @@ class WanCard(tk.Frame):
         c.delete('all')
         w, h = self.winfo_width(), self.winfo_height()
         round_rect(c, 0, 0, w, h, t.radius, fill=t.color('card'), outline=t.color('border'))
+        if t.finish == 'metal':
+            paint_metal_edge(c, w, h, t)
 
     def apply_fonts(self, scale: float, card_width: float) -> None:
         t = self.window.theme
@@ -122,7 +129,7 @@ class WanCard(tk.Frame):
         self.chip.configure(font=(t.font, base - 1, 'bold'))
         self.down.configure(font=(t.font, big, 'bold'))
         self.up.configure(font=(t.font, big, 'bold'))
-        for label in (self.down_util, self.up_util, self.ping, self.peaks):
+        for label in (self.down_util, self.up_util, self.ping, self.peaks, self.extra):
             label.configure(font=(t.font, base - 1))
 
     def update_reading(self, reading: WanReading | None) -> None:
@@ -155,6 +162,9 @@ class WanCard(tk.Frame):
                 ratio = value / plan
                 meter.set(ratio, color)
                 label.configure(text=_('{p} % von {plan}').format(p=number(ratio * 100, 0), plan=format_rate(plan, units, 0)))
+
+    def set_extra(self, text: str, level: str = 'muted') -> None:
+        self.extra.configure(text=text, fg=self.window.theme.color(level))
 
     def set_series(self, points: list[Point], span: float, now: float) -> None:
         if self.chart is not None:
@@ -197,6 +207,8 @@ class MainWindow:
         bar.pack(fill='x')
         bar.pack_propagate(False)
         self.bar = bar
+        if t.finish == 'metal':
+            tk.Frame(shell, bg=blend('#ffffff', t.color('border'), 0.3), height=1).pack(fill='x')
         font = (t.font, 10)
         self.menu_button = FlatButton(bar, _('Menü ▾'), self._open_menu, t, role='title', font=font)
         self.menu_button.pack(side='left', padx=(6, 0))
@@ -204,6 +216,10 @@ class MainWindow:
         title.pack(side='left', padx=12)
         FlatButton(bar, '✕', self.app.on_close_button, t, role='title', font=font, padx=12).pack(side='right')
         FlatButton(bar, '—', self.app.minimize, t, role='title', font=font, padx=12).pack(side='right')
+        self.pin = PinButton(bar, t, bool(self.app.config['always_on_top']), self.app.toggle_topmost,
+                             lambda pinned: _('Angeheftet: bleibt vorne. Klick schickt es nach hinten.') if pinned
+                             else _('Anheften: immer im Vordergrund'))
+        self.pin.pack(side='right', padx=(0, 2))
         ranges = tk.Frame(bar, bg=t.color('title_bar'))
         ranges.pack(side='right', padx=8)
         self.range_buttons.clear()
@@ -218,6 +234,12 @@ class MainWindow:
             widget.bind('<ButtonRelease-1>', lambda _e: self.app.remember_geometry())
             widget.bind('<Double-Button-1>', lambda _e: self.app.toggle_mini())
 
+        foot = tk.Frame(shell, bg=t.color('background'))
+        foot.pack(side='bottom', fill='x', padx=10, pady=(0, 4))
+        self.top = None
+        if self.app.config.get('top_clients') and not getattr(self.app, 'integration_only', False):
+            self.top = TopPanel(shell, self)
+            self.top.pack(side='bottom', fill='x', padx=12, pady=(2, 2))
         self.content = tk.Frame(shell, bg=t.color('background'))
         self.content.pack(fill='both', expand=True, padx=8, pady=(8, 2))
         for wan in wans:
@@ -226,16 +248,16 @@ class MainWindow:
             tk.Label(self.content, text=_('Warte auf Daten …'), bg=t.color('background'), fg=t.color('muted'),
                      font=(t.font, 12)).pack(expand=True)
 
-        foot = tk.Frame(shell, bg=t.color('background'))
-        foot.pack(fill='x', padx=10, pady=(0, 4))
         self.status = tk.Label(foot, text=self.status_text, bg=t.color('background'), fg=t.color(self.status_level),
                                anchor='w', font=(t.font, 9))
         self.status.pack(side='left', fill='x', expand=True)
-        grip = tk.Label(foot, text='◢', bg=t.color('background'), fg=t.color('muted'), cursor='size_nw_se' if IS_WINDOWS else 'bottom_right_corner', font=(t.font, 9))
+        grip = tk.Label(foot, text='◢', bg=t.color('background'), fg=t.color('accent') if self.top is not None else t.color('muted'),
+                        cursor='size_nw_se' if IS_WINDOWS else 'bottom_right_corner', font=(t.font, 9))
         grip.pack(side='right')
         grip.bind('<ButtonPress-1>', self._start_resize)
         grip.bind('<B1-Motion>', self._resize_move)
-        grip.bind('<ButtonRelease-1>', lambda _e: self.app.remember_geometry())
+        grip.bind('<ButtonRelease-1>', self._grip_release)
+        self.grip = grip
         tk.Label(foot, text=f'{LICENSE_LINE}  ·  v{__version__}', bg=t.color('background'), fg=t.color('muted'),
                  font=(t.font, 9)).pack(side='right', padx=8)
         try:
@@ -308,8 +330,21 @@ class MainWindow:
 
     def _start_resize(self, event) -> None:
         self._drag = (event.x_root - self.root.winfo_width(), event.y_root - self.root.winfo_height())
+        self._press = (event.x_root, event.y_root)
+        self._moved = False
+
+    def _grip_release(self, event) -> None:
+        """Eckchen unten rechts: ziehen aendert die Groesse, ein Klick klappt die Grossverbraucher auf oder zu."""
+        if not getattr(self, '_moved', False) and self.top is not None:
+            self.app.toggle_top_expanded()
+        else:
+            self.app.remember_geometry()
 
     def _resize_move(self, event) -> None:
+        press = getattr(self, '_press', (event.x_root, event.y_root))
+        if abs(event.x_root - press[0]) + abs(event.y_root - press[1]) < 4 and not getattr(self, '_moved', False):
+            return
+        self._moved = True
         w = max(260, event.x_root - self._drag[0])
         h = max(150, event.y_root - self._drag[1])
         self.root.geometry(f'{w}x{h}')
@@ -329,8 +364,14 @@ class MainWindow:
         menu.add_cascade(label=_('Theme'), menu=themes)
         menu.add_separator()
         menu.add_command(label=_('Statistik und Ausfälle …'), command=app.open_stats)
-        menu.add_command(label=_('Speedtest starten'), command=app.start_speedtest)
+        menu.add_command(label=_('Speedtest mit Bufferbloat-Test'), command=app.start_speedtest)
+        menu.add_command(label=_('Bufferbloat-Ratgeber …'), command=app.open_advisor)
+        menu.add_command(label=_('Tarif-Bericht erstellen …'), command=app.save_report)
+        menu.add_separator()
+        menu.add_checkbutton(label=_('Großverbraucher anzeigen'), command=app.toggle_top_clients,
+                             variable=tk.BooleanVar(value=app.config.get('top_clients')))
         menu.add_command(label=_('Mini-Fenster ein/aus'), command=app.toggle_mini)
+        menu.add_command(label=_('Taskleisten-Anzeige ein/aus'), command=app.toggle_taskbar)
         menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
                              variable=tk.BooleanVar(value=app.config.get('always_on_top')))
         menu.add_separator()

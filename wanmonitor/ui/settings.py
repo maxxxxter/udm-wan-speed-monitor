@@ -8,7 +8,6 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
-from unifi_core import UdmClient
 from unifi_core.client import short_fp
 
 from .. import APP_NAME, AUTHOR, __version__, config as cfg, paths
@@ -20,8 +19,9 @@ from .widgets import UNIT_LABELS, FlatButton, format_rate
 if TYPE_CHECKING:
     from ..app import App
 
-PAGES = [('connection', 'Verbindung'), ('display', 'Anzeige'), ('plans', 'Tarif'), ('alerts', 'Benachrichtigungen'),
-         ('history', 'Verlauf'), ('system', 'System')]
+PAGES = [('connection', 'Verbindung'), ('routers', 'Weitere Router'), ('display', 'Anzeige'), ('plans', 'Tarif und Volumen'),
+         ('quality', 'Qualität und Speedtest'), ('alerts', 'Benachrichtigungen'), ('history', 'Verlauf'),
+         ('export', 'Weitergabe'), ('system', 'System')]
 MAX_WANS = 4
 
 
@@ -59,7 +59,7 @@ class SettingsWindow(tk.Toplevel):
         super().__init__(app.root)
         self.app = app
         self.title(_('Einstellungen'))
-        self.geometry('760x560')
+        self.geometry('800x620')
         self.minsize(640, 460)
         self.attributes('-topmost', bool(app.config['always_on_top']))
         self.transient(app.root)
@@ -89,15 +89,45 @@ class SettingsWindow(tk.Toplevel):
         FlatButton(buttons, _('Abbrechen'), self.destroy, t, padx=14, pady=6).pack(side='right', padx=8)
         self.message = ttk.Label(buttons, text='', style='Hint.TLabel')
         self.message.pack(side='left')
-        self.pages: dict[str, ttk.Frame] = {}
+        self.pages: dict[str, tk.Widget] = {}
         for key, _label in PAGES:
-            frame = ttk.Frame(self.page_host)
-            getattr(self, f'_page_{key}')(frame)
-            self.pages[key] = frame
+            outer, inner = self._scrollable(self.page_host)
+            getattr(self, f'_page_{key}')(inner)
+            self.pages[key] = outer
         self.show_page(page)
         self.bind('<Escape>', lambda _e: self.destroy())
 
     # --- Bausteine -----------------------------------------------------------------------------
+    def _scrollable(self, parent) -> tuple[tk.Frame, ttk.Frame]:
+        """Seite mit senkrechtem Bildlauf, falls sie hoeher als das Fenster ist."""
+        t = self.app.theme
+        outer = tk.Frame(parent, bg=t.color('card'))
+        canvas = tk.Canvas(outer, bg=t.color('card'), highlightthickness=0, bd=0)
+        bar = ttk.Scrollbar(outer, orient='vertical', command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        window = canvas.create_window(0, 0, window=inner, anchor='nw')
+        canvas.configure(yscrollcommand=bar.set)
+
+        def resize(_event=None) -> None:
+            canvas.itemconfigure(window, width=canvas.winfo_width())
+            canvas.configure(scrollregion=(0, 0, inner.winfo_reqwidth(), inner.winfo_reqheight()))
+            if inner.winfo_reqheight() > canvas.winfo_height():
+                bar.pack(side='right', fill='y')
+            else:
+                bar.pack_forget()
+
+        inner.bind('<Configure>', resize)
+        canvas.bind('<Configure>', resize)
+
+        def wheel(event) -> None:
+            if inner.winfo_reqheight() > canvas.winfo_height():
+                canvas.yview_scroll(-1 if (event.delta > 0 or event.num == 4) else 1, 'units')
+
+        for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+            outer.bind_all(sequence, lambda e, c=canvas: wheel(e) if str(c) in str(e.widget) or c.winfo_ismapped() else None, add='+')
+        canvas.pack(side='left', fill='both', expand=True)
+        return outer, inner
+
     def _var(self, key: str, kind=tk.StringVar, value: Any = None) -> tk.Variable:
         var = kind(value=self.working.get(key) if value is None else value)
         self.vars[key] = var
@@ -145,14 +175,36 @@ class SettingsWindow(tk.Toplevel):
             self._head(f, _('Verbindung'))
         host = self._var('host')
         self._row(f, _('Router-IP oder URL'), lambda p: ttk.Entry(p, textvariable=host), _('z. B. 192.168.1.1'))
+        mode = self._var('auth_mode')
+
+        def mode_widget(parent):
+            box = ttk.Frame(parent)
+            ttk.Radiobutton(box, text=_('Lokales Konto (Benutzer und Passwort)'), value='password', variable=mode,
+                            command=self._auth_fields).pack(anchor='w')
+            ttk.Radiobutton(box, text=_('API-Schlüssel (geht auch mit 2FA)'), value='api_key', variable=mode,
+                            command=self._auth_fields).pack(anchor='w')
+            return box
+
+        self._row(f, _('Anmeldung'), mode_widget)
+        self.auth_box = ttk.Frame(f)
+        self.auth_box.pack(fill='x')
+        self.pw_box = ttk.Frame(self.auth_box)
         user = self._var('username')
-        self._row(f, _('Benutzername'), lambda p: ttk.Entry(p, textvariable=user))
+        self._row(self.pw_box, _('Benutzername'), lambda p: ttk.Entry(p, textvariable=user))
         password = self._var('password')
-        self._row(f, _('Passwort'), lambda p: ttk.Entry(p, textvariable=password, show='•'))
-        self._check(f, 'remember_password', _('Passwort speichern'), _('Verschlüsselt mit Windows-DPAPI, nur auf diesem PC lesbar.'))
+        self._row(self.pw_box, _('Passwort'), lambda p: ttk.Entry(p, textvariable=password, show='•'))
+        self.key_box = ttk.Frame(self.auth_box)
+        key = self._var('api_key')
+        self._row(self.key_box, _('API-Schlüssel'), lambda p: ttk.Entry(p, textvariable=key, show='•'),
+                  _('In UniFi Network unter Einstellungen › Control Plane › Integrationen erzeugen. '
+                    'Nimmt die Konsole den Schlüssel nur für die offizielle Schnittstelle an, zeigt die App das aktive WAN ohne Speedtest.'))
+        self._auth_fields()
+        self._check(f, 'remember_password', _('Zugangsdaten speichern'), _('Verschlüsselt mit Windows-DPAPI, nur auf diesem PC lesbar.'))
         site = self._var('site')
         self._row(f, _('Site'), lambda p: ttk.Entry(p, textvariable=site, width=16), _('Fast immer „default“.'))
         self._row(f, _('Abfrageintervall (s)'), self._spin('poll_seconds', 1, 60, 1))
+        self._check(f, 'realtime', _('Echtzeit über den Event-Stream der UDM'),
+                    _('Werte kommen sofort statt im Abfragetakt. Fällt der Stream aus, fragt die App wie gewohnt ab.'))
         tls = self._var('tls_mode')
         labels = {'pin': _('Zertifikat merken und prüfen (empfohlen)'), 'ca': _('Normale Prüfung (gültiges Zertifikat nötig)'),
                   'off': _('Nicht prüfen (unsicher, wie Version 1.x)')}
@@ -178,6 +230,12 @@ class SettingsWindow(tk.Toplevel):
         self.test_result = ttk.Label(test_row, text='', style='Hint.TLabel', wraplength=380)
         self.test_result.pack(side='left', padx=10)
 
+    def _auth_fields(self) -> None:
+        use_key = self.vars['auth_mode'].get() == 'api_key'
+        self.pw_box.pack_forget()
+        self.key_box.pack_forget()
+        (self.key_box if use_key else self.pw_box).pack(fill='x')
+
     def _forget_fp(self) -> None:
         self.working['tls_fingerprint'] = ''
         self.fp_label.configure(text=_('Wird beim nächsten Verbinden neu gemerkt.'))
@@ -188,8 +246,8 @@ class SettingsWindow(tk.Toplevel):
 
         def run() -> None:
             try:
-                client = UdmClient(values['host'], values['username'], values['password'], values['site'], values['tls_mode'],
-                                   values.get('tls_fingerprint', ''))
+                from ..app import make_client
+                client = make_client(values)
                 snapshot = client.snapshot()
                 client.logout()
                 parts = [f'{r.name}: ↓ {format_rate(r.down_bps)}' for r in snapshot.readings]
@@ -236,25 +294,160 @@ class SettingsWindow(tk.Toplevel):
         self._check(f, 'close_to_tray', _('Schließen in den Infobereich'), _('Die App misst im Hintergrund weiter.'))
         self._check(f, 'tray_values', _('Live-Werte im Infobereich-Symbol'))
         self._check(f, 'start_minimized', _('Minimiert starten'))
+        self._check(f, 'taskbar_widget', _('Taskleisten-Anzeige neben der Uhr'))
+        ttk.Label(f, text=_('Großverbraucher'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
+        self._check(f, 'top_clients', _('Liste der Geräte mit dem meisten Verkehr anzeigen'),
+                    _('Ein Klick auf das Eckchen unten rechts zeigt drei weitere Geräte.'))
+        row = ttk.Frame(f)
+        row.pack(anchor='w', padx=(24, 0), pady=(4, 0))
+        ttk.Label(row, text=_('Flamme ab')).pack(side='left')
+        self._spin('heavy_share_pct', 5, 100, 5, 5)(row).pack(side='left', padx=4)
+        ttk.Label(row, text=_('% der Leitung und mindestens')).pack(side='left')
+        self._spin('heavy_min_mbps', 0, 100000, 5, 6)(row).pack(side='left', padx=4)
+        ttk.Label(row, text='Mbit/s').pack(side='left')
 
     def _page_plans(self, f) -> None:
         self._head(f, _('Gebuchter Tarif'), _('Trage ein, was dein Anbieter verspricht. Dann zeigt jede Leitung die Auslastung in Prozent '
-                                            'und der Graph eine Tarif-Linie. Leer oder 0 bedeutet keine Anzeige.'))
+                                            'und der Graph eine Tarif-Linie. Normal und Minimum stehen im Produktinformationsblatt '
+                                            'und werden nur für den Tarif-Bericht gebraucht. Leer bedeutet keine Angabe.'))
         grid = ttk.Frame(f)
         grid.pack(anchor='w')
-        ttk.Label(grid, text=_('Download Mbit/s')).grid(row=0, column=1, padx=6)
-        ttk.Label(grid, text=_('Upload Mbit/s')).grid(row=0, column=2, padx=6)
-        self.plan_vars: dict[int, tuple[tk.StringVar, tk.StringVar]] = {}
+        columns = [('down', _('↓ Max')), ('down_normal', _('↓ Normal')), ('down_min', _('↓ Min')),
+                   ('up', _('↑ Max')), ('up_normal', _('↑ Normal')), ('up_min', _('↑ Min')), ('volume', _('Limit GB'))]
+        for col, (_key, label) in enumerate(columns, start=1):
+            ttk.Label(grid, text=label).grid(row=0, column=col, padx=3)
+        ttk.Label(grid, text=_('alle Werte in Mbit/s, Limit in GB pro Monat'), style='Hint.TLabel').grid(row=0, column=0, sticky='w')
+        self.plan_vars: dict[int, dict[str, tk.StringVar]] = {}
         plans = self.working.get('plans', {})
-        for row, wan in enumerate(sorted(set(self.app.known_wans) | {1, 2})[:MAX_WANS + 2], start=1):
+        limits = self.working.get('volume_limits', {})
+        for row, wan in enumerate(self._wan_list(), start=1):
             plan = plans.get(str(wan), {})
-            down = tk.StringVar(value=f"{plan.get('down', 0):g}" if plan.get('down') else '')
-            up = tk.StringVar(value=f"{plan.get('up', 0):g}" if plan.get('up') else '')
-            self.plan_vars[wan] = (down, up)
-            ttk.Label(grid, text=cfg.wan_name(self.working, wan)).grid(row=row, column=0, sticky='w', pady=3)
-            ttk.Entry(grid, textvariable=down, width=10).grid(row=row, column=1, padx=6)
-            ttk.Entry(grid, textvariable=up, width=10).grid(row=row, column=2, padx=6)
-        ttk.Label(f, text=_('Ab 70 % wird der Balken gelb, ab 90 % rot.'), style='Hint.TLabel').pack(anchor='w', pady=(10, 0))
+            entry = {}
+            for col, (key, _label) in enumerate(columns, start=1):
+                value = limits.get(str(wan)) if key == 'volume' else plan.get(key)
+                var = tk.StringVar(value=f'{value:g}' if value else '')
+                entry[key] = var
+                ttk.Entry(grid, textvariable=var, width=7).grid(row=row, column=col, padx=3, pady=2)
+            self.plan_vars[wan] = entry
+            ttk.Label(grid, text=cfg.wan_name(self.working, wan)).grid(row=row, column=0, sticky='w', pady=2)
+        ttk.Label(f, text=_('Ab 70 % wird der Balken gelb, ab 90 % rot.'), style='Hint.TLabel').pack(anchor='w', pady=(8, 0))
+        ttk.Label(f, text=_('Datenvolumen'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
+        self._row(f, _('Abrechnung beginnt am'), self._spin('billing_day', 1, 28, 1, 4), _('Tag des Monats, z. B. 1 oder 15.'))
+        self._check(f, 'alert_volume', _('Hinweis bei 80 % und 100 % des Limits'),
+                    _('Praktisch für LTE- oder 5G-Reserveleitungen, damit ein Failover nicht teuer wird.'))
+
+    def _wan_list(self) -> list[int]:
+        known = sorted(set(self.app.known_wans) | {1, 2})
+        return known[:MAX_WANS + 2 + 4 * len(self.working.get('routers', []))]
+
+    def _page_quality(self, f) -> None:
+        self._head(f, _('Leitungsqualität'), _('Die App pingt einmal pro Sekunde ein Ziel im Internet. Daraus entstehen Jitter und '
+                                              'Paketverlust, die bei Rucklern in Spielen und Videocalls meist wichtiger sind als die Bandbreite.'))
+        self._check(f, 'quality_enabled', _('Qualität messen'))
+        target = self._var('quality_target')
+        self._row(f, _('Ziel'), lambda p: ttk.Combobox(p, textvariable=target, values=['1.1.1.1', '8.8.8.8', '9.9.9.9'], width=18),
+                  _('IP-Adresse oder Name. Ohne Adminrechte, über das Windows-Programm ping.'))
+        self._check(f, 'alert_loss_enabled', _('Hinweis bei Paketverlust'))
+        row = ttk.Frame(f)
+        row.pack(anchor='w', padx=(24, 0))
+        ttk.Label(row, text=_('ab')).pack(side='left')
+        self._spin('alert_loss_pct', 0.1, 100, 0.5, 5)(row).pack(side='left', padx=4)
+        ttk.Label(row, text=_('% in einer Minute')).pack(side='left')
+        ttk.Label(f, text=_('Speedtest'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
+        ttk.Label(f, text=_('Empfohlen und immer aktiv: Bereinigter Speedtest. Die App misst während des Tests den gesamten Verkehr '
+                            'am WAN-Anschluss und rechnet Downloads anderer Geräte (Steam, Usenet, Streaming) heraus. So stimmt das '
+                            'Ergebnis, auch wenn nebenbei etwas läuft. Dazu misst jeder Test den Bufferbloat (Note A+ bis F).'),
+                  style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+        every = self._var('speedtest_every_hours', tk.StringVar, str(self.working.get('speedtest_every_hours', 0)))
+        labels = {'0': _('aus'), '1': _('stündlich'), '2': _('alle 2 Stunden'), '3': _('alle 3 Stunden'), '4': _('alle 4 Stunden'),
+                  '6': _('alle 6 Stunden'), '12': _('alle 12 Stunden'), '24': _('täglich')}
+        shown = tk.StringVar(value=labels.get(every.get(), labels['0']))
+        shown.trace_add('write', lambda *_a: every.set(next((k for k, v in labels.items() if v == shown.get()), '0')))
+        self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()), state='readonly', width=18),
+                  _('Empfohlen. Startet erst, wenn höchstens 5 % des Tarifs auf der Leitung los sind (wartet bis zu 30 Minuten). '
+                    'War trotzdem viel los, rechnet die App den fremden Verkehr heraus.'))
+        ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
+        ttk.Label(f, text=_('Nicht nötig für genaue Werte, das erledigt der bereinigte Speedtest. Wer andere Geräte trotzdem bremsen will: '
+                            'In UniFi eine Traffic-Regel anlegen, die alle Geräte stark drosselt, ausgeschaltet lassen und hier ihren Namen '
+                            'eintragen. Die App schaltet sie nur während des Tests ein und spätestens nach 3 Minuten wieder aus. '
+                            'Braucht ein Konto mit Schreibrechten für das Netzwerk.'),
+                  style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+        self._check(f, 'brake_enabled', _('Speedtest-Bremse benutzen'))
+        rule = self._var('brake_rule')
+        self._row(f, _('Name der Regel'), lambda p: ttk.Entry(p, textvariable=rule, width=24))
+        row = ttk.Frame(f)
+        row.pack(anchor='w', pady=(10, 0))
+        FlatButton(row, _('Tarif-Bericht erstellen …'), self.app.save_report, self.app.theme, padx=12, pady=5).pack(side='left')
+        ttk.Label(row, text=_('Vorab-Check nach den Kriterien der Bundesnetzagentur'), style='Hint.TLabel').pack(side='left', padx=10)
+
+    def _page_export(self, f) -> None:
+        self._head(f, _('Weitergabe'), _('Für Home Assistant, Grafana und Co. Beides ist aus, bis du es einschaltest.'))
+        ttk.Label(f, text='Prometheus', style='Head.TLabel').pack(anchor='w', pady=(4, 2))
+        self._check(f, 'prometheus_enabled', _('Werte unter /metrics bereitstellen'))
+        self._row(f, _('Port'), self._spin('prometheus_port', 1024, 65535, 1, 7))
+        self._check(f, 'prometheus_lan', _('Auch aus dem Netzwerk erreichbar'), _('Sonst nur von diesem PC (127.0.0.1).'))
+        ttk.Label(f, text=_('MQTT / Home Assistant'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
+        self._check(f, 'mqtt_enabled', _('An MQTT-Broker senden'), _('Home Assistant legt die Sensoren automatisch an (MQTT-Discovery).'))
+        host = self._var('mqtt_host')
+        self._row(f, _('Broker'), lambda p: ttk.Entry(p, textvariable=host, width=28), _('z. B. 192.168.1.10 oder homeassistant.local'))
+        self._row(f, _('Port'), self._spin('mqtt_port', 1, 65535, 1, 7))
+        user = self._var('mqtt_username')
+        self._row(f, _('Benutzer'), lambda p: ttk.Entry(p, textvariable=user, width=20))
+        password = self._var('mqtt_password')
+        self._row(f, _('Passwort'), lambda p: ttk.Entry(p, textvariable=password, width=20, show='•'))
+        prefix = self._var('mqtt_prefix')
+        self._row(f, _('Themen-Präfix'), lambda p: ttk.Entry(p, textvariable=prefix, width=20), _('Zustand unter <Präfix>/state'))
+
+    def _page_routers(self, f) -> None:
+        self._head(f, _('Weitere Router'), _('Zum Beispiel Zuhause und Büro in einem Fenster. Die Leitungen weiterer Router '
+                                            'erscheinen als eigene Karten. Speedtest und Großverbraucher gelten für den Hauptrouter.'))
+        self.routers = [dict(r) for r in self.working.get('routers', [])]
+        self.router_list = tk.Listbox(f, height=5, bg=self.app.theme.color('card'), fg=self.app.theme.color('text'),
+                                      highlightthickness=1, highlightbackground=self.app.theme.color('border'), activestyle='none',
+                                      selectbackground=self.app.theme.color('accent'), font=(self.app.theme.font, 10))
+        self.router_list.pack(fill='x', pady=(4, 6))
+        buttons = ttk.Frame(f)
+        buttons.pack(anchor='w')
+        t = self.app.theme
+        FlatButton(buttons, _('Hinzufügen …'), lambda: self._edit_router(None), t, padx=10, pady=4).pack(side='left')
+        FlatButton(buttons, _('Bearbeiten …'), self._edit_selected_router, t, padx=10, pady=4).pack(side='left', padx=6)
+        FlatButton(buttons, _('Entfernen'), self._remove_router, t, padx=10, pady=4).pack(side='left')
+        ttk.Label(f, text=_('Höchstens {n} weitere Router.').format(n=cfg.MAX_ROUTERS), style='Hint.TLabel').pack(anchor='w', pady=(6, 0))
+        self._fill_routers()
+
+    def _fill_routers(self) -> None:
+        self.router_list.delete(0, 'end')
+        for index, router in enumerate(self.routers, start=1):
+            mode = _('API-Schlüssel') if router.get('auth_mode') == 'api_key' else router.get('username', '')
+            self.router_list.insert('end', f"{router.get('name') or f'Router {index + 1}'}  ·  {router.get('host')}  ·  {mode}")
+
+    def _edit_selected_router(self) -> None:
+        selection = self.router_list.curselection()
+        if selection:
+            self._edit_router(selection[0])
+
+    def _remove_router(self) -> None:
+        selection = self.router_list.curselection()
+        if selection:
+            del self.routers[selection[0]]
+            self._fill_routers()
+
+    def _edit_router(self, index: int | None) -> None:
+        if index is None and len(self.routers) >= cfg.MAX_ROUTERS:
+            return
+        RouterDialog(self, self.routers[index] if index is not None else {}, lambda data: self._router_saved(index, data))
+
+    def _router_saved(self, index: int | None, data: dict[str, Any]) -> None:
+        if index is None:
+            self.routers.append(data)
+        else:
+            old = self.routers[index]
+            if old.get('host') != data.get('host'):
+                data['tls_fingerprint'] = ''
+            else:
+                data['tls_fingerprint'] = old.get('tls_fingerprint', '')
+            self.routers[index] = data
+        self._fill_routers()
 
     def _page_alerts(self, f) -> None:
         self._head(f, _('Benachrichtigungen'), _('Erscheinen als Windows-Benachrichtigung und werden im Ausfall-Protokoll gespeichert.'))
@@ -370,11 +563,13 @@ class SettingsWindow(tk.Toplevel):
 
     def _logout(self) -> None:
         self.app.stop_monitoring()
-        self.working.update(password='', password_encrypted='')
-        self.app.config.update(password='', password_encrypted='')
+        cleared = dict(password='', password_encrypted='', api_key='', api_key_encrypted='')
+        self.working.update(cleared)
+        self.app.config.update(cleared)
         self.app.save_config()
         self.vars['password'].set('')
-        self.app.window.set_status(_('Abgemeldet, gespeichertes Passwort entfernt.'), 'warning')
+        self.vars['api_key'].set('')
+        self.app.window.set_status(_('Abgemeldet, gespeicherte Zugangsdaten entfernt.'), 'warning')
 
     # --- Speichern -----------------------------------------------------------------------------
     def _collect(self) -> dict[str, Any]:
@@ -391,39 +586,92 @@ class SettingsWindow(tk.Toplevel):
                 except ValueError:
                     pass
             else:
-                values[key] = str(value).strip() if key != 'password' else str(value)
+                values[key] = str(value).strip() if key not in ('password', 'api_key') else str(value)
         if hasattr(self, 'wan_vars'):
             shown = [wan for wan, (show, _n) in self.wan_vars.items() if show.get()]
             values['visible_wans'] = [] if len(shown) == len(self.wan_vars) else shown
             values['wan_names'] = {str(wan): name.get().strip() for wan, (_s, name) in self.wan_vars.items() if name.get().strip()}
         if hasattr(self, 'plan_vars'):
-            plans = {}
-            for wan, (down, up) in self.plan_vars.items():
+            plans, limits = {}, {}
+            for wan, entry_vars in self.plan_vars.items():
                 entry = {}
-                for direction, var in (('down', down), ('up', up)):
+                for key, var in entry_vars.items():
                     try:
                         number = float(var.get().replace(',', '.'))
-                        if number > 0:
-                            entry[direction] = number
                     except ValueError:
-                        pass
+                        continue
+                    if number <= 0:
+                        continue
+                    if key == 'volume':
+                        limits[str(wan)] = number
+                    else:
+                        entry[key] = number
                 if entry:
                     plans[str(wan)] = entry
             values['plans'] = plans
+            values['volume_limits'] = limits
+        values['routers'] = [dict(r) for r in getattr(self, 'routers', values.get('routers', []))]
         return values
 
     def save(self) -> None:
         values = self._collect()
-        if not values['host'] or not values['username'] or not values['password']:
-            if not self.app.demo:
-                self.show_page('connection')
-                self.message.configure(text=_('Router-IP, Benutzername und Passwort sind erforderlich.'))
-                return
+        if not cfg.has_credentials(values) and not self.app.demo:
+            self.show_page('connection')
+            self.message.configure(text=_('Router-IP und Zugangsdaten (Passwort oder API-Schlüssel) sind erforderlich.'))
+            return
         old = self.app.config
-        reconnect = any(values.get(k) != old.get(k) for k in ('host', 'username', 'password', 'site', 'poll_seconds', 'tls_mode', 'tls_fingerprint'))
+        reconnect = any(values.get(k) != old.get(k) for k in ('host', 'username', 'password', 'site', 'poll_seconds', 'tls_mode',
+                                                              'tls_fingerprint', 'auth_mode', 'api_key', 'routers', 'realtime'))
         if values['host'] != old.get('host'):
             values['tls_fingerprint'] = ''
         normalized = cfg.normalize(values)
         normalized['password'] = values['password']
+        normalized['api_key'] = values.get('api_key', '')
+        normalized['routers'] = values.get('routers', [])
         self.app.apply_settings(normalized, reconnect=reconnect or self.app.monitor is None)
+        self.destroy()
+
+
+class RouterDialog(tk.Toplevel):
+    """Zugangsdaten eines weiteren Routers."""
+
+    def __init__(self, parent: SettingsWindow, router: dict[str, Any], on_save) -> None:
+        super().__init__(parent)
+        self.on_save = on_save
+        t = parent.app.theme
+        self.title(_('Router'))
+        self.configure(bg=t.color('card'))
+        self.transient(parent)
+        self.resizable(False, False)
+        body = ttk.Frame(self)
+        body.pack(fill='both', expand=True, padx=16, pady=14)
+        self.vars = {key: tk.StringVar(value=str(router.get(key, default))) for key, default in cfg.ROUTER_FIELDS.items()
+                     if not key.endswith('_encrypted')}
+        self.vars['password'] = tk.StringVar(value=router.get('password', ''))
+        self.vars['api_key'] = tk.StringVar(value=router.get('api_key', ''))
+        rows = [('name', _('Name'), ''), ('host', _('Router-IP oder URL'), ''), ('site', _('Site'), ''),
+                ('username', _('Benutzername'), ''), ('password', _('Passwort'), '•'), ('api_key', _('API-Schlüssel'), '•')]
+        for row, (key, label, show) in enumerate(rows):
+            ttk.Label(body, text=label).grid(row=row, column=0, sticky='w', pady=3)
+            ttk.Entry(body, textvariable=self.vars[key], width=30, show=show).grid(row=row, column=1, sticky='w', padx=8)
+        ttk.Label(body, text=_('Anmeldung')).grid(row=len(rows), column=0, sticky='w', pady=3)
+        modes = ttk.Frame(body)
+        modes.grid(row=len(rows), column=1, sticky='w', padx=8)
+        ttk.Radiobutton(modes, text=_('Passwort'), value='password', variable=self.vars['auth_mode']).pack(side='left')
+        ttk.Radiobutton(modes, text=_('API-Schlüssel'), value='api_key', variable=self.vars['auth_mode']).pack(side='left', padx=8)
+        self.message = ttk.Label(body, text='', style='Hint.TLabel')
+        self.message.grid(row=len(rows) + 1, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        buttons = ttk.Frame(body)
+        buttons.grid(row=len(rows) + 2, column=0, columnspan=2, sticky='e', pady=(10, 0))
+        FlatButton(buttons, _('Übernehmen'), self._save, t, role='accent', padx=14, pady=5).pack(side='right')
+        FlatButton(buttons, _('Abbrechen'), self.destroy, t, padx=12, pady=5).pack(side='right', padx=8)
+        self.bind('<Escape>', lambda _e: self.destroy())
+
+    def _save(self) -> None:
+        data = {key: var.get().strip() if key not in ('password', 'api_key') else var.get() for key, var in self.vars.items()}
+        data['site'] = data.get('site') or 'default'
+        if not cfg.has_credentials(data):
+            self.message.configure(text=_('Router-IP und Zugangsdaten (Passwort oder API-Schlüssel) sind erforderlich.'))
+            return
+        self.on_save(data)
         self.destroy()

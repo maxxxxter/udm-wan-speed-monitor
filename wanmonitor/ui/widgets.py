@@ -125,6 +125,19 @@ def round_rect(canvas: tk.Canvas, x1: float, y1: float, x2: float, y2: float, r:
     return canvas.create_polygon(points, smooth=True, **kw)
 
 
+def paint_metal_edge(canvas: tk.Canvas, w: int, h: int, theme: Theme) -> None:
+    """Gebuerstete Metallkante: helle Oberkante, dunklere Unterkante und ein feiner Glanzstreifen oben."""
+    r = max(0, min(theme.radius, w // 2, h // 2))
+    light = blend('#ffffff', theme.color('border'), 0.45)
+    dark = blend('#000000', theme.color('border'), 0.35)
+    canvas.create_line(r, 1, w - r, 1, fill=light)
+    canvas.create_line(r + 6, 2, w - r - 6, 2, fill=blend(light, theme.color('card'), 0.35))
+    canvas.create_line(r, h - 2, w - r, h - 2, fill=dark)
+    if r:
+        canvas.create_arc(1, 1, 2 * r, 2 * r, start=90, extent=90, style='arc', outline=light)
+        canvas.create_arc(w - 2 * r - 1, 1, w - 2, 2 * r, start=0, extent=90, style='arc', outline=light)
+
+
 class FlatButton(tk.Label):
     """Flacher Button, der sich vollstaendig ueber das Theme faerben laesst (tk.Button kann das unter Windows nicht)."""
 
@@ -168,3 +181,78 @@ class FlatButton(tk.Label):
     def _click(self, _event=None) -> None:
         if self.command:
             self.command()
+
+
+class PinButton(tk.Canvas):
+    """Kleine Pin-Nadel: aufrecht und in Akzentfarbe = immer im Vordergrund, schraeg und dezent = normal.
+
+    Die Nadel wird gezeichnet statt als Emoji gesetzt, damit sie in jeder Schrift gleich fein aussieht.
+    """
+
+    SIZE = 22
+
+    def __init__(self, parent: tk.Misc, theme: Theme, pinned: bool, command: Callable[[], None], tooltip: Callable[[bool], str]) -> None:
+        super().__init__(parent, width=self.SIZE + 8, height=self.SIZE, highlightthickness=0, bd=0, cursor='hand2',
+                         bg=theme.color('title_bar'))
+        self.theme = theme
+        self.pinned = pinned
+        self.command = command
+        self.tooltip = tooltip
+        self.hover = False
+        self._tip: tk.Toplevel | None = None
+        self.bind('<Button-1>', lambda _e: self.command())
+        self.bind('<Enter>', self._enter)
+        self.bind('<Leave>', self._leave)
+        self.draw()
+
+    def set_pinned(self, pinned: bool) -> None:
+        self.pinned = pinned
+        self.draw()
+
+    def draw(self) -> None:
+        import math
+        t = self.theme
+        self.delete('all')
+        base = t.color('title_bar')
+        self.configure(bg=blend(t.color('text'), base, 0.10) if self.hover else base)
+        color = t.color('accent') if self.pinned else t.color('muted')
+        if self.hover and not self.pinned:
+            color = t.color('text')
+        cx, cy = (self.SIZE + 8) / 2, self.SIZE / 2
+        angle = 0 if self.pinned else math.radians(45)
+
+        def point(x: float, y: float) -> tuple[float, float]:
+            # um die Mitte drehen; y waechst nach unten
+            return (cx + x * math.cos(angle) - y * math.sin(angle), cy + x * math.sin(angle) + y * math.cos(angle))
+
+        head = [point(-4, -8), point(4, -8), point(3, -6), point(3, -1), point(5.5, 1.5), point(-5.5, 1.5), point(-3, -1), point(-3, -6)]
+        self.create_polygon([c for xy in head for c in xy], fill=color, outline=color, smooth=False)
+        x1, y1 = point(0, 1.5)
+        x2, y2 = point(0, 8.5)
+        self.create_line(x1, y1, x2, y2, fill=color, width=1.4, capstyle='round')
+        if self.pinned:
+            self.create_oval(cx - 1.6, cy + 8.2, cx + 1.6, cy + 9.8, fill=blend(color, base, 0.45), outline='')
+
+    def _enter(self, _event=None) -> None:
+        self.hover = True
+        self.draw()
+        self.after(450, self._show_tip)
+
+    def _leave(self, _event=None) -> None:
+        self.hover = False
+        self.draw()
+        if self._tip is not None:
+            self._tip.destroy()
+            self._tip = None
+
+    def _show_tip(self) -> None:
+        if not self.hover or self._tip is not None:
+            return
+        t = self.theme
+        tip = tk.Toplevel(self)
+        tip.overrideredirect(True)
+        tip.attributes('-topmost', True)
+        tk.Label(tip, text=self.tooltip(self.pinned), bg=t.color('card'), fg=t.color('text'), font=(t.font, 9),
+                 padx=8, pady=4, highlightthickness=1, highlightbackground=t.color('border')).pack()
+        tip.geometry(f'+{self.winfo_rootx() - 60}+{self.winfo_rooty() + self.SIZE + 6}')
+        self._tip = tip

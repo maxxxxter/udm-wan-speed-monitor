@@ -32,7 +32,32 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Sicherer**: Das Zertifikat der UDM wird beim ersten Verbinden gemerkt und danach bei jeder Verbindung geprüft.
   Version 1.x hat die Prüfung komplett abgeschaltet.
 - **Englische Oberfläche**, portabler Modus, Diagnose-Export, Einstellungen sichern und übertragen, Update-Hinweis.
+- **Anmeldung mit API-Schlüssel** (UniFi Network ab 9) statt Passwort, oder klassisch mit einem Nur-Anzeigen-Konto.
+- **Echtzeit** über den Event-Stream der UDM, ohne Dauer-Abfrage. Fällt er aus, fragt die App wie gewohnt ab.
+- **Großverbraucher**: Die Zeile füllt sich mit dem Anteil am Verkehr, ab 50 % rot mit Blitz. Flamme neben dem Namen
+  bei viel Verkehr (Platz 1 groß, Platz 2 und 3 klein), Gerätesymbole. Das Eckchen unten rechts klappt 3 weitere Geräte auf.
+  Symbole lassen sich im Theme abschalten.
+- **Verbindungsqualität**: Paketverlust und Jitter laufend gemessen, Alarm bei Verlust.
+- **Bufferbloat-Test** mit Note A+ bis F bei jedem Speedtest, dazu ein **Ratgeber** für Smart Queues mit
+  Vorher-nachher-Vergleich und eine **Live-Stauwarnung** („Upload voll (NAS Keller), Ping +120 ms“ oder „Engpass beim Anbieter“).
+- **Ehrlicher Speedtest**: Laden andere Geräte gerade mit, rechnet die App den fremden Verkehr heraus und zeigt die ganze Leitung.
+  Geplante Tests warten auf eine ruhige Leitung. Optional (experimentell): eine UniFi-Regel bremst andere Geräte während des Tests.
+- **Tarif-Bericht** als HTML nach den Kriterien der Bundesnetzagentur (ersetzt nicht die offizielle Breitbandmessung).
+- **Volumen pro Monat** mit Limit und Warnung bei 80 und 100 %, Abrechnungstag einstellbar.
+- **Taskleisten-Anzeige** mit Live-Werten direkt neben der Uhr.
+- **Mehrere Router** (bis zu 4) in einem Fenster.
+- **Home Assistant (MQTT mit Auto-Discovery)** und **Prometheus**-Endpunkt für Grafana.
+- **Pin-Nadel** in der Titelleiste: Fenster vorne halten oder nach hinten schicken.
+- **Theme „Silberpfeil“** in gebürstetem Metall.
 - **Demo-Modus** zum Ausprobieren ohne Router: `udm-wan-speed-monitor-2.0.0.exe --demo`
+
+Großverbraucher aufgeklappt:
+
+![Großverbraucher](assets/screenshot-2.0-grossverbraucher.png)
+
+Theme „Silberpfeil“:
+
+![Theme Silberpfeil](assets/screenshot-2.0-silberpfeil.png)
 
 Theme-Editor:
 
@@ -42,9 +67,11 @@ Theme-Editor:
 
 1. Auf der UDM unter *Einstellungen → Admins & Benutzer* ein **lokales** Konto anlegen, Rolle **Nur Anzeigen**, ohne 2FA.
 2. App starten, unter *Einstellungen → Verbindung* Router-IP (z. B. `192.168.1.1`), Benutzer und Passwort eintragen.
+   Alternativ in UniFi Network unter *Einstellungen → Control Plane → Integrationen* einen API-Schlüssel erzeugen
+   und „API-Schlüssel“ wählen.
 3. Mit **Verbindung testen** prüfen, dann **Speichern**.
 
-Das Passwort wird mit Windows-DPAPI verschlüsselt und ist nur auf deinem PC lesbar. Einstellungen aus Version 1.x
+Passwort und API-Schlüssel werden mit Windows-DPAPI verschlüsselt und ist nur auf deinem PC lesbar. Einstellungen aus Version 1.x
 werden automatisch übernommen.
 
 ## Themes selbst bauen

@@ -49,10 +49,41 @@ class FakeUdm(BaseHTTPRequestHandler):
             return self._send(200, {'data': [{'status_summary': 'done', 'xput_download': 900, 'xput_upload': 450, 'latency': 8}]})
         self._send(404, {})
 
+    rules = [{'_id': 'r1', 'description': 'Speedtest-Bremse', 'enabled': False, 'action': 'BLOCK', 'extra': 1}]
+    puts: list = []
+
+    def do_PUT(self):
+        length = int(self.headers.get('Content-Length', 0))
+        data = json.loads(self.rfile.read(length) or b'{}')
+        if 'TOKEN=abc' not in (self.headers.get('Cookie') or '') or self.headers.get('X-CSRF-Token') != 'tok':
+            return self._send(401, {})
+        FakeUdm.puts.append((self.path, data))
+        FakeUdm.rules = [data]
+        self._send(200, data)
+
     def do_GET(self):
         self.calls.append(self.path)
-        if 'TOKEN=abc' not in (self.headers.get('Cookie') or ''):
+        key = self.headers.get('X-API-KEY')
+        if '/integration/v1/' in self.path:
+            if key not in ('voll', 'integration'):
+                return self._send(401, {})
+            if self.path.endswith('/sites'):
+                return self._send(200, {'data': [{'id': 'site-1', 'internalReference': 'default'}]})
+            if '/devices?' in self.path:
+                return self._send(200, {'data': [{'id': 'ap', 'model': 'U7 Pro', 'features': ['accessPoint']},
+                                                 {'id': 'gw', 'model': 'UDM Pro Max', 'name': 'Keller', 'features': ['switching', 'gateway']}]})
+            if self.path.endswith('/devices/gw/statistics/latest'):
+                return self._send(200, {'uptimeSec': 5, 'uplink': {'txRateBps': 40_000_000, 'rxRateBps': 700_000_000}})
+            return self._send(404, {})
+        if key == 'integration':
             return self._send(401, {})
+        if key != 'voll' and 'TOKEN=abc' not in (self.headers.get('Cookie') or ''):
+            return self._send(401, {})
+        if self.path.endswith('/v2/api/site/default/trafficrules'):
+            return self._send(200, FakeUdm.rules)
+        if self.path.endswith('/stat/sta'):
+            return self._send(200, {'data': [{'hostname': 'tv', 'tx_bytes-r': 1000, 'rx_bytes-r': 10},
+                                             {'name': 'Gaming-PC', 'tx_bytes-r': 50_000_000, 'rx_bytes-r': 1_000_000, 'is_wired': True}]})
         if self.path.endswith('/stat/device'):
             return self._send(200, load('udm_pro_max_device.json'))
         if self.path.endswith('/stat/health'):
@@ -100,3 +131,39 @@ def test_ca_mode_rejects_self_signed(server):
     client = UdmClient(server['url'], 'monitor', 'richtig', verify_mode='ca')
     with pytest.raises(Exception):
         client.snapshot()
+
+
+def test_api_key_uses_classic_endpoints_when_allowed(server):
+    FakeUdm.calls.clear()
+    client = UdmClient(server['url'], '', '', api_key='voll')
+    snap = client.snapshot()
+    assert len(snap.readings) == 3 and not client.integration_only
+    assert not any(c == '/api/auth/login' for c in FakeUdm.calls)
+    top = client.clients()
+    assert top[0]['name'] == 'Gaming-PC' and top[0]['down_bps'] == 400_000_000 and top[0]['wired']
+
+
+def test_api_key_falls_back_to_integration_api(server):
+    client = UdmClient(server['url'], '', '', api_key='integration')
+    snap = client.snapshot()
+    assert client.integration_only and snap.gateway == 'Keller'
+    assert snap.readings[0].down_bps == 700_000_000 and snap.readings[0].up_bps == 40_000_000
+    assert client.clients() == []
+
+
+def test_wrong_api_key(server):
+    client = UdmClient(server['url'], '', '', api_key='falsch')
+    with pytest.raises(UdmAuthError):
+        client.snapshot()
+
+
+def test_speedtest_brake_toggles_only_enabled(server):
+    client = UdmClient(server['url'], 'monitor', 'richtig')
+    assert client.set_traffic_rule('speedtest-bremse', True) is True
+    path, body = FakeUdm.puts[-1]
+    assert path.endswith('/trafficrules/r1') and body['enabled'] is True and body['extra'] == 1
+    count = len(FakeUdm.puts)
+    client.set_traffic_rule('Speedtest-Bremse', True)   # schon an: kein weiterer Schreibzugriff
+    assert len(FakeUdm.puts) == count
+    with pytest.raises(Exception):
+        client.set_traffic_rule('gibt es nicht', True)

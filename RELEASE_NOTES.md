@@ -14,9 +14,16 @@ Komplett neu aufgebaut. Einstellungen aus 1.x werden übernommen.
 - Mini-Fenster und Live-Werte im Infobereich-Symbol
 - Zertifikat der UDM wird gemerkt und geprüft statt die Prüfung abzuschalten
 - Englische Oberfläche, portabler Modus, Diagnose-Export, Einstellungen exportieren/importieren, Update-Hinweis
+- Anmeldung per API-Schlüssel, Echtzeit über den Event-Stream, bis zu 4 Router
+- Großverbraucher-Liste mit Anteilsbalken, Blitz, Flammen und Gerätesymbolen, aufklappbar über das Eckchen unten rechts
+- Paketverlust, Jitter, Bufferbloat-Note, Bufferbloat-Ratgeber und Live-Stauwarnung mit Ursache
+- Bereinigter Speedtest (fremder Verkehr wird herausgerechnet), geplante Tests warten auf eine ruhige Leitung, optionale Speedtest-Bremse (experimentell)
+- Tarif-Bericht nach BNetzA-Kriterien, Monatsvolumen mit Limit
+- Taskleisten-Anzeige, Pin-Nadel, Theme „Silberpfeil“
+- MQTT mit Home-Assistant-Discovery und Prometheus-Endpunkt
 - Demo-Modus (`--demo`) ohne Router
 - Autostart über die Registry statt einer .bat-Datei, kein Konsolenfenster mehr
-- Gemeinsamer UniFi-Kern `unifi_core` und 33 automatische Tests, Build und Release über GitHub Actions
+- Gemeinsamer UniFi-Kern `unifi_core` und 49 automatische Tests, Build und Release über GitHub Actions
 
 # 1.0.1
 

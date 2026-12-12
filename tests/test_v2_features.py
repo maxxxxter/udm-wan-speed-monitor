@@ -1,0 +1,178 @@
+"""Neue Funktionen: Qualitaet, Bufferbloat, Tarif-Bericht, Weitergabe, Event-Stream, Grossverbraucher, Volumen."""
+import json
+import socket
+import struct
+import threading
+import time
+from datetime import date, datetime
+
+from unifi_core.client import device_kind, top_clients
+from unifi_core.stream import FrameReader, encode_frame, gateway_devices
+from wanmonitor import exporters, report
+from wanmonitor.history import History, period_start
+from wanmonitor.quality import bufferbloat_grade, summarize
+from wanmonitor.ui.top_clients import classify
+from unifi_core import Snapshot, WanReading
+
+
+def test_quality_summary():
+    q = summarize([10.0, 12.0, None, 11.0, None])
+    assert q.samples == 5 and q.loss_pct == 40.0
+    assert abs(q.rtt_ms - 11.0) < 1e-9 and q.jitter_ms == 1.5 and q.rtt_max_ms == 12.0
+    assert summarize([]).rtt_ms is None and summarize([None]).loss_pct == 100.0
+
+
+def test_bufferbloat_grades():
+    assert bufferbloat_grade(10, 12) == ('A+', 2)
+    assert bufferbloat_grade(10, 35)[0] == 'A'
+    assert bufferbloat_grade(10, 300)[0] == 'D'
+    assert bufferbloat_grade(10, 900)[0] == 'F'
+    assert bufferbloat_grade(None, 20) == ('?', None)
+
+
+def _ts(day, hour):
+    return datetime(2026, 12, day, hour).timestamp()
+
+
+def test_bnetza_criteria():
+    plan = {'down': 1000, 'down_normal': 800, 'down_min': 500}
+    good = [{'time': _ts(d, h), 'down': 950, 'up': 50} for d in (1, 2, 3) for h in (8, 20)]
+    result = report.evaluate(good, plan, 'down')
+    assert [c.passed for c in result.criteria] == [True, True, True] and not result.deviation
+    bad = [{'time': _ts(d, h), 'down': 450, 'up': 50} for d in (1, 2, 3) for h in (8, 20)]
+    result = report.evaluate(bad, plan, 'down')
+    assert [c.passed for c in result.criteria] == [False, False, False] and result.deviation
+    up = report.evaluate(good, plan, 'up')
+    assert all(c.passed is None for c in up.criteria)
+
+
+def test_report_uses_corrected_line_value():
+    tests = [{'time': _ts(1, 8), 'down': 950, 'up': 50},
+             {'time': _ts(2, 8), 'down': 600, 'up': 5, 'busy': True, 'line_down': 940, 'others': ['<NAS>']}]
+    result = report.evaluate(tests, {'down': 1000}, 'down')
+    assert result.criteria[0].passed is True  # 940 zaehlt, nicht 600
+    html = report.render_html('Glasfaser <1>', tests, {'down': 1000}, _ts(1, 0), _ts(3, 0))
+    assert 'Glasfaser &lt;1&gt;' in html and '1 um fremden Verkehr bereinigt' in html and '&lt;NAS&gt;' in html
+    assert '<script' not in html
+
+
+def test_prometheus_text():
+    state = {'wans': [{'index': 1, 'name': 'Glas"faser', 'down_bps': 5e8, 'up_bps': 1e8, 'latency_ms': 9.5, 'online': True,
+                       'active': True, 'period_bytes': None}], 'quality': {'rtt_ms': 10.0, 'jitter_ms': 1.0, 'loss_pct': 0.0}}
+    text = exporters.prometheus_text(state)
+    assert 'udm_wan_download_bps{wan="1",name="Glas\\"faser"} 5e+08' in text
+    assert 'udm_wan_up{wan="1",name="Glas\\"faser"} 1' in text
+    assert 'udm_internet_loss_percent 0' in text and 'period_bytes' not in text
+
+
+def test_mqtt_packets():
+    connect = exporters.connect_packet('cid', 'user', 'pw', will=('p/status', 'offline'))
+    assert connect[0] == 0x10 and b'MQTT\x04' in connect and connect[connect.index(b'MQTT\x04') + 5] == 0x02 | 0x04 | 0x20 | 0x80 | 0x40
+    publish = exporters.publish_packet('a/b', 'x' * 200, retain=True)
+    assert publish[0] == 0x31 and publish[1:3] == bytes([0xCD, 0x01])  # Restlaenge 205 als Varint
+    messages = exporters.discovery_messages('udm_wan', [{'index': 2, 'name': 'Kabel'}])
+    topics = [t for t, _p in messages]
+    assert 'homeassistant/sensor/udm_wan/wan2_down/config' in topics
+    config = json.loads(dict(messages)['homeassistant/sensor/udm_wan/wan2_down/config'])
+    assert config['state_topic'] == 'udm_wan/state' and 'wan2.down_mbps' in config['value_template']
+    payload = json.loads(exporters.state_payload({'wans': [{'index': 2, 'name': 'Kabel', 'down_bps': 25e6, 'up_bps': 5e6}]}))
+    assert payload['wan2']['down_mbps'] == 25.0
+
+
+def test_mqtt_publisher_against_fake_broker():
+    server = socket.socket()
+    server.bind(('127.0.0.1', 0))
+    server.listen(1)
+    received = []
+
+    def broker():
+        conn, _ = server.accept()
+        conn.recv(1024)
+        conn.sendall(b'\x20\x02\x00\x00')
+        conn.settimeout(3)
+        data = b''
+        try:
+            while b'udm_wan/state' not in data:
+                chunk = conn.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+        except OSError:
+            pass
+        received.append(data)
+        conn.close()
+
+    thread = threading.Thread(target=broker, daemon=True)
+    thread.start()
+    publisher = exporters.MqttPublisher('127.0.0.1', server.getsockname()[1], every=0)
+    publisher.publish({'wans': [{'index': 1, 'name': 'WAN 1', 'down_bps': 1e6, 'up_bps': 1e6}], 'quality': {}})
+    thread.join(5)
+    publisher.stop()
+    assert received and b'homeassistant/sensor/udm_wan/wan1_down/config' in received[0] and b'udm_wan/state' in received[0]
+
+
+def test_websocket_frames_roundtrip():
+    message = json.dumps({'meta': {'message': 'device:sync'}, 'data': [{'type': 'udm', 'wan1': {'rx_bytes-r': 1}},
+                                                                     {'type': 'uap', 'name': 'ap'}]}).encode()
+    first = bytes([0x01, 126]) + struct.pack('!H', 10) + message[:10]           # Fragment, unmaskiert wie vom Server
+    ping = bytes([0x89, 2]) + b'hi'
+    rest = bytes([0x80, 126]) + struct.pack('!H', len(message) - 10) + message[10:]
+    stream = [first + ping + rest]
+    reader = FrameReader(lambda _n: stream.pop(0) if stream else b'')
+    pongs = []
+    text = next(reader.messages(pongs.append))
+    assert pongs == [b'hi'] and gateway_devices(text) == [{'type': 'udm', 'wan1': {'rx_bytes-r': 1}}]
+    frame = encode_frame(b'abc', mask=b'\x01\x02\x03\x04')
+    assert frame[:2] == bytes([0x81, 0x83]) and bytes(b ^ m for b, m in zip(frame[6:], b'\x01\x02\x03')) == b'abc'
+    assert gateway_devices('{"meta": {"message": "sta:sync"}, "data": [{"type": "udm"}]}') == []
+    assert gateway_devices('kein json') == []
+
+
+def test_top_clients_and_flames():
+    data = {'data': [{'hostname': 'iPhone-von-Marc', 'tx_bytes-r': 400_000, 'rx_bytes-r': 100_000},
+                     {'name': 'Gaming-PC', 'tx_bytes-r': 60_000_000, 'rx_bytes-r': 1_000_000, 'is_wired': True},
+                     {'name': 'Wohnzimmer TV', 'tx_bytes-r': 30_000_000, 'rx_bytes-r': 0},
+                     {'name': 'kaputt', 'tx_bytes-r': 'x'}]}
+    top = top_clients(data)
+    assert [c['name'] for c in top] == ['Gaming-PC', 'Wohnzimmer TV', 'iPhone-von-Marc']
+    assert [c['kind'] for c in top] == ['pc', 'tv', 'phone']
+    rows = classify(top, 8e8, 0.25, 10e6)
+    assert rows[0]['flame'] == 'big' and rows[0]['hot'] and rows[1]['flame'] == 'small' and not rows[1]['hot']
+    assert rows[2]['flame'] is None
+    assert classify(top, 0, 0.25, 10e6)[0]['flame'] is None
+    assert device_kind({'name': 'PS5 Wohnzimmer'}) == 'console' and device_kind({'name': 'x'}) == 'device'
+
+
+def test_period_start_and_volume(tmp_path):
+    assert period_start(1, date(2026, 12, 11)) == date(2026, 12, 1)
+    assert period_start(15, date(2026, 12, 11)) == date(2026, 11, 15)
+    assert period_start(15, date(2026, 1, 3)) == date(2025, 12, 15)
+    history = History(tmp_path / 'h.sqlite')
+    now = time.time() // 10 * 10
+    for i in range(7):
+        history.add(Snapshot(now + i * 10, [WanReading(3, 8e6, 0.0)]))  # 1 MB/s
+    history.flush()
+    used, _start = history.period_volume(3, 1)
+    assert abs(used - 7 * 10 * 1e6) < 1  # sieben 10-s-Abschnitte mit 1 MB/s
+    history.add_quality(now, 10.0, 1.0, 0.0)
+    assert history.quality_series(now - 60)[0][1] == 10.0
+    history.open_event(1, 'speedtest', now, json.dumps({'down': 900, 'up': 400}), end=now)
+    history.open_event(1, 'speedtest', now, 'kaputt', end=now)
+    assert [t['down'] for t in history.speedtests(now - 10)] == [900]
+    history.close()
+
+
+def test_shaping_advice_and_diagnosis():
+    from wanmonitor.shaping import advise, baseline, diagnose
+    a = advise('D', 1000, 50, 250)
+    assert a.needed and a.down_mbps == 900 and a.up_mbps == 45
+    assert not advise('A', 1000, 50).needed
+    assert not advise(None, 0, 0).needed
+    quiet = [12.0] * 60
+    base = baseline(quiet)
+    assert base == 12.0
+    assert diagnose(base, [90.0] * 10, 0.2, 0.95).kind == 'upload'
+    assert diagnose(base, [90.0] * 10, 0.95, 0.1).kind == 'download'
+    assert diagnose(base, [90.0] * 10, 0.1, 0.1).kind == 'provider'
+    assert diagnose(base, [20.0] * 10, 0.95, 0.1) is None
+    assert diagnose(None, [90.0] * 10, 0.95, 0.1) is None

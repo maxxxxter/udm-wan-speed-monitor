@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from .. import APP_NAME
 from ..i18n import _, language
-from ..theme import (COLOR_TOKENS, DEFAULT_THEME, EXTENSION, FONTS, GRAPH_STYLES, HEX, LAYOUTS, PRESETS, Theme, contrast_warnings, from_dict,
+from ..theme import (COLOR_TOKENS, DEFAULT_THEME, EXTENSION, FONTS, GRAPH_STYLES, FINISHES, HEX, LAYOUTS, PRESETS, Theme, contrast_warnings, from_dict,
                      from_json)
 from .settings import style_ttk
 from .widgets import FlatButton
@@ -119,14 +119,16 @@ class ThemeEditor(tk.Toplevel):
         combo(0, _('Layout'), 'layout', list(LAYOUTS), LAYOUT_LABELS)
         combo(1, _('Graph-Stil'), 'graph_style', list(GRAPH_STYLES), STYLE_LABELS)
         combo(2, _('Schrift'), 'font', list(FONTS))
-        scale(3, _('Zahlengröße'), 'number_scale', 0.6, 1.8, 0.05)
-        scale(4, _('Linienstärke'), 'line_width', 1, 6, 0.5)
-        scale(5, _('Rasterlinien'), 'grid_lines', 0, 10, 1, integer=True)
-        scale(6, _('Ecken-Radius'), 'radius', 0, 24, 1, integer=True)
-        scale(7, _('Deckkraft'), 'opacity', 0.5, 1.0, 0.05)
-        row = 8
+        combo(3, _('Oberfläche'), 'finish', list(FINISHES), {'flat': 'Flach', 'metal': 'Metallisch'})
+        scale(4, _('Zahlengröße'), 'number_scale', 0.6, 1.8, 0.05)
+        scale(5, _('Linienstärke'), 'line_width', 1, 6, 0.5)
+        scale(6, _('Rasterlinien'), 'grid_lines', 0, 10, 1, integer=True)
+        scale(7, _('Ecken-Radius'), 'radius', 0, 24, 1, integer=True)
+        scale(8, _('Deckkraft'), 'opacity', 0.5, 1.0, 0.05)
+        row = 9
         for key, label in (('show_ping', _('Ping-Verlauf anzeigen')), ('show_plan_line', _('Tarif-Linie anzeigen')),
-                           ('show_axis', _('Skalenwert anzeigen'))):
+                           ('show_axis', _('Skalenwert anzeigen')), ('show_device_icons', _('Gerätesymbole bei Großverbrauchern')),
+                           ('show_heat_marks', _('Flamme und Blitz bei viel Verkehr'))):
             var = tk.BooleanVar()
             ttk.Checkbutton(options, text=label, variable=var, command=lambda k=key, v=var: self._set(k, v.get())).grid(
                 row=row, column=0, columnspan=2, sticky='w', pady=3)

@@ -4,11 +4,14 @@ Tabellen
   samples  10-Sekunden-Mittelwerte je WAN (Download, Upload, Ping)
   events   Ausfaelle, Umschaltungen, Alarme und Speedtests mit Beginn und Ende
   observed wie lange die App eine Leitung pro Tag beobachtet hat (Basis fuer Verfuegbarkeit)
+  volume   Datenmenge je Tag und WAN (bleibt laenger als die Messwerte, fuer Monats-Limits)
+  quality  Minutenwerte des eigenen Pings: Laufzeit, Jitter, Paketverlust
 Alle Zugriffe passieren im Tk-Hauptthread; SQLite-Verbindungen werden nicht geteilt.
 """
 from __future__ import annotations
 
 import csv
+import json
 import sqlite3
 import time
 from dataclasses import dataclass
@@ -47,6 +50,9 @@ class History:
             'CREATE INDEX IF NOT EXISTS events_start ON events(start);'
             'CREATE TABLE IF NOT EXISTS observed (day TEXT NOT NULL, wan INTEGER NOT NULL, seconds REAL NOT NULL,'
             ' PRIMARY KEY (day, wan)) WITHOUT ROWID;'
+            'CREATE TABLE IF NOT EXISTS volume (day TEXT NOT NULL, wan INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
+            ' PRIMARY KEY (day, wan)) WITHOUT ROWID;'
+            'CREATE TABLE IF NOT EXISTS quality (ts INTEGER PRIMARY KEY, rtt REAL, jitter REAL, loss REAL NOT NULL);'
         )
         # Ereignisse ohne Ende (App wurde waehrend eines Ausfalls beendet) abschliessen
         self.db.execute('UPDATE events SET "end" = start, detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
@@ -80,8 +86,14 @@ class History:
     def _write(self, key: tuple[int, int]) -> None:
         down, up, count, lat, lat_count = self._acc.pop(key)
         if count:
+            exists = self.db.execute('SELECT 1 FROM samples WHERE wan = ? AND ts = ?', key).fetchone()
             self.db.execute('INSERT OR REPLACE INTO samples VALUES (?, ?, ?, ?, ?)',
                             (key[0], key[1], down / count, up / count, lat / lat_count if lat_count else None))
+            if not exists:
+                day = datetime.fromtimestamp(key[1]).date().isoformat()
+                self.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET '
+                                'down = down + excluded.down, up = up + excluded.up',
+                                (day, key[0], down / count * BUCKET / 8, up / count * BUCKET / 8))
 
     def _observe(self, wan: int, ts: float, seconds: float) -> None:
         day = datetime.fromtimestamp(ts).date().isoformat()
@@ -101,6 +113,8 @@ class History:
         limit = time.time() - self.days * 86400
         self.db.execute('DELETE FROM samples WHERE ts < ?', (limit,))
         self.db.execute('DELETE FROM events WHERE start < ?', (time.time() - 400 * 86400,))
+        self.db.execute('DELETE FROM quality WHERE ts < ?', (limit,))
+        self.db.execute('DELETE FROM volume WHERE day < ?', ((date.today() - timedelta(days=400)).isoformat(),))
         self.commit()
 
     def series(self, wan: int, since: float, step: float) -> list[tuple[float, float, float, float | None]]:
@@ -128,6 +142,34 @@ class History:
                 totals[day][0] += down * BUCKET / 8
                 totals[day][1] += up * BUCKET / 8
         return [(day, v[0], v[1]) for day, v in totals.items()]
+
+    def period_volume(self, wan: int, billing_day: int = 1, today: date | None = None) -> tuple[float, date]:
+        """Datenmenge (Byte, beide Richtungen) seit Beginn des Abrechnungszeitraums und dessen Startdatum."""
+        start = period_start(billing_day, today or date.today())
+        row = self.db.execute('SELECT SUM(down + up) FROM volume WHERE wan = ? AND day >= ?', (wan, start.isoformat())).fetchone()
+        return float(row[0] or 0.0), start
+
+    # --- Leitungsqualitaet ----------------------------------------------------------------------
+    def add_quality(self, ts: float, rtt: float | None, jitter: float | None, loss: float) -> None:
+        self.db.execute('INSERT OR REPLACE INTO quality VALUES (?, ?, ?, ?)', (int(ts // 60 * 60), rtt, jitter, loss))
+        self.commit()
+
+    def quality_series(self, since: float) -> list[tuple[float, float | None, float | None, float]]:
+        return [tuple(r) for r in self.db.execute('SELECT ts, rtt, jitter, loss FROM quality WHERE ts >= ? ORDER BY ts', (int(since),))]
+
+    def speedtests(self, since: float, until: float | None = None) -> list[dict]:
+        """Alle gespeicherten Speedtests als Dicts mit time, wan, down, up, latency (Mbit/s, ms) und optional grade."""
+        result = []
+        for event in self.events(since, until):
+            if event.kind != 'speedtest':
+                continue
+            try:
+                data = json.loads(event.detail)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and data.get('down') is not None:
+                result.append({'time': event.start, 'wan': event.wan, **data})
+        return sorted(result, key=lambda r: r['time'])
 
     # --- Ereignisse ---------------------------------------------------------------------------
     def open_event(self, wan: int, kind: str, start: float, detail: str = '', end: float | None = None) -> int:
@@ -195,3 +237,13 @@ class History:
             self.db.close()
         except sqlite3.Error:
             pass
+
+
+def period_start(billing_day: int, today: date) -> date:
+    """Erster Tag des laufenden Abrechnungszeitraums, z. B. Stichtag 15: vom 15. bis zum 14. des Folgemonats."""
+    billing_day = max(1, min(28, int(billing_day)))
+    if today.day >= billing_day:
+        return today.replace(day=billing_day)
+    month = today.month - 1 or 12
+    year = today.year - (1 if today.month == 1 else 0)
+    return date(year, month, billing_day)
