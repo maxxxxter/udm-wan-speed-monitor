@@ -15,6 +15,7 @@ import json
 import logging
 import sqlite3
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -113,6 +114,7 @@ class History:
         self.db.execute('UPDATE events SET "end" = start, detail = TRIM(detail || " (Ende unbekannt)") WHERE "end" IS NULL')
         self.db.commit()
         self._acc: dict[tuple[int, int], list[float]] = {}
+        self._written: set[tuple[int, int]] = set()   # geschrieben, aber noch nicht committet: bleibt in _acc
         self._last_seen: dict[int, float] = {}
         self._dirty = 0
 
@@ -132,14 +134,26 @@ class History:
             if last is not None and 0 < snapshot.timestamp - last < 120:
                 self._observe(reading.index, snapshot.timestamp, snapshot.timestamp - last)
             self._last_seen[reading.index] = snapshot.timestamp
-        for key in [k for k in self._acc if k[1] < bucket]:
-            self._write(key)
+        with self._guard():
+            for key in [k for k in self._acc if k[1] < bucket and k not in self._written]:
+                self._write(key)
         self._dirty += 1
         if self._dirty >= 30:
             self.commit()
 
+    @contextmanager
+    def _guard(self):
+        """Bei einem SQLite-Fehler (z. B. gesperrt) die offene Transaktion verwerfen. Die Messwerte bleiben im
+        Puffer und werden beim naechsten Mal erneut geschrieben, statt verloren zu gehen."""
+        try:
+            yield
+        except sqlite3.Error:
+            self.db.rollback()
+            self._written.clear()
+            raise
+
     def _write(self, key: tuple[int, int]) -> None:
-        down, up, count, lat, lat_count = self._acc.pop(key)
+        down, up, count, lat, lat_count = self._acc[key]
         if count:
             exists = self.db.execute('SELECT 1 FROM samples WHERE wan = ? AND ts = ?', key).fetchone()
             self.db.execute('INSERT OR REPLACE INTO samples VALUES (?, ?, ?, ?, ?)',
@@ -149,6 +163,7 @@ class History:
                 self.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?) ON CONFLICT(day, wan) DO UPDATE SET '
                                 'down = down + excluded.down, up = up + excluded.up',
                                 (day, key[0], down / count * BUCKET / 8, up / count * BUCKET / 8))
+        self._written.add(key)
 
     def _observe(self, wan: int, ts: float, seconds: float) -> None:
         day = datetime.fromtimestamp(ts).date().isoformat()
@@ -156,12 +171,17 @@ class History:
                         (day, wan, seconds))
 
     def commit(self) -> None:
-        self.db.commit()
+        with self._guard():
+            self.db.commit()
+        for key in self._written:   # erst jetzt sicher gespeichert
+            self._acc.pop(key, None)
+        self._written.clear()
         self._dirty = 0
 
     def flush(self) -> None:
-        for key in list(self._acc):
-            self._write(key)
+        with self._guard():
+            for key in [k for k in self._acc if k not in self._written]:
+                self._write(key)
         self.commit()
 
     def prune(self) -> None:

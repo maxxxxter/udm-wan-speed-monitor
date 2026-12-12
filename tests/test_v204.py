@@ -307,3 +307,96 @@ def test_redaction_order_short_values_and_encodings():
     umlaut = 'gehe' + 'im\xe4\n9'
     leaked = redact_text(f"Invalid header value {umlaut.encode('latin-1')!r}", (umlaut,))
     assert 'geheim' not in leaked, leaked
+
+
+def test_save_aborts_when_encryption_fails(tmp_path, monkeypatch):
+    from wanmonitor import config as cfg
+    from wanmonitor import paths
+    target = tmp_path / 'config.json'
+    target.write_text('{"alt": true}', encoding='utf-8')
+    monkeypatch.setattr(paths, 'config_path', lambda: target)
+
+    def broken(_value):
+        raise OSError('DPAPI nicht verfuegbar')
+    monkeypatch.setattr(cfg, 'encrypt_secret', broken)
+    config = cfg.normalize({})
+    config.update(password='pw', remember_password=True)
+    cfg.save(config)
+    assert target.read_text(encoding='utf-8') == '{"alt": true}'   # nichts mit leeren Geheimnissen ueberschrieben
+
+
+def test_config_rejects_infinite_and_huge_numbers():
+    from wanmonitor.config import DEFAULTS, normalize
+    for bad in (float('inf'), float('nan'), 10 ** 400):
+        cfg = normalize({'poll_seconds': bad, 'volume_limits': {'1': bad}, 'plans': {'1': {'down': bad}}})
+        assert cfg['poll_seconds'] == DEFAULTS['poll_seconds']
+
+
+def test_theme_color_needs_exact_hex():
+    from wanmonitor.theme import HEX
+    assert HEX.fullmatch('#a1b2c3') and not HEX.fullmatch('#ffffff\n')
+
+
+def test_history_keeps_samples_when_db_locked(tmp_path, monkeypatch):
+    import sqlite3
+    import time
+
+    import pytest
+
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import BUCKET, History
+    h = History(tmp_path / 'h.sqlite')
+    t0 = (time.time() // BUCKET - 5) * BUCKET
+    h.add(Snapshot(t0 + 1, [WanReading(1, 8e6, 8e6, 5, True, True)], 'gw'))
+    real = h.db
+
+    class Locked:
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+        def commit(self):
+            raise sqlite3.OperationalError('database is locked')
+    h.db = Locked()
+    with pytest.raises(sqlite3.OperationalError):
+        h.flush()
+    h.db = real
+    h.flush()   # zweiter Versuch: der Messwert ist nicht verloren
+    assert real.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
+    h.close()
+
+
+def test_failed_speedtest_start_unblocks():
+    """Audit 15: abgelehnter Start meldet sich und hebt die Sperre in der App auf."""
+    import threading
+    from types import SimpleNamespace as NS
+    from unifi_core import UdmError
+    from wanmonitor.app_parts.polling import PollingMixin
+    from wanmonitor.monitor import Monitor
+
+    stop = threading.Event()
+
+    class Client:
+        logged_in = True
+        def start_speedtest(self):
+            raise UdmError('nur lokales Konto')
+        def snapshot(self):
+            stop.set()
+            raise UdmError('weiter')
+        def logout(self):
+            pass
+
+    mon = Monitor(Client, interval=0.01)
+    mon.commands.put('speedtest')
+    mon._run(stop)
+    items = []
+    while not mon.results.empty():
+        items.append(mon.results.get())
+    assert ('speedtest', {'running': False, 'error': 'nur lokales Konto'}) in items
+
+    shown = []
+    app = NS(speedtest_started=123.0, status=lambda t, *a, **k: shown.append(t))
+    PollingMixin._on_speedtest(app, {'running': False, 'error': 'nur lokales Konto'})
+    assert app.speedtest_started == 0.0 and 'nur lokales Konto' in shown[0]
+    app.speedtest_started = 5.0
+    PollingMixin._on_speedtest(app, {'running': False, 'down_mbps': None})
+    assert app.speedtest_started == 0.0

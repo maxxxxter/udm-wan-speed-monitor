@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib import request
 
 from . import REPO, __version__, signing
+from .quality import system_tool
 
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 HEADERS = {'Accept': 'application/vnd.github+json', 'User-Agent': 'udm-wan-speed-monitor'}
@@ -170,6 +171,6 @@ def apply_on_exit(new_exe: Path) -> None:
     # Nur den Dateinamen uebergeben und den Ordner als Arbeitsverzeichnis: so kann cmd Zeichen wie & ( ) % im Pfad
     # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen;
     # ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
-    subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent), env=clean_environment(),
+    subprocess.Popen([system_tool('cmd'), '/d', '/c', '.\\' + script.name], cwd=str(script.parent), env=clean_environment(),
                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

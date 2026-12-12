@@ -112,15 +112,22 @@ class Monitor:
         self._thread = threading.Thread(target=self._run, args=(self._stop,), name='udm-poll', daemon=True)
         self._thread.start()
 
-    def stop(self) -> None:
+    def stop(self, wait: float = 0.0) -> None:
+        """Abfrage beenden. Eine aktive Speedtest-Bremse wird geloest; ``wait`` > 0 wartet darauf hoechstens so
+        viele Sekunden (beim Beenden der App, damit keine drosselnde Regel auf dem Router stehen bleibt)."""
         self._stop.set()
         client = self.client
         if client is not None:
             def finish() -> None:
-                if self.brake_since:
-                    self._brake(client, False)
-                client.logout()
-            threading.Thread(target=finish, daemon=True).start()
+                try:
+                    if self.brake_since:
+                        self._brake(client, False)
+                finally:
+                    client.logout()
+            worker = threading.Thread(target=finish, daemon=True)
+            worker.start()
+            if wait > 0:
+                worker.join(wait)
         self.client = None
 
     def request(self, command: str) -> None:
@@ -137,6 +144,9 @@ class Monitor:
         while not stop.is_set():
             started = time.monotonic()
             streaming = time.time() - self.stream_seen < 10
+            # Notbremse unabhaengig davon, ob die Abfrage gerade klappt (die Regel darf nie haengen bleiben)
+            if self.brake_since and time.time() - self.brake_since > self.BRAKE_LIMIT:
+                self._brake(client, False)
             try:
                 while not self.commands.empty():
                     command = self.commands.get_nowait()
@@ -146,7 +156,14 @@ class Monitor:
                     if command == 'speedtest':
                         if self.brake_rule:
                             self._brake(client, True)
-                        client.start_speedtest()
+                        try:
+                            client.start_speedtest()
+                        except (UdmError, OSError, ValueError) as exc:
+                            # Start abgelehnt: Bremse sofort loesen und der App melden, damit sie neu starten darf
+                            if self.brake_since:
+                                self._brake(client, False)
+                            self.results.put(('speedtest', {'running': False, 'error': str(exc)}))
+                            continue
                         speedtest_until = time.time() + 120
                         speedtest_next = time.time() + 15
                         self.results.put(('speedtest', {'running': True}))
@@ -154,8 +171,6 @@ class Monitor:
                 errors = 0
                 if not stop.is_set():
                     self.results.put(('snapshot', snapshot))
-                if self.brake_since and time.time() - self.brake_since > self.BRAKE_LIMIT:
-                    self._brake(client, False)   # Notbremse
                 if self.realtime and self._stream_thread is None and hasattr(client, 'cookies') and not getattr(client, 'integration_only', False):
                     self._stream_thread = threading.Thread(target=self._stream, args=(client, stop), name='udm-stream', daemon=True)
                     self._stream_thread.start()

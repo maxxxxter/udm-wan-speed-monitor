@@ -439,5 +439,6 @@
  "Bild nicht gespeichert: {e}": "圖片未儲存：{e}",
  "DNS-Check fehlgeschlagen: {e}": "DNS 檢查失敗：{e}",
  "Diagnose nicht gespeichert: {e}": "診斷未儲存：{e}",
- "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 目標無效。請輸入 IP 位址或主機名稱。"
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 目標無效。請輸入 IP 位址或主機名稱。",
+ "Speedtest nicht gestartet: {e}": "未能啟動速度測試：{e}"
 }

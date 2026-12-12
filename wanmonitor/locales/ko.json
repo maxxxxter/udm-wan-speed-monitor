@@ -439,5 +439,6 @@
  "Bild nicht gespeichert: {e}": "이미지를 저장하지 못했습니다: {e}",
  "DNS-Check fehlgeschlagen: {e}": "DNS 검사 실패: {e}",
  "Diagnose nicht gespeichert: {e}": "진단을 저장하지 못했습니다: {e}",
- "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 대상이 올바르지 않습니다. IP 주소 또는 호스트 이름을 입력하세요."
+ "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ping 대상이 올바르지 않습니다. IP 주소 또는 호스트 이름을 입력하세요.",
+ "Speedtest nicht gestartet: {e}": "속도 테스트를 시작하지 못했습니다: {e}"
 }

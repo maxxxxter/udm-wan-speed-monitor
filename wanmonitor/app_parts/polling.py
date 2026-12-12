@@ -93,14 +93,24 @@ class PollingMixin:
         else:
             self.window.set_status(_('Nicht verbunden. Bitte Router und Zugangsdaten eintragen.'), 'warning')
 
-    def stop_monitoring(self) -> None:
+    def stop_monitoring(self, wait: float = 0.0) -> None:
+        """``wait``: beim Beenden insgesamt hoechstens so lange auf das Loesen einer Speedtest-Bremse warten."""
+        deadline = time.monotonic() + wait
         for monitor in self.monitors.values():
-            monitor.stop()
+            monitor.stop(max(0.0, deadline - time.monotonic()) if wait else 0.0)
         self.monitors = {}
 
     def _drain(self) -> None:
         if self.exiting:
             return
+        try:
+            self._drain_once()
+        finally:
+            # immer neu einplanen: ein Fehler (z. B. SQLite) darf die Verarbeitung nicht dauerhaft beenden
+            if not self.exiting:
+                self.root.after(200, self._drain)
+
+    def _drain_once(self) -> None:
         for router, monitor in list(self.monitors.items()):
             try:
                 while not monitor.results.empty():
@@ -118,8 +128,11 @@ class PollingMixin:
             except Exception:
                 log.exception('Fehler beim Verarbeiten der Messwerte')
         if time.time() - self.last_series_refresh > (10 if self.config['chart_range'] != '5m' else 60):
-            self.refresh_series()
-        self.root.after(200, self._drain)
+            try:
+                self.refresh_series()
+            except Exception:
+                log.exception('Verlauf fuer die Kurve nicht lesbar')
+                self.last_series_refresh = time.time()   # nicht jede 200 ms erneut versuchen
 
     def _on_router_snapshot(self, router: int, snapshot: Snapshot) -> None:
         """Fuehrt die Werte aller Router zusammen. WANs weiterer Router bekommen Nummern ab 101, 201, ..."""
@@ -415,7 +428,12 @@ class PollingMixin:
             return
         down, up = status.get('down_mbps'), status.get('up_mbps')
         if down is None:
-            self.status(_('Speedtest: kein Ergebnis von der UDM.'), 'warning', hold=20)
+            # fehlgeschlagen oder ohne Ergebnis: Sperre aufheben, sonst bleibt der Speedtest bis zum Neustart blockiert
+            self.speedtest_started = 0.0
+            if status.get('error'):
+                self.status(_('Speedtest nicht gestartet: {e}').format(e=status['error']), 'error', hold=20)
+            else:
+                self.status(_('Speedtest: kein Ergebnis von der UDM.'), 'warning', hold=20)
             return
         text = _('Speedtest: ↓ {d} Mbit/s  ↑ {u} Mbit/s').format(d=f'{float(down):.0f}', u=f'{float(up or 0):.0f}')
         result: dict[str, Any] = {'down': down, 'up': up, 'latency': status.get('latency_ms')}

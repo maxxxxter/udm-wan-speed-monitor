@@ -7,6 +7,7 @@ ueber das Windows-Programm ``ping`` (ICMP) oder, falls das nicht geht, per TCP-V
 from __future__ import annotations
 
 import logging
+import os
 import ipaddress
 import re
 import socket
@@ -87,16 +88,36 @@ def valid_target(target: str) -> bool:
     return all(_LABEL.fullmatch(label) for label in labels)
 
 
+def system_tool(name: str) -> str:
+    """Absoluter Pfad eines Windows-Systemprogramms (ping.exe, cmd.exe), damit eine gleichnamige Datei im
+    App- oder Arbeitsordner nie statt des echten Programms startet. Ausserhalb von Windows: Name ueber PATH."""
+    if sys.platform == 'win32':
+        root = os.environ.get('SYSTEMROOT') or os.environ.get('WINDIR') or r'C:\Windows'
+        return os.path.join(root, 'System32', name + '.exe')
+    return name
+
+
+def decode_console(data: bytes) -> str:
+    """Ausgabe von Konsolenprogrammen lesen. Windows-ping schreibt in der OEM-Codepage (Deutsch: CP850), nicht in
+    CP1252; unlesbare Bytes werden ersetzt statt den Mess-Thread mit einem UnicodeDecodeError zu beenden."""
+    if sys.platform == 'win32':
+        try:
+            return data.decode('oem', errors='replace')
+        except LookupError:
+            pass
+    return data.decode('utf-8', errors='replace')
+
+
 def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
     """Ein ICMP-Ping ueber das System-``ping``. Liefert Millisekunden oder None bei Verlust."""
     if not valid_target(target):
         return None
     if sys.platform == 'win32':
-        cmd = ['ping', '-n', '1', '-w', str(int(timeout * 1000)), target]
+        cmd = [system_tool('ping'), '-n', '1', '-w', str(int(timeout * 1000)), target]
     else:
         cmd = ['ping', '-n', '-c', '1', '-W', str(max(1, int(timeout))), target]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, check=False, **_no_window())
-    match = _RTT.search(result.stdout or '')
+    result = subprocess.run(cmd, capture_output=True, timeout=timeout + 2, check=False, **_no_window())
+    match = _RTT.search(decode_console(result.stdout or b''))
     if result.returncode != 0 or not match:
         return None
     return float(match.group(1).replace(',', '.'))
