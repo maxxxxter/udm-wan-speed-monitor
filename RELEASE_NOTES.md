@@ -1,4 +1,33 @@
-# UDM WAN Speed Monitor 2.0.6
+# UDM WAN Speed Monitor 2.0.7
+
+Härtung nach einer Prüfung des gesamten Codes: viele Fehler behoben, genauere Statistik, robusterer Betrieb. Keine neuen Funktionen. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.7.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.7-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.7.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+**Behoben**
+- Ping lieferte auf deutschem Windows keine Werte (Fehler beim Lesen der Ausgabe)
+- Sprachwechsel in den Einstellungen konnte abstürzen
+- Speedtest-Bremse: Die Drosselregel wird zuverlässiger gelöst. Wird die App beendet, bevor das gelungen ist, versucht sie es beim nächsten Start erneut. Eine Regel, die du selbst eingeschaltet hast, schaltet die App nicht ab
+- Statistik: Tagesvolumen kommt aus der Volumentabelle statt aus hochgerechneten Messwerten; überlappende Ausfälle werden nicht mehr doppelt gezählt; ein Ausfall beim Beenden wird bis zur letzten Messung gezählt statt mit 0 Minuten; Verfügbarkeit wird deutlich genauer berechnet, auch bei längeren Abfrage-Intervallen und Routerausfällen; Verkehr über Mitternacht wird beiden Tagen anteilig zugerechnet. Ältere Verlaufsdateien werden beim ersten Start automatisch umgestellt
+- Ein Datenbankfehler hält die Aufzeichnung nicht mehr an; nicht abgeschlossene Ausfälle werden später nachgetragen
+- Themes mit ähnlichen Namen überschreiben sich nicht mehr gegenseitig
+- Sprachdateien werden in der portablen Version richtig gefunden
+- Kann die Logdatei nicht geschrieben werden, startet die App trotzdem
+
+**Robuster**
+- MQTT: Die Antwort beim Verbindungsaufbau wird vollständig gelesen, bei voller Warteschlange bleiben die neuesten Werte erhalten
+- Größenlimits für Antworten vom Router (HTTP und Event-Stream); Beenden schließt auch hängende Verbindungen
+- Hintergrundaufgaben greifen nicht mehr direkt auf Fenster zu, sondern über eine Warteschlange
+- DNS-Test nutzt die IP des Routers; die Warnung vor neuen Geräten funktioniert auch in kleinen Netzen
+- Diagnose-Export schwärzt Zugangsdaten; beschädigte Einstellungen oder Verlaufsdateien werden nach Möglichkeit zur Seite gelegt, statt verloren zu gehen
+
+---
+
+## Version 2.0.6
 
 Neustart nach dem Update repariert, Update-Suche von Hand, Autorname aktualisiert. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
 
