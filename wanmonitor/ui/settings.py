@@ -597,9 +597,32 @@ class SettingsWindow(tk.Toplevel):
                             'Prometheus). Es gibt keine Telemetrie und kein Konto.'), style='Hint.TLabel', wraplength=520,
                   justify='left').pack(anchor='w')
         ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {PUBLISHER}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
+        upd = ttk.Frame(f)
+        upd.pack(anchor='w', fill='x', pady=(10, 0))
+        self._update_button = FlatButton(upd, _('Nach Updates suchen'), self._check_updates, self.app.theme, padx=12, pady=5)
+        self._update_button.pack(side='left')
+        self._install_button = FlatButton(upd, _('Jetzt aktualisieren'), self._install_update, self.app.theme, padx=12, pady=5)
+        self._update_info = ttk.Label(upd, text='', style='Hint.TLabel')
+        self._update_info.pack(side='left', padx=(10, 0))
         logout = ttk.Frame(f)
         logout.pack(anchor='w', pady=(10, 0))
         FlatButton(logout, _('Abmelden und Passwort löschen'), self._logout, self.app.theme, padx=12, pady=5).pack(side='left')
+
+    def _check_updates(self) -> None:
+        self._update_info.configure(text=_('Suche …'))
+        self._install_button.pack_forget()
+
+        def done(state: str, text: str) -> None:
+            try:
+                self._update_info.configure(text=text)
+                if state == 'new':
+                    self._install_button.pack(side='left', padx=(10, 0), before=self._update_info)
+            except tk.TclError:
+                pass   # Fenster inzwischen geschlossen
+        self.app.check_updates_now(done)
+
+    def _install_update(self) -> None:
+        self.app.install_update()
 
     def _open_folder(self) -> None:
         import os

@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Open slot: de router geeft geen app-namen. Exporteer de diagnose en meld het.",
  "Desktop-Widget ein/aus": "Bureaubladwidget aan/uit",
  "Desktop-Widget": "Bureaubladwidget",
- "Als Desktop-Widget (hinter allen Fenstern)": "Als bureaubladwidget (achter alle vensters)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "Als bureaubladwidget (achter alle vensters)",
+ "Nach Updates suchen": "Naar updates zoeken",
+ "Jetzt aktualisieren": "Nu bijwerken",
+ "Suche …": "Zoeken …",
+ "GitHub nicht erreichbar: {e}": "GitHub niet bereikbaar: {e}",
+ "Du hast die neueste Version ({v}).": "Je hebt de nieuwste versie ({v}).",
+ "Neue Version {v} verfügbar.": "Nieuwe versie {v} beschikbaar."
 }

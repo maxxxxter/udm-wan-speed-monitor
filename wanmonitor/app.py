@@ -922,6 +922,27 @@ class App:
         if release and release.version != self.config.get('skipped_version'):
             self.root.after(2000, lambda: self._offer_update(release))
 
+    def check_updates_now(self, done) -> None:
+        """Manuelle Update-Suche (Einstellungen). done(Zustand, Text) laeuft im UI-Thread;
+        Zustand ist 'new', 'none' oder 'error'. Eine uebersprungene Version wird hier trotzdem angeboten."""
+        def run() -> None:
+            try:
+                release = updates.latest()
+            except Exception as exc:
+                log.info('Update-Pruefung nicht moeglich: %s', exc)
+                self.root.after(0, lambda: done('error', _('GitHub nicht erreichbar: {e}').format(e=exc)))
+                return
+            if release is None:
+                self.root.after(0, lambda: done('none', _('Du hast die neueste Version ({v}).').format(v=__version__)))
+                return
+
+            def offer() -> None:
+                self._offer_update(release)
+                done('new', _('Neue Version {v} verfügbar.').format(v=release.version))
+            self.root.after(0, offer)
+
+        threading.Thread(target=run, daemon=True).start()
+
     def _offer_update(self, release) -> None:
         self.pending_release = release
         if not updates.can_self_update() or not release.exe_url:

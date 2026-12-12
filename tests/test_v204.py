@@ -111,3 +111,30 @@ def test_trusted_key_is_valid_point():
     raw = base64.b64decode(signing.TRUSTED_KEYS[0], validate=True)
     assert len(raw) == 32
     assert not signing.verify(raw, b'x', bytes(64))
+
+
+def test_manual_update_check_states(monkeypatch):
+    from types import SimpleNamespace
+    from wanmonitor import app as appmod
+    calls = []
+    fake = SimpleNamespace(root=SimpleNamespace(after=lambda _ms, fn: fn()), _offer_update=lambda r: calls.append(r))
+    monkeypatch.setattr(appmod.threading, 'Thread', lambda target, daemon: SimpleNamespace(start=target))
+    for result, state in ((None, 'none'), (updates.Release(version='9.9.9', url='u'), 'new')):
+        monkeypatch.setattr(appmod.updates, 'latest', lambda r=result: r)
+        got = []
+        appmod.App.check_updates_now(fake, lambda s, t: got.append(s))
+        assert got == [state]
+
+    def boom():
+        raise OSError('offline')
+    monkeypatch.setattr(appmod.updates, 'latest', boom)
+    got = []
+    appmod.App.check_updates_now(fake, lambda s, t: got.append((s, t)))
+    assert got[0][0] == 'error' and 'offline' in got[0][1]
+    assert len(calls) == 1
+
+
+def test_restart_environment_drops_pyinstaller_vars():
+    env = updates.clean_environment({'PATH': 'x', '_PYI_APPLICATION_HOME_DIR': 'C:\\\\Temp\\\\_MEI1', '_PYI_ARCHIVE_FILE': 'a',
+                                     '_MEIPASS2': 'b', 'APPDATA': 'y'})
+    assert env == {'PATH': 'x', 'APPDATA': 'y', 'PYINSTALLER_RESET_ENVIRONMENT': '1'}

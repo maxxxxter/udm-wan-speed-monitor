@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "開いた錠前: ルーターがアプリ名を返しません。診断をエクスポートして報告してください。",
  "Desktop-Widget ein/aus": "デスクトップウィジェット オン/オフ",
  "Desktop-Widget": "デスクトップウィジェット",
- "Als Desktop-Widget (hinter allen Fenstern)": "デスクトップウィジェットとして（すべてのウィンドウの背面）"
+ "Als Desktop-Widget (hinter allen Fenstern)": "デスクトップウィジェットとして（すべてのウィンドウの背面）",
+ "Nach Updates suchen": "アップデートを確認",
+ "Jetzt aktualisieren": "今すぐ更新",
+ "Suche …": "確認中 …",
+ "GitHub nicht erreichbar: {e}": "GitHub に接続できません: {e}",
+ "Du hast die neueste Version ({v}).": "最新バージョンです（{v}）。",
+ "Neue Version {v} verfügbar.": "新しいバージョン {v} があります。"
 }

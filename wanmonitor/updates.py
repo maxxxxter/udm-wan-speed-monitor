@@ -123,6 +123,15 @@ def _oem_codepage() -> int:
     return 850
 
 
+def clean_environment(base: dict[str, str] | None = None) -> dict[str, str]:
+    """Umgebung fuer den Neustart ohne die Variablen des PyInstaller-Starters. Sonst haelt sich die neue EXE fuer
+    einen Kindprozess der alten und sucht deren laengst geloeschten _MEI-Ordner ("Failed to load Python DLL")."""
+    env = {k: v for k, v in (os.environ if base is None else base).items()
+           if not (k.upper().startswith('_PYI_') or k.upper() in ('_MEIPASS2', '_PYI_APPLICATION_HOME_DIR'))}
+    env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+    return env
+
+
 def apply_on_exit(new_exe: Path) -> None:
     """Startet ein kleines Skript, das auf das Ende der App wartet, die EXE austauscht und neu startet."""
     current = Path(sys.executable)
@@ -157,6 +166,6 @@ def apply_on_exit(new_exe: Path) -> None:
     script.write_bytes(data)
     # Nur den Dateinamen uebergeben und den Ordner als Arbeitsverzeichnis: so kann cmd Zeichen wie & ( ) % im Pfad
     # nicht als Befehl oder Variable deuten. Der Name selbst stammt aus dem Release und hat keine Sonderzeichen; ".\" weil cmd das Arbeitsverzeichnis nicht immer durchsucht.
-    subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent),
+    subprocess.Popen(['cmd.exe', '/d', '/c', '.\\' + script.name], cwd=str(script.parent), env=clean_environment(),
                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

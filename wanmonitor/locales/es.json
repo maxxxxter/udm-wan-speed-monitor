@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Candado abierto: el router no indica nombres de apps. Exporta el diagnóstico y repórtalo.",
  "Desktop-Widget ein/aus": "Widget de escritorio sí/no",
  "Desktop-Widget": "Widget de escritorio",
- "Als Desktop-Widget (hinter allen Fenstern)": "Como widget de escritorio (detrás de todas las ventanas)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "Como widget de escritorio (detrás de todas las ventanas)",
+ "Nach Updates suchen": "Buscar actualizaciones",
+ "Jetzt aktualisieren": "Actualizar ahora",
+ "Suche …": "Buscando …",
+ "GitHub nicht erreichbar: {e}": "GitHub no accesible: {e}",
+ "Du hast die neueste Version ({v}).": "Tienes la versión más reciente ({v}).",
+ "Neue Version {v} verfügbar.": "Nueva versión {v} disponible."
 }

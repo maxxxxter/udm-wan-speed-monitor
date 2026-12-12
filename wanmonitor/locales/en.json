@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Open padlock: the router reports no app names. Please export a diagnosis and report it.",
  "Desktop-Widget ein/aus": "Desktop widget on/off",
  "Desktop-Widget": "Desktop widget",
- "Als Desktop-Widget (hinter allen Fenstern)": "As desktop widget (behind all windows)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "As desktop widget (behind all windows)",
+ "Nach Updates suchen": "Check for updates",
+ "Jetzt aktualisieren": "Update now",
+ "Suche …": "Checking …",
+ "GitHub nicht erreichbar: {e}": "GitHub not reachable: {e}",
+ "Du hast die neueste Version ({v}).": "You have the latest version ({v}).",
+ "Neue Version {v} verfügbar.": "New version {v} available."
 }

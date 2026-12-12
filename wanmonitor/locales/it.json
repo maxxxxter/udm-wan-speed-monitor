@@ -429,5 +429,11 @@
  "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Lucchetto aperto: il router non fornisce nomi di app. Esporta la diagnosi e segnalala.",
  "Desktop-Widget ein/aus": "Widget desktop on/off",
  "Desktop-Widget": "Widget desktop",
- "Als Desktop-Widget (hinter allen Fenstern)": "Come widget desktop (dietro tutte le finestre)"
+ "Als Desktop-Widget (hinter allen Fenstern)": "Come widget desktop (dietro tutte le finestre)",
+ "Nach Updates suchen": "Cerca aggiornamenti",
+ "Jetzt aktualisieren": "Aggiorna ora",
+ "Suche …": "Ricerca …",
+ "GitHub nicht erreichbar: {e}": "GitHub non raggiungibile: {e}",
+ "Du hast die neueste Version ({v}).": "Hai l’ultima versione ({v}).",
+ "Neue Version {v} verfügbar.": "Nuova versione {v} disponibile."
 }
