@@ -439,6 +439,7 @@ class MainWindow:
         menu.add_checkbutton(label=_('Großverbraucher anzeigen'), command=app.toggle_top_clients,
                              variable=tk.BooleanVar(value=app.config.get('top_clients')))
         menu.add_command(label=_('Mini-Fenster ein/aus'), command=app.toggle_mini)
+        menu.add_command(label=_('Desktop-Widget ein/aus'), command=app.toggle_desktop_widget)
         menu.add_command(label=_('Taskleisten-Anzeige ein/aus'), command=app.toggle_taskbar)
         menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
                              variable=tk.BooleanVar(value=app.config.get('always_on_top')))

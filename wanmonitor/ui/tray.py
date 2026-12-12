@@ -69,6 +69,7 @@ class Tray:
         menu = p.Menu(
             p.MenuItem(_('Fenster anzeigen'), later(app.restore), default=True),
             p.MenuItem(_('Mini-Fenster'), later(app.toggle_mini)),
+            p.MenuItem(_('Desktop-Widget'), later(app.toggle_desktop_widget)),
             p.MenuItem(_('Statistik und Ausfälle …'), later(app.open_stats)),
             p.MenuItem(_('Speedtest starten'), later(app.start_speedtest)),
             p.MenuItem(_('Einstellungen …'), later(app.open_settings)),

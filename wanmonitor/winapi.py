@@ -160,6 +160,27 @@ def enable_dpi_awareness() -> None:
             pass
 
 
+def pin_to_desktop(window, enabled: bool = True) -> None:
+    """Desktop-Widget: Fenster ganz nach hinten (ueber dem Hintergrundbild), ohne Taskleisten-Eintrag
+    und ohne beim Anklicken nach vorn zu springen. Mit enabled=False wieder normal."""
+    if not IS_WINDOWS:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = user32.GetParent(window.winfo_id()) or window.winfo_id()
+        style = user32.GetWindowLongW(hwnd, -20)
+        if enabled:
+            style = (style | 0x00000080 | 0x08000000) & ~0x00040000   # TOOLWINDOW + NOACTIVATE, ohne APPWINDOW
+        else:
+            style &= ~0x08000000
+        user32.SetWindowLongW(hwnd, -20, style)
+        if enabled:
+            # HWND_BOTTOM; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+            user32.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+    except Exception:
+        pass
+
+
 def show_in_taskbar(window) -> None:
     """Randlose Fenster (overrideredirect) erscheinen unter Windows sonst nicht in der Taskleiste."""
     if not IS_WINDOWS:

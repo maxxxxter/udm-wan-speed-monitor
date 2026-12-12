@@ -1,4 +1,25 @@
-# UDM WAN Speed Monitor 2.0.3
+# UDM WAN Speed Monitor 2.0.4
+
+Sicherere Updates, verständlichere Anmeldefehler und das Mini-Fenster als Desktop-Widget. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.4.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.4-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.4.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+Die Programmdateien sind noch nicht mit einem Windows-Zertifikat signiert. Windows SmartScreen kann beim ersten Start warnen: „Weitere Informationen“ und „Trotzdem ausführen“.
+
+**Neu**
+- Signierte Updates: Jedes Release enthält eine Ed25519-Signatur der Prüfsummen. Die eingebaute Update-Funktion installiert nur noch Updates mit gültiger Signatur von Radler Labs
+- Desktop-Widget: Das Mini-Fenster kann ganz hinten auf dem Desktop liegen, ohne Eintrag in der Taskleiste und ohne sich beim Anklicken nach vorn zu drängen. Einschalten im Menü, im Tray oder per Rechtsklick auf das Mini-Fenster
+
+**Verbessert**
+- Klarere Meldungen, wenn die Anmeldung an der UDM scheitert: Hinweis auf Zwei-Faktor-Anmeldung, falschen Port (kein HTTPS, Verbindung abgelehnt) und nicht vertrauenswürdige Zertifikate
+
+---
+
+## Version 2.0.3
 
 Neues Theme im Look von radler-labs.de. Wer 2.0.x nutzt, bekommt es über die eingebaute Update-Funktion.
 

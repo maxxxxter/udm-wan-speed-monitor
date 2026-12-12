@@ -1,4 +1,7 @@
-"""Mini-Fenster: randlos, immer im Vordergrund, aktive Leitung mit Mini-Kurve. Verschiebbar, Position wird gemerkt."""
+"""Mini-Fenster: randlos, aktive Leitung mit Mini-Kurve. Verschiebbar, Position wird gemerkt.
+
+Zwei Arten: schwebend (immer im Vordergrund) oder als Desktop-Widget (ganz hinten auf dem Desktop,
+ohne Taskleisten-Eintrag, springt beim Anklicken nicht nach vorn)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -6,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from unifi_core import Snapshot
 
+from .. import winapi
 from ..i18n import _
 from .chart import Chart, Point
 from .widgets import ARROW_DOWN, ARROW_UP, format_rate
@@ -19,13 +23,38 @@ class MiniWindow(tk.Toplevel):
         super().__init__(app.root)
         self.app = app
         self.overrideredirect(True)
-        self.attributes('-topmost', True)
         self._drag = (0, 0)
+        self._keeper = None
         self.build()
         x, y = app.config.get('mini_x', -1), app.config.get('mini_y', -1)
         if x < 0 or y < 0:
             x, y = self.winfo_screenwidth() - 300, self.winfo_screenheight() - 160
         self.geometry(f'250x86+{x}+{y}')
+        self.apply_mode()
+
+    @property
+    def on_desktop(self) -> bool:
+        return bool(self.app.config.get('mini_desktop'))
+
+    def apply_mode(self) -> None:
+        """Schwebend oder Desktop-Widget; beim Desktop-Widget regelmaessig wieder nach hinten legen."""
+        if self._keeper is not None:
+            self.after_cancel(self._keeper)
+            self._keeper = None
+        self.attributes('-topmost', not self.on_desktop)
+        self.update_idletasks()
+        winapi.pin_to_desktop(self, self.on_desktop)
+        if self.on_desktop:
+            self._keep_behind()
+
+    def _keep_behind(self) -> None:
+        winapi.pin_to_desktop(self, True)
+        self._keeper = self.after(2000, self._keep_behind)
+
+    def toggle_desktop(self) -> None:
+        self.app.config['mini_desktop'] = not self.on_desktop
+        self.app.save_config()
+        self.apply_mode()
 
     def build(self) -> None:
         for child in self.winfo_children():
@@ -89,6 +118,8 @@ class MiniWindow(tk.Toplevel):
         menu = tk.Menu(self, tearoff=False)
         menu.add_command(label=_('Fenster anzeigen'), command=self.app.restore)
         menu.add_command(label=_('Statistik und Ausfälle …'), command=self.app.open_stats)
+        menu.add_checkbutton(label=_('Als Desktop-Widget (hinter allen Fenstern)'), command=self.toggle_desktop,
+                             variable=tk.BooleanVar(self, value=self.on_desktop))
         menu.add_command(label=_('Mini-Fenster schließen'), command=self.app.toggle_mini)
         menu.add_command(label=_('Beenden'), command=self.app.quit)
         try:

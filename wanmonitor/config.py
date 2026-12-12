@@ -23,7 +23,7 @@ DEFAULTS: dict[str, Any] = {
     'language': 'de', 'theme': 'UniFi', 'theme_light': 'Hell', 'follow_windows_theme': False,
     'units': 'bits', 'chart_range': '5m', 'visible_wans': [], 'wan_names': {},
     'always_on_top': False, 'start_minimized': False, 'minimize_to_tray': True, 'close_to_tray': False,
-    'mini_window': False, 'mini_x': -1, 'mini_y': -1, 'tray_values': True,
+    'mini_window': False, 'mini_desktop': False, 'mini_x': -1, 'mini_y': -1, 'tray_values': True,
     # Tarif (Mbit/s, 0 = aus): down, up und optional down_normal, down_min, up_normal, up_min
     'plans': {},
     # Datenvolumen: Limit in GB je WAN, Stichtag des Abrechnungszeitraums

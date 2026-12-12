@@ -2,9 +2,9 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $distDir = Join-Path $scriptDir 'dist'
 $targets = @(
-    'udm-wan-speed-monitor-2.0.3.exe',
-    'UDM-WAN-Speed-Monitor-2.0.3.msi',
-    'udm-wan-speed-monitor-2.0.3-portable.zip',
+    'udm-wan-speed-monitor-2.0.4.exe',
+    'UDM-WAN-Speed-Monitor-2.0.4.msi',
+    'udm-wan-speed-monitor-2.0.4-portable.zip',
     'UDM-WAN-Speed-Monitor-Installer.exe'
 )
 $outFile = Join-Path $distDir 'SHA256SUMS.txt'

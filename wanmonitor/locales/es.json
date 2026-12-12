@@ -426,5 +426,8 @@
  "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "El certificado de {r} ya no es el de la primera conexión.\n\nConocido: {old}\nAhora: {new}\n\nOcurre tras una actualización de firmware o un certificado nuevo. También puede ser un ataque en la red.\n\n¿Confiar en el nuevo certificado?",
  "Verschlüsselt verbinden (TLS)": "Conexión cifrada (TLS)",
  "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Recomendado en cuanto haya contraseña. El puerto 8883 usa TLS automáticamente.",
- "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Candado abierto: el router no indica nombres de apps. Exporta el diagnóstico y repórtalo."
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Candado abierto: el router no indica nombres de apps. Exporta el diagnóstico y repórtalo.",
+ "Desktop-Widget ein/aus": "Widget de escritorio sí/no",
+ "Desktop-Widget": "Widget de escritorio",
+ "Als Desktop-Widget (hinter allen Fenstern)": "Como widget de escritorio (detrás de todas las ventanas)"
 }

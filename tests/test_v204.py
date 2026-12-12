@@ -1,0 +1,113 @@
+"""2.0.4: signierte Updates, klarere Anmeldefehler, Desktop-Widget."""
+import base64
+import io
+import ssl
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from unifi_core.client import describe_connection_error
+from wanmonitor import signing, updates
+
+
+def test_rfc8032_vector_1():
+    pub = bytes.fromhex('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a')
+    sig = bytes.fromhex('e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'
+                        '5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b')
+    assert signing.verify(pub, b'', sig)
+    assert not signing.verify(pub, b'x', sig)
+
+
+def _keypair():
+    key = Ed25519PrivateKey.generate()
+    pub = base64.b64encode(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode()
+    return key, pub
+
+
+def test_verify_trusted_matches_cryptography():
+    key, pub = _keypair()
+    msg = b'abc  udm-wan-speed-monitor-2.0.4.exe\n'
+    sig = base64.b64encode(key.sign(msg)).decode()
+    assert signing.verify_trusted(msg, sig, (pub,))
+    assert not signing.verify_trusted(msg + b'x', sig, (pub,))
+    assert not signing.verify_trusted(msg, 'kein base64!', (pub,))
+    assert not signing.verify_trusted(msg, sig, ())
+
+
+class _Resp(io.BytesIO):
+    headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _release(sig=True):
+    r = updates.Release(version='9.9.9', url='u', exe_name='app.exe', exe_url='https://x/exe', sums_url='https://x/sums')
+    if sig:
+        r.sig_url = 'https://x/sig'
+    return r
+
+
+def _serve(monkeypatch, files):
+    monkeypatch.setattr(updates.request, 'urlopen', lambda req, timeout=0: _Resp(files[req.full_url]))
+
+
+def test_download_refuses_unsigned(tmp_path):
+    with pytest.raises(ValueError, match='nicht signiert'):
+        updates.download(_release(sig=False), tmp_path)
+
+
+def test_download_checks_signature(monkeypatch, tmp_path):
+    import hashlib
+    key, pub = _keypair()
+    exe = b'MZ neue Version'
+    sums = f'{hashlib.sha256(exe).hexdigest()}  app.exe\n'.encode()
+    good = base64.b64encode(key.sign(sums))
+    monkeypatch.setattr(signing, 'TRUSTED_KEYS', (pub,))
+    _serve(monkeypatch, {'https://x/sums': sums, 'https://x/sig': good, 'https://x/exe': exe})
+    target = updates.download(_release(), tmp_path)
+    assert Path(target).read_bytes() == exe
+    other, _pub = _keypair()
+    _serve(monkeypatch, {'https://x/sums': sums, 'https://x/sig': base64.b64encode(other.sign(sums)), 'https://x/exe': exe})
+    with pytest.raises(ValueError, match='Signatur'):
+        updates.download(_release(), tmp_path)
+
+
+def test_connection_error_messages():
+    wrong_port = ssl.SSLError(1, '[SSL: WRONG_VERSION_NUMBER] wrong version number')
+    assert 'kein HTTPS' in describe_connection_error('https://udm', wrong_port)
+    assert 'Port 443' in describe_connection_error('https://udm', ConnectionRefusedError())
+    assert 'Zertifikat' in describe_connection_error('https://udm', ssl.SSLCertVerificationError('x'))
+    assert 'nicht erreichbar' in describe_connection_error('https://udm', 'timed out')
+
+
+def test_login_499_means_2fa(monkeypatch):
+    from urllib import error
+    from unifi_core import UdmAuthError
+    from unifi_core.client import UdmClient
+    client = UdmClient('udm', 'u', 'p')
+
+    def boom(req, timeout=0):
+        raise error.HTTPError(req.full_url, 499, 'x', {}, io.BytesIO(b''))
+    monkeypatch.setattr(client.opener, 'open', boom)
+    with pytest.raises(UdmAuthError, match='2FA'):
+        client._open('/api/auth/login', {'username': 'u'})
+
+
+def test_desktop_widget_setting_defaults_off():
+    from wanmonitor.config import normalize
+    assert normalize({})['mini_desktop'] is False
+    assert normalize({'mini_desktop': True})['mini_desktop'] is True
+    assert normalize({'mini_desktop': 'ja'})['mini_desktop'] is False
+
+
+def test_trusted_key_is_valid_point():
+    assert len(signing.TRUSTED_KEYS) == 1
+    raw = base64.b64decode(signing.TRUSTED_KEYS[0], validate=True)
+    assert len(raw) == 32
+    assert not signing.verify(raw, b'x', bytes(64))

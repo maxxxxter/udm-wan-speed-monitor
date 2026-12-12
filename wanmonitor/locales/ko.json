@@ -426,5 +426,8 @@
  "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "{r}의 인증서가 처음 연결할 때와 다릅니다.\n\n기존: {old}\n현재: {new}\n\n펌웨어 업데이트나 새 인증서 후에 발생합니다. 네트워크 공격일 수도 있습니다.\n\n새 인증서를 신뢰하시겠습니까?",
  "Verschlüsselt verbinden (TLS)": "암호화 연결 (TLS)",
  "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "비밀번호를 설정했다면 권장합니다. 포트 8883은 자동으로 TLS를 사용합니다.",
- "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "열린 자물쇠: 라우터가 앱 이름을 알려 주지 않습니다. 진단을 내보내 신고해 주세요."
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "열린 자물쇠: 라우터가 앱 이름을 알려 주지 않습니다. 진단을 내보내 신고해 주세요.",
+ "Desktop-Widget ein/aus": "바탕 화면 위젯 켜기/끄기",
+ "Desktop-Widget": "바탕 화면 위젯",
+ "Als Desktop-Widget (hinter allen Fenstern)": "바탕 화면 위젯으로 (모든 창 뒤에)"
 }

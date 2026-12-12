@@ -7,7 +7,7 @@ $candle = Join-Path $wixBin 'candle.exe'
 $light = Join-Path $wixBin 'light.exe'
 $obj = Join-Path $scriptDir 'installer\udm-wan-speed-monitor.wixobj'
 $wxs = Join-Path $scriptDir 'installer\udm-wan-speed-monitor.wxs'
-$out = Join-Path $scriptDir 'dist\UDM-WAN-Speed-Monitor-2.0.3.msi'
+$out = Join-Path $scriptDir 'dist\UDM-WAN-Speed-Monitor-2.0.4.msi'
 
 if (-not (Test-Path $candle) -or -not (Test-Path $light)) {
     # WiX 3.14 bei Bedarf als portable Binaries holen (offizielles Release des WiX-Projekts)
