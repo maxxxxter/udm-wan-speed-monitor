@@ -129,6 +129,10 @@ class PollingMixin:
                             handler(payload) if router == 0 else self._on_router_problem(router, kind, payload)
             except Exception:
                 log.exception('Fehler beim Verarbeiten der Messwerte')
+        try:
+            self._retry_closes()
+        except Exception:
+            log.exception('Ereignisse nicht abschliessbar')
         if time.time() - self.last_series_refresh > (10 if self.config['chart_range'] != '5m' else 60):
             try:
                 self.refresh_series()
@@ -270,32 +274,48 @@ class PollingMixin:
     def _close_open_events(self, now: float) -> None:
         if self.history is None:
             self.open_events.clear()
+            self.pending_closes.clear()
             return
-        for key, event_id in list(self.open_events.items()):
+        for key in list(self.open_events):
+            self.pending_closes[self.open_events.pop(key)] = now
+        self._retry_closes(force=True)
+
+    def _retry_closes(self, force: bool = False) -> None:
+        """Vermerkte Abschluesse schreiben. Scheitert es (Datenbank gesperrt), bleiben sie vermerkt und werden
+        beim naechsten Ereignis oder spaetestens nach 10 s erneut versucht."""
+        if not self.pending_closes or self.history is None:
+            return
+        if not force and time.time() < self.next_close_retry:
+            return
+        for event_id, end in list(self.pending_closes.items()):
             try:
-                self.history.close_event(event_id, now)
+                self.history.close_event(event_id, end)
             except Exception as exc:
-                # bleibt offen vermerkt; spaetestens der naechste Start schliesst es beim letzten Messwert
-                log.warning('Ereignis nicht abgeschlossen: %s', exc)
-            else:
-                self.open_events.pop(key, None)
+                log.warning('Ereignis nicht abgeschlossen, neuer Versuch folgt: %s', exc)
+                self.next_close_retry = time.time() + 10
+                return
+            self.pending_closes.pop(event_id, None)
 
     def _record_changes(self, changes, router: int = 0) -> None:
         if self.history is None:
             return
+        self._retry_closes(force=True)
         for change in changes:
             # Erreichbarkeit gilt je Router: Router 0 unter Leitung 0, weitere unter 100, 200, ...
             wan = router * cfg.ROUTER_OFFSET if change.kind in ('unreachable', 'reachable') else change.wan
             if change.kind in ('offline', 'unreachable'):
                 key = (wan, change.kind)
+                if change.kind == 'unreachable':
+                    self.history.break_continuity(wan)
                 if key not in self.open_events:
                     self.open_events[key] = self.history.open_event(wan, change.kind, change.timestamp, change.detail)
             elif change.kind in ('recovered', 'reachable'):
                 key = (wan, 'offline' if change.kind == 'recovered' else 'unreachable')
-                event_id = self.open_events.get(key)
+                event_id = self.open_events.pop(key, None)
                 if event_id:
-                    self.history.close_event(event_id, change.timestamp)   # erst nach Erfolg vergessen
-                    self.open_events.pop(key, None)
+                    # vermerken und schreiben; scheitert es, holt _retry_closes es nach
+                    self.pending_closes[event_id] = change.timestamp
+                    self._retry_closes(force=True)
             elif change.kind == 'failover':
                 event_id = self.history.open_event(change.wan, 'failover', change.timestamp, change.detail, end=change.timestamp)
                 if self.config['failover_measure'] and self.pinger is not None:

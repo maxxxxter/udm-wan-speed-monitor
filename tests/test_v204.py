@@ -468,7 +468,9 @@ def test_events_per_router_and_closed_on_restart(tmp_path):
     from wanmonitor.monitor import StateChange
 
     history = History(tmp_path / 'h.sqlite')
-    app = NS(history=history, open_events={}, config={'failover_measure': False}, pinger=None)
+    app = NS(history=history, open_events={}, pending_closes={}, next_close_retry=0.0,
+             config={'failover_measure': False}, pinger=None)
+    app._retry_closes = lambda force=False: PollingMixin._retry_closes(app, force)
     app._close_open_events = lambda now: PollingMixin._close_open_events(app, now)
     PollingMixin._record_changes(app, [StateChange(0, 'unreachable', 100.0)], 0)
     PollingMixin._record_changes(app, [StateChange(0, 'unreachable', 105.0)], 1)
@@ -748,24 +750,91 @@ def test_unreachable_only_counts_while_the_line_was_watched(tmp_path):
     assert history.availability(3, start - 7200, start + 10) == 100.0
 
 
-def test_failed_close_keeps_event_open(tmp_path):
-    """PR 23 Runde 1, P2: scheitert das Abschliessen, bleibt das Ereignis vermerkt und wird spaeter geschlossen."""
+def test_failed_close_keeps_event_open(tmp_path, monkeypatch):
+    """PR 23 Runde 1/2: scheitert das Abschliessen, bleibt es vermerkt und wird beim naechsten Poll mit dem
+    urspruenglichen Ende nachgeholt, auch ohne neue Zustandswechsel."""
     from types import SimpleNamespace as NS
     from wanmonitor.app_parts.polling import PollingMixin
     from wanmonitor.history import History
     from wanmonitor.monitor import StateChange
 
     history = History(tmp_path / 'h.sqlite')
-    app = NS(history=history, open_events={}, config={'failover_measure': False}, pinger=None)
+    app = NS(history=history, open_events={}, pending_closes={}, next_close_retry=0.0,
+             config={'failover_measure': False}, pinger=None)
+    app._retry_closes = lambda force=False: PollingMixin._retry_closes(app, force)
     PollingMixin._record_changes(app, [StateChange(1, 'offline', 100.0)])
     real = history.close_event
     history.close_event = lambda *a: (_ for _ in ()).throw(RuntimeError('gesperrt'))
-    with pytest.raises(RuntimeError):
-        PollingMixin._record_changes(app, [StateChange(1, 'recovered', 150.0)])
-    assert (1, 'offline') in app.open_events
+    PollingMixin._record_changes(app, [StateChange(1, 'recovered', 150.0)])
+    assert app.pending_closes and history.events(0, 300)[0].end is None
     history.close_event = real
-    PollingMixin._record_changes(app, [StateChange(1, 'recovered', 160.0)])
-    assert app.open_events == {} and history.events(0, 300)[0].end == 160.0
+    app.next_close_retry = 0.0                 # 10 s spaeter
+    PollingMixin._retry_closes(app)            # naechster Durchlauf, keine neuen Ereignisse noetig
+    assert app.pending_closes == {} and app.open_events == {} and history.events(0, 300)[0].end == 150.0
+
+
+def test_router_outage_counts_fully_and_once(tmp_path):
+    """PR 23 Runde 2, P2 1 und 2: 60 s beobachtet, dann 3600 s unerreichbar = 1,64 %, auch nach der Wiederkehr."""
+    from types import SimpleNamespace as NS
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.app_parts.polling import PollingMixin
+    from wanmonitor.monitor import StateChange
+
+    start = time.time() // 10 * 10 - 7200
+    history = _history_with_polls(tmp_path, start, 10, 7)               # 60 s beobachtet
+    app = NS(history=history, open_events={}, pending_closes={}, next_close_retry=0.0,
+             config={'failover_measure': False}, pinger=None)
+    app._retry_closes = lambda force=False: PollingMixin._retry_closes(app, force)
+    PollingMixin._record_changes(app, [StateChange(0, 'unreachable', start + 60)])
+    assert abs(history.availability(1, start, start + 3660) - 100 * 60 / 3660) < 0.1
+    PollingMixin._record_changes(app, [StateChange(0, 'reachable', start + 3660)])
+    history.add(Snapshot(start + 3660, [WanReading(1, 8e6, 0.0)]))     # erster Wert nach der Wiederkehr
+    history.flush()
+    assert abs(history.availability(1, start, start + 3660) - 100 * 60 / 3660) < 0.1
+
+
+def test_migrated_samples_get_observed_seconds(tmp_path):
+    """PR 23 Runde 2, P2 4: alte Messwerte ohne ''seen'' (60-s-Abstand) ergeben weiter 90 %."""
+    import sqlite3
+    from wanmonitor.history import History
+
+    path = tmp_path / 'h.sqlite'
+    db = sqlite3.connect(path)
+    db.execute('CREATE TABLE samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
+               ' latency REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID')
+    start = int(time.time()) // 60 * 60 - 3600
+    db.executemany('INSERT INTO samples VALUES (1, ?, 8000000, 0, NULL)', [(start + i * 60,) for i in range(11)])
+    db.commit()
+    db.close()
+    history = History(path)
+    history.open_event(1, 'offline', start + 120, end=start + 180)
+    assert abs(history.availability(1, start, start + 600) - 90.0) < 0.5
+
+
+def test_window_cuts_the_first_block(tmp_path):
+    """Hinweis Runde 2: ein Block, dessen Beobachtung vor dem Fensterbeginn anfaengt, zaehlt nur ab dort."""
+    start = time.time() // 60 * 60 - 3600
+    history = _history_with_polls(tmp_path, start, 60, 3)
+    assert history._observed_between(1, start + 110, start + 120) == 10.0
+
+
+def test_empty_volume_table_is_backfilled(tmp_path):
+    """Hinweis Runde 2: eine schon angelegte, aber leere Volumentabelle wird ebenfalls nachgetragen."""
+    import sqlite3
+    from wanmonitor.history import History
+
+    path = tmp_path / 'h.sqlite'
+    db = sqlite3.connect(path)
+    db.execute('CREATE TABLE samples (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
+               ' latency REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID')
+    db.execute('CREATE TABLE volume (day TEXT NOT NULL, wan INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,'
+               ' PRIMARY KEY (day, wan)) WITHOUT ROWID')
+    t = int(time.time()) // 10 * 10
+    db.executemany('INSERT INTO samples VALUES (1, ?, 8000000, 0, NULL)', [(t - i * 10,) for i in range(3)])
+    db.commit()
+    db.close()
+    used, _ = History(path).period_volume(1, 1)
+    assert abs(used - 3 * 10 * 1e6) < 1
 
 
 def test_quit_keeps_pending_brake_release_marker(monkeypatch):
