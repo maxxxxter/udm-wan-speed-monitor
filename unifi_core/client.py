@@ -96,22 +96,31 @@ _SECRET_PARAM = re.compile(r'(?i)([?&;][a-z0-9_.-]*(?:pass|secret|token|key|psk|
 
 
 def _secret_forms(secrets: tuple[str, ...]) -> list[str]:
-    """Jedes bekannte Geheimnis im Klartext und so, wie es in repr()/Fehlertexten auftaucht (\\n statt Umbruch)."""
+    """Jedes bekannte Geheimnis so, wie es in Texten auftauchen kann: roh, ohne Rand-Leerzeichen, als repr()
+    (\\n statt Umbruch) und als bytes-repr in UTF-8 und Latin-1 (HTTP-Header), dazu Teile eines Werts mit Umbruch."""
     forms: set[str] = set()
     for secret in secrets:
-        if not isinstance(secret, str) or len(secret.strip()) < 3:
+        if not isinstance(secret, str) or not secret.strip():
             continue
-        forms.update({secret, repr(secret)[1:-1], repr(secret.encode('utf-8', 'replace'))[2:-1]})
-        forms.update(part for part in secret.split() if len(part) >= 6)   # Teile eines Werts mit Umbruch
+        for value in {secret, secret.strip()}:
+            forms.add(value)
+            forms.add(repr(value)[1:-1])
+            for codec in ('utf-8', 'latin-1'):
+                forms.add(repr(value.encode(codec, 'replace'))[2:-1])
+        forms.update(part for part in secret.split() if len(part) >= 4)
+    forms.discard('')
     return sorted(forms, key=len, reverse=True)
 
 
 def redact_text(text: str, secrets: tuple[str, ...] = ()) -> str:
-    """Schwaerzt Zugangsdaten in Texten: ``user:pass@`` in URLs, geheime Query-Parameter (?token=...) und
-    bekannte Geheimnisse (Passwoerter, API-Schluessel aus den Einstellungen), wo immer sie vorkommen."""
+    """Schwaerzt Zugangsdaten in Texten: zuerst ``user:pass@`` in URLs und geheime Query-Parameter (?token=...),
+    danach bekannte Geheimnisse aus den Einstellungen. Werte ab 4 Zeichen ueberall, kuerzere nur als ganzes Wort,
+    damit z. B. ein Passwort "err" nicht "Connection error" zerstoert."""
+    text = _SECRET_PARAM.sub(r'\1***', _URL_USERINFO.sub(r'\1***@', text))
     for form in _secret_forms(secrets):
-        text = text.replace(form, '***')
-    return _SECRET_PARAM.sub(r'\1***', _URL_USERINFO.sub(r'\1***@', text))
+        whole_word = rf'(?<![\w*]){re.escape(form)}(?![\w*])'
+        text = text.replace(form, '***') if len(form) >= 4 else re.sub(whole_word, '***', text)
+    return text
 
 
 def redact(value: Any, secrets: tuple[str, ...] = ()) -> Any:
