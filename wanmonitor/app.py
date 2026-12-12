@@ -333,8 +333,10 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             # ein vom letzten Lauf geerbtes Nachloesen (brake_off), das noch nicht bestaetigt ist, bleibt vermerkt
             pending = bool(self.config.get('brake_active')) and not main.brake_released
             still_ours = bool(main.brake_owned or main._brake_busy or pending)
-            if still_ours != bool(self.config.get('brake_active')):
+            rule = (main.active_rule or self.config.get('brake_active_rule') or '') if still_ours else ''
+            if still_ours != bool(self.config.get('brake_active')) or rule != self.config.get('brake_active_rule', ''):
                 self.config['brake_active'] = still_ours
+                self.config['brake_active_rule'] = rule
                 self.save_config()
         if self.pinger is not None:
             self.pinger.stop()

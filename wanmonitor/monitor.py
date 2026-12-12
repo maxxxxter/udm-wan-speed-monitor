@@ -125,6 +125,8 @@ class Monitor:
         self._brake_busy = False
         self.brake_owned = False   # die Bremse-Regel wurde von uns eingeschaltet und ist noch nicht sicher geloest
         self.brake_released = False   # in diesem Lauf wurde die Regel nachweislich geloest
+        self.active_rule = ''      # Name der Regel, die uns gehoert; gilt bis zum bestaetigten Loesen, auch wenn
+                                   # der Nutzer die Einstellung inzwischen umbenannt oder abgeschaltet hat
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -306,8 +308,13 @@ class Monitor:
         retry = time.time() - self.BRAKE_LIMIT + 30   # die Notbremse versucht es dann in 30 s erneut
         if enabled:
             self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
+            if not self.brake_owned:
+                self.active_rule = self.brake_rule or 'Speedtest-Bremse'
+            rule = self.active_rule
+        else:
+            rule = self.active_rule or self.brake_rule or 'Speedtest-Bremse'
         try:
-            changed = client.set_traffic_rule(self.brake_rule or 'Speedtest-Bremse', enabled)
+            changed = client.set_traffic_rule(rule, enabled)
         except RuleLookupError as exc:
             # nichts geschrieben: an der Regel hat sich durch diesen Aufruf nichts geaendert
             log.warning('Speedtest-Bremse: %s', exc)
@@ -330,4 +337,7 @@ class Monitor:
                 self.brake_owned = False
                 self.brake_released = True
                 self.brake_since = 0.0
-        self.results.put(('brake', self.brake_owned))
+        if not self.brake_owned:
+            self.active_rule = ''
+        # Name der eigenen Regel (leer = keine): die App merkt ihn sich fuer ein Nachloesen nach dem Neustart
+        self.results.put(('brake', self.active_rule if self.brake_owned else ''))
