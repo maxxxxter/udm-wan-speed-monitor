@@ -440,5 +440,6 @@
  "DNS-Check fehlgeschlagen: {e}": "Verificação de DNS falhou: {e}",
  "Diagnose nicht gespeichert: {e}": "Diagnóstico não salvo: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Destino de ping inválido. Introduza um endereço IP ou um nome de anfitrião.",
- "Speedtest nicht gestartet: {e}": "Teste de velocidade não iniciado: {e}"
+ "Speedtest nicht gestartet: {e}": "Teste de velocidade não iniciado: {e}",
+ "{r} nicht erreichbar": "{r} inacessível"
 }

@@ -20,6 +20,7 @@ class StateChange:
     kind: str          # offline, recovered, failover, unreachable, reachable
     timestamp: float
     detail: str = ''
+    quiet: bool = False   # nur fuer den Verlauf, keine Benachrichtigung (z. B. schon beim Start offline)
 
 
 class StateTracker:
@@ -57,7 +58,9 @@ class StateTracker:
                 count = self.pending.get(reading.index, 0) + 1
                 self.pending[reading.index] = count
                 if previous is None and count >= 1 and reading.index not in self.online:
-                    self.online[reading.index] = False  # beim Start schon offline: merken, nicht melden
+                    # beim Start schon offline: als Ausfall festhalten, aber nicht melden
+                    self.online[reading.index] = False
+                    changes.append(StateChange(reading.index, 'offline', now, 'beim Start', quiet=True))
                     continue
                 if previous and count >= self.confirm:
                     self.online[reading.index] = False

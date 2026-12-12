@@ -440,5 +440,6 @@
  "DNS-Check fehlgeschlagen: {e}": "DNS-controle mislukt: {e}",
  "Diagnose nicht gespeichert: {e}": "Diagnose niet opgeslagen: {e}",
  "Ping-Ziel ungültig. Bitte eine IP-Adresse oder einen Hostnamen eintragen.": "Ongeldig ping-doel. Vul een IP-adres of hostnaam in.",
- "Speedtest nicht gestartet: {e}": "Snelheidstest niet gestart: {e}"
+ "Speedtest nicht gestartet: {e}": "Snelheidstest niet gestart: {e}",
+ "{r} nicht erreichbar": "{r} niet bereikbaar"
 }

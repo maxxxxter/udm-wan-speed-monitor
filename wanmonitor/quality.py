@@ -174,7 +174,11 @@ class Pinger:
         with self._lock:
             return [rtt for ts, rtt in self.samples if ts >= timestamp]
 
-    def quality(self, seconds: float | None = None) -> Quality:
+    def recent(self) -> list[tuple[float, float | None]]:
+        """Kopie aller gehaltenen Messungen (Zeit, RTT), sicher gegen den Ping-Thread."""
         with self._lock:
-            recent = list(self.samples)[-(int(seconds) if seconds else self.window):]
-        return summarize([rtt for _ts, rtt in recent])
+            return list(self.samples)
+
+    def quality(self, seconds: float | None = None) -> Quality:
+        """Qualitaet der letzten ``seconds`` Sekunden (Zeitfenster, nicht Anzahl: ein Ping kann laenger dauern)."""
+        return summarize(self.since(time.time() - (seconds or self.window)))

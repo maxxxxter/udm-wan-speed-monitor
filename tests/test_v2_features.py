@@ -153,7 +153,7 @@ def test_period_start_and_volume(tmp_path):
         history.add(Snapshot(now + i * 10, [WanReading(3, 8e6, 0.0)]))  # 1 MB/s
     history.flush()
     used, _start = history.period_volume(3, 1)
-    assert abs(used - 7 * 10 * 1e6) < 1  # sieben 10-s-Abschnitte mit 1 MB/s
+    assert abs(used - 6 * 10 * 1e6) < 1  # 60 s beobachtet mit 1 MB/s
     history.add_quality(now, 10.0, 1.0, 0.0)
     assert history.quality_series(now - 60)[0][1] == 10.0
     history.open_event(1, 'speedtest', now, json.dumps({'down': 900, 'up': 400}), end=now)

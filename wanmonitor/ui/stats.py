@@ -9,6 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import TYPE_CHECKING
 
+from .. import config as cfg
 from ..i18n import _, number
 from .settings import style_ttk
 from ..extras import weekly_profile, worst_hours
@@ -125,9 +126,15 @@ class StatsWindow(tk.Toplevel):
             duration = '' if event.kind in ('failover', 'speedtest', 'alert') else (
                 _('läuft') if event.end is None else format_duration(event.duration))
             self.tree.insert('', 'end', values=(datetime.fromtimestamp(event.start).strftime('%d.%m.%Y %H:%M:%S'),
-                                                self.app.wan_label(event.wan) if event.wan else 'UDM', _(KIND_LABELS.get(event.kind, event.kind)),
+                                                self._who(event.wan), _(KIND_LABELS.get(event.kind, event.kind)),
                                                 duration, detail))
         self.set_days(self.days)
+
+    def _who(self, wan: int) -> str:
+        """Leitung oder, bei Ereignissen des ganzen Routers (0, 100, 200, ...), der Router."""
+        if wan % cfg.ROUTER_OFFSET:
+            return self.app.wan_label(wan)
+        return self.app._router_label(wan // cfg.ROUTER_OFFSET) if wan else 'UDM'
 
     def set_days(self, days: int) -> None:
         self.days = days
