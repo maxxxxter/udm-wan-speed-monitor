@@ -476,6 +476,8 @@ class SettingsWindow(tk.Toplevel):
                 data['tls_fingerprint'] = ''
             else:
                 data['tls_fingerprint'] = old.get('tls_fingerprint', '')
+            if 'id' in old:
+                data['id'] = old['id']   # feste Kennung behalten, daran haengen Verlauf und Leitungseinstellungen
             self.routers[index] = data
         self._fill_routers()
 
@@ -657,11 +659,20 @@ class SettingsWindow(tk.Toplevel):
             else:
                 values[key] = str(value).strip() if key not in ('password', 'api_key', 'mqtt_password') else str(value)
         if hasattr(self, 'wan_vars'):
+            # Leitungen, die hier nicht angezeigt werden (z. B. Router gerade aus oder offline), behalten ihre Einstellungen
+            before = self.working.get('visible_wans') or []
             shown = [wan for wan, (show, _n) in self.wan_vars.items() if show.get()]
-            values['visible_wans'] = [] if len(shown) == len(self.wan_vars) else shown
-            values['wan_names'] = {str(wan): name.get().strip() for wan, (_s, name) in self.wan_vars.items() if name.get().strip()}
+            known_all = set(self.wan_vars) | set(self.app.known_wans) | set(self.app.report_wans())
+            others = {w for w in (before or known_all) if w not in self.wan_vars}
+            result = set(shown) | others
+            # Alles Bekannte sichtbar: "alle" speichern, damit spaeter hinzukommende Leitungen ebenfalls erscheinen
+            values['visible_wans'] = [] if known_all <= result else sorted(result)
+            names = {k: v for k, v in self.working.get('wan_names', {}).items() if not _shown_here(k, self.wan_vars)}
+            names.update({str(wan): name.get().strip() for wan, (_s, name) in self.wan_vars.items() if name.get().strip()})
+            values['wan_names'] = names
         if hasattr(self, 'plan_vars'):
-            plans, limits = {}, {}
+            plans = {k: v for k, v in self.working.get('plans', {}).items() if not _shown_here(k, self.plan_vars)}
+            limits = {k: v for k, v in self.working.get('volume_limits', {}).items() if not _shown_here(k, self.plan_vars)}
             for wan, entry_vars in self.plan_vars.items():
                 entry = {}
                 for key, var in entry_vars.items():
@@ -684,6 +695,7 @@ class SettingsWindow(tk.Toplevel):
 
     def save(self) -> None:
         values = self._collect()
+        cfg.ensure_router_ids(values)   # neue Router genau einmal mit Kennung versehen
         extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
             self.show_page('connection')
@@ -701,6 +713,14 @@ class SettingsWindow(tk.Toplevel):
         normalized['routers'] = values.get('routers', [])
         self.app.apply_settings(normalized, reconnect=reconnect or not self.app.monitors)
         self.destroy()
+
+
+def _shown_here(key: Any, shown: dict[int, Any]) -> bool:
+    """True, wenn die Leitung mit diesem Schluessel im Dialog steht und dort bearbeitet wird."""
+    try:
+        return int(key) in shown
+    except (TypeError, ValueError):
+        return False
 
 
 class RouterDialog(tk.Toplevel):

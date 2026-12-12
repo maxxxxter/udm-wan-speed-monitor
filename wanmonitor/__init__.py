@@ -1,6 +1,6 @@
 """UDM WAN Speed Monitor: Live-WAN-Durchsatz einer UniFi Dream Machine unter Windows."""
 
-__version__ = '2.0.1'
+__version__ = '2.0.2'
 APP_NAME = 'UDM WAN Speed Monitor'
 AUTHOR = 'Maxxter'
 PUBLISHER = 'Radler Labs'

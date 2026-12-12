@@ -1,3 +1,4 @@
+# Haelt die festgepinnten Actions und die Python-Pakete aktuell (woechentlich je ein gebuendelter PR).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -6,11 +7,11 @@ updates:
       interval: weekly
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     groups:
       python:
-        patterns: ["*"]
+        patterns: ['*']

@@ -60,6 +60,8 @@ class App:
             try:
                 self.history = History(paths.history_path() if not demo else ':memory:', self.config['history_days'])
                 self.history.prune()
+                # Kennungen mit vorhandenem Verlauf (auch von frueher entfernten Routern) nicht neu vergeben
+                cfg.reserve_router_ids(self.config, self.history.wan_indexes())
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         self.alerts = AlertEngine(self.config, self._names())
@@ -155,11 +157,11 @@ class App:
         return cfg.has_credentials(self.config)
 
     def _extra_routers(self) -> list[int]:
-        """Nummern der weiteren Router, die eingeschaltet sind und Zugangsdaten haben."""
+        """Kennungen der weiteren Router, die eingeschaltet sind und Zugangsdaten haben."""
         if self.demo:
             return []
-        return [index for index, entry in enumerate(self.config['routers'][:cfg.MAX_ROUTERS], start=1)
-                if cfg.has_credentials(entry) and cfg.router_enabled(entry)]
+        return [entry['id'] for entry in self.config['routers'][:cfg.MAX_ROUTERS]
+                if isinstance(entry.get('id'), int) and cfg.has_credentials(entry) and cfg.router_enabled(entry)]
 
     def _stale_limit(self) -> float:
         """Ab diesem Alter in Sekunden gelten die Werte eines Routers als veraltet."""
@@ -170,7 +172,9 @@ class App:
         wans = set(self.known_wans)
         if self.history is not None:
             wans.update(self.history.wan_indexes())
-        return sorted(wans or {1})
+        # Seit 2.0.2 haben Router feste Kennungen: Leitungen entfernter Router sicher ausblenden
+        current = {0, *cfg.router_ids(self.config)}
+        return sorted({w for w in wans if w // cfg.ROUTER_OFFSET in current} or {1})
 
     def display_index(self, snapshot: Snapshot) -> int:
         """Leitung fuer Tray, Taskleiste und Mini-Fenster: die aktive, sonst die erste mit frischen Werten."""
@@ -261,13 +265,14 @@ class App:
         self.save_config()
         log.info('Zertifikat der UDM gemerkt: %s', short_fp(fingerprint))
 
-    def _router_factory(self, index: int):
-        entry = self.config['routers'][index - 1]
+    def _router_factory(self, rid: int):
+        entry = cfg.router_entry(self.config, rid) or {}
 
         def remember(fingerprint: str) -> None:
             def store() -> None:
-                if index - 1 < len(self.config['routers']):
-                    self.config['routers'][index - 1]['tls_fingerprint'] = fingerprint
+                target = cfg.router_entry(self.config, rid)
+                if target is not None:
+                    target['tls_fingerprint'] = fingerprint
                     self.save_config()
             self.root.after(0, store)
 
@@ -359,9 +364,7 @@ class App:
         self._on_snapshot(merged, fresh=snapshot)
 
     def _router_label(self, router: int) -> str:
-        routers = self.config['routers']
-        name = routers[router - 1].get('name') if 0 < router <= len(routers) else ''
-        return name or f'Router {router + 1}'
+        return cfg.router_label(self.config, router)
 
     def _check_standby(self, router: int, snapshot: Snapshot) -> None:
         """Ein Ausfall-Router leitet normalerweise nichts. Fuehrt eine seiner Leitungen Verkehr, hat er uebernommen."""
@@ -379,8 +382,7 @@ class App:
                                       _('Der Hauptrouter leitet den Verkehr wieder.'), router * cfg.ROUTER_OFFSET + 1, 'info'), force=True)
 
     def _on_router_problem(self, router: int, kind: str, payload) -> None:
-        name = self.config['routers'][router - 1].get('name') if router - 1 < len(self.config['routers']) else ''
-        label = name or f'Router {router + 1}'
+        label = self._router_label(router)
         if kind == 'error':
             changes = self.trackers.setdefault(router, StateTracker()).failed(time.time())
             self._record_changes(changes)
@@ -394,8 +396,9 @@ class App:
                   'Bekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. '
                   'Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?').format(
                     r=label, old=short_fp(payload.expected), new=short_fp(payload.actual)), parent=self.root)
-            if accept and router - 1 < len(self.config['routers']):
-                self.config['routers'][router - 1]['tls_fingerprint'] = payload.actual
+            target = cfg.router_entry(self.config, router)
+            if accept and target is not None:
+                target['tls_fingerprint'] = payload.actual
                 self.save_config()
                 self.start_monitoring()
         else:
@@ -743,6 +746,8 @@ class App:
         else:
             self.mini = MiniWindow(self)
             self.config['mini_window'] = True
+            if self.snapshot is not None and self.is_stale(self.display_index(self.snapshot)):
+                self.mini.show_no_data()   # sonst bliebe bis zu neuen Werten der Ausgangstext stehen
         self.save_config()
 
     def on_close_button(self) -> None:
@@ -816,6 +821,10 @@ class App:
 
     def apply_settings(self, new_config: dict[str, Any], reconnect: bool) -> None:
         language_changed = new_config.get('language') != self.config.get('language')
+        old_ids = set(cfg.router_ids(self.config))
+        cfg.ensure_router_ids(new_config)
+        # Einstellungen der Leitungen entfernter Router nicht an einen spaeteren Router vererben
+        cfg.prune_router_wans(new_config, old_ids - set(cfg.router_ids(new_config)))
         self.config = new_config
         set_language(self.config['language'])
         set_default_units(self.config['units'])
@@ -1113,6 +1122,8 @@ class App:
                 active = self.snapshot.get(self.display_index(self.snapshot))
                 if active and not self.is_stale(active.index):
                     self.taskbar.update_values(active.down_bps, active.up_bps)
+                else:
+                    self.taskbar.update_values(None, None)
         self.save_config()
 
     # --- Weitergabe ----------------------------------------------------------------------------
