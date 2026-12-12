@@ -169,9 +169,7 @@ class App:
         """Leitungen fuer Statistik und Wochenbericht: bekannte plus alle mit gespeicherten Daten."""
         wans = set(self.known_wans)
         if self.history is not None:
-            # Leitungen entfernter Router nicht weiter anzeigen
-            routers = len(self.config.get('routers', []))
-            wans.update(w for w in self.history.wan_indexes() if w // cfg.ROUTER_OFFSET <= routers)
+            wans.update(self.history.wan_indexes())
         return sorted(wans or {1})
 
     def display_index(self, snapshot: Snapshot) -> int:
