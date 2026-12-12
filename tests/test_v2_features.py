@@ -216,3 +216,32 @@ def test_share_card_renders(tmp_path):
     theme = ThemeLibrary(tmp_path).get('UniFi')
     img = share_card.render({'time': time.time(), 'wan': 1, 'down': 500.0, 'up': 40.0, 'latency': 9, 'grade': 'A'}, theme, 'WAN 1', 1000)
     assert img.size == (1200, 630)
+
+
+def test_webhook_reports_result():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from wanmonitor.alerts import Notification, send_webhook
+    got = []
+
+    class Hook(BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append(self.rfile.read(int(self.headers['Content-Length'])))
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Hook)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    results = []
+    done = threading.Event()
+    send_webhook(f'http://127.0.0.1:{server.server_port}/hook', Notification('t', 'T', 'M', 0),
+                 lambda ok, detail: (results.append((ok, detail)), done.set()))
+    assert done.wait(5)
+    server.shutdown()
+    assert results == [(True, 'HTTP 204')] and b'"title": "T"' in got[0]
+    results.clear()
+    send_webhook('ftp://x', Notification('t', 'T', 'M', 0), lambda ok, detail: results.append(ok))
+    assert results == [False]

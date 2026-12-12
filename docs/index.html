@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDM WAN Speed Monitor</title>
+<meta name="description" content="Free, open-source Windows app that shows live what runs over the internet lines of your UniFi Dream Machine.">
+<meta property="og:title" content="UDM WAN Speed Monitor">
+<meta property="og:description" content="Live throughput, ping, outages, honest speed tests and bufferbloat for UniFi Dream Machine. Free and open source (GPL-3.0).">
+<meta property="og:image" content="img/unifi.png">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root{--bg:#0b1018;--bg2:#101724;--card:#141c2b;--line:#223049;--text:#eef3fa;--muted:#93a1b5;--blue:#3b8cff;--blue2:#6fb1ff;--ok:#2ecc8f;--warn:#f5b947;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--blue2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:10;background:rgba(11,16,24,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{font-weight:700;color:var(--text);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand i{display:inline-block;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--blue),#7fd1ff)}
+nav{display:flex;gap:18px;margin-left:auto;font-size:15px}nav a{color:var(--muted)}nav a:hover{color:var(--text);text-decoration:none}
+.lang{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.lang button{background:none;border:0;color:var(--muted);font:600 13px inherit;padding:4px 9px;border-radius:7px;cursor:pointer}
+.lang button.on{background:var(--blue);color:#fff}
+.hero{padding:72px 0 40px;text-align:center;background:radial-gradient(900px 420px at 50% -80px,rgba(59,140,255,.28),transparent)}
+.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(90deg,var(--blue2),#9ff0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:760px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;font-weight:600;border:1px solid var(--line);color:var(--text);background:var(--card)}
+.btn:hover{text-decoration:none;border-color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 8px 30px rgba(59,140,255,.35)}
+.pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 0}
+.pill{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--bg2)}
+.shot{margin:44px auto 0;max-width:1060px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55);cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+section{padding:72px 0;border-top:1px solid var(--line)}
+section h2{font-size:clamp(26px,3vw,36px);margin:0 0 10px;letter-spacing:-.01em}
+section p.lead{color:var(--muted);max-width:760px;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(59,140,255,.15);color:var(--blue2);margin-bottom:12px}
+.card .ico svg{width:20px;height:20px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:zoom-in;transition:transform .15s,border-color .15s}
+.gallery figure:hover{transform:translateY(-3px);border-color:var(--blue)}
+.gallery img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;background:#0e1420}
+.gallery figcaption{padding:12px 16px;font-size:14px;color:var(--muted)}.gallery figcaption b{color:var(--text);display:block;font-size:15px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.split img{width:100%;border-radius:var(--radius);border:1px solid var(--line);cursor:zoom-in}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{counter-increment:s;position:relative;padding:16px 18px 16px 62px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+ol.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center}
+ul.check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.check li{padding-left:30px;position:relative;color:var(--text)}ul.check li::before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:700}
+ul.check li.no::before{content:"✗";color:var(--muted)}
+.community{text-align:center;background:radial-gradient(700px 300px at 50% 120%,rgba(46,204,143,.18),transparent)}
+.community h2 span{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}details p{color:var(--muted);margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+.lightbox{position:fixed;inset:0;background:rgba(3,6,10,.92);display:none;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
+.lightbox.on{display:flex}.lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px #000}
+.lightbox p{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--muted);margin:0}
+@media(max-width:860px){nav{display:none}.split{grid-template-columns:1fr}.hero{padding-top:48px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#"><i></i>UDM WAN Speed Monitor</a>
+  <nav>
+    <a href="#features" data-t="nav_features"></a><a href="#screens" data-t="nav_screens"></a>
+    <a href="#setup" data-t="nav_setup"></a><a href="#privacy" data-t="nav_privacy"></a><a href="#faq" data-t="nav_faq"></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-l="de">DE</button><button data-l="en">EN</button><button data-l="it">IT</button><button data-l="es">ES</button>
+  </div>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <h1 data-t="hero_title" data-html></h1>
+  <p class="sub" data-t="hero_sub"></p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zM11.5 4.3 21 3v8.5h-9.5zm0 15.4L21 21v-8.4h-9.5z"/></svg>
+      <span data-t="cta_download"></span></a>
+    <a class="btn" href="https://github.com/maxxxxter/udm-wan-speed-monitor"><span data-t="cta_source"></span></a>
+  </div>
+  <div class="pills"><span class="pill" data-t="pill_free"></span><span class="pill" data-t="pill_gpl"></span>
+    <span class="pill" data-t="pill_noacc"></span><span class="pill" data-t="pill_lang"></span><span class="pill" data-t="pill_devices"></span></div>
+  <div class="shot" data-zoom><img src="img/unifi.png" alt="" data-alt="cap_main" width="1180" height="560"></div>
+</div></div>
+
+<section id="features"><div class="wrap">
+  <h2 data-t="feat_title"></h2><p class="lead" data-t="feat_lead"></p>
+  <div class="grid" id="featgrid"></div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <h2 data-t="screens_title"></h2><p class="lead" data-t="screens_lead"></p>
+  <div class="gallery" id="gallery"></div>
+</div></section>
+
+<section id="honest"><div class="wrap split">
+  <div><h2 data-t="honest_title"></h2><p class="lead" data-t="honest_lead" style="margin-bottom:18px"></p>
+    <ul class="check" id="honestlist"></ul></div>
+  <img src="img/ratgeber.png" alt="" data-alt="cap_ratgeber" data-zoom loading="lazy">
+</div></section>
+
+<section id="setup"><div class="wrap">
+  <h2 data-t="setup_title"></h2><p class="lead" data-t="setup_lead"></p>
+  <ol class="steps" id="steps"></ol>
+</div></section>
+
+<section id="privacy"><div class="wrap split">
+  <div><h2 data-t="priv_title"></h2><p class="lead" data-t="priv_lead" style="margin-bottom:18px"></p>
+    <ul class="check" id="privlist"></ul></div>
+  <img src="img/einstellungen.png" alt="" data-alt="cap_settings" data-zoom loading="lazy">
+</div></section>
+
+<section class="community"><div class="wrap">
+  <h2 data-t="com_title" data-html></h2><p class="lead" style="margin:0 auto 26px" data-t="com_lead"></p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/maxxxxter/udm-wan-speed-monitor/fork" data-t="com_fork"></a>
+    <a class="btn" href="https://github.com/maxxxxter/udm-wan-speed-monitor/issues" data-t="com_issue"></a>
+    <a class="btn" href="https://github.com/maxxxxter/udm-wan-speed-monitor/discussions" data-t="com_disc"></a>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2 data-t="faq_title"></h2><div id="faqlist" style="margin-top:24px"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <span data-t="foot_left"></span>
+  <span><a href="https://github.com/maxxxxter/NightmareCatcher">NightmareCatcher</a> · <a href="https://github.com/maxxxxter/udm-wan-speed-monitor/blob/main/LICENSE">GPL-3.0</a> · <a href="https://github.com/maxxxxter/udm-wan-speed-monitor">GitHub</a></span>
+</div></footer>
+
+<div class="lightbox" id="lb"><img alt=""><p></p></div>
+
+<script>
+const ICONS = {
+  live:'<path d="M3 12h4l3-8 4 16 3-8h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  fire:'<path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 1-6 1-8z" fill="currentColor"/>',
+  gauge:'<path d="M4 15a8 8 0 1 1 16 0M12 15l4-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  wave:'<path d="M2 14c3 0 3-6 6-6s3 8 6 8 3-6 6-6" fill="none" stroke="currentColor" stroke-width="2"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  doc:'<path d="M6 2h9l4 4v16H6zM9 12h7M9 16h7M9 8h4" fill="none" stroke="currentColor" stroke-width="2"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1 0 2-1 1-3s1-3 3-3h2a3 3 0 0 0 3-3c0-5-4-9-9-9z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/>',
+  router:'<rect x="3" y="13" width="18" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9a6 6 0 0 1 8 0M5 6a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  pin:'<path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  globe:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+const FEATURES = ['live','fire','gauge','wave','bell','doc','palette','router','home','shield','pin','globe'];
+const GALLERY = [['unifi','main'],['grossverbraucher','top'],['silberpfeil','silver'],['ratgeber','ratgeber'],['heatmap','heat'],['teilen','share'],['theme-editor','editor'],['einstellungen','settings']];
+
+const T = {
+de:{
+nav_features:'Funktionen',nav_screens:'Bilder',nav_setup:'Einrichtung',nav_privacy:'Datenschutz',nav_faq:'Fragen',
+hero_title:'Deine Internetleitung, <span>live und ehrlich.</span>',
+hero_sub:'Kostenlose Windows-App für die UniFi Dream Machine: Download, Upload und Ping je Leitung, Ausfälle, Großverbraucher, ehrliche Speedtests und Bufferbloat. Ohne Konto, ohne Cloud, quelloffen.',
+cta_download:'Für Windows herunterladen',cta_source:'Quellcode auf GitHub',
+pill_free:'Kostenlos',pill_gpl:'Open Source · GPL-3.0',pill_noacc:'Kein Konto, keine Telemetrie',pill_lang:'Deutsch und Englisch',pill_devices:'UDM, UDM Pro/SE/Max, UCG, UXG',
+feat_title:'Alles, was deine Leitung verrät',feat_lead:'Ein kleines Fenster, das immer offen sein darf, und hinter dem Menü alles, was du für die Fehlersuche brauchst.',
+f_live:['Live und in Echtzeit','Download, Upload und Ping für beliebig viele WANs, direkt über den Event-Stream der UDM. Welche Leitung aktiv ist, siehst du auf einen Blick.'],
+f_fire:['Großverbraucher','Wer zieht gerade die Leitung leer? Die Zeile füllt sich mit dem Anteil, ab 50 % rot mit Blitz, Flammen für die Top 3.'],
+f_gauge:['Ehrlicher Speedtest','Laden andere Geräte nebenbei, rechnet die App ihren Verkehr heraus. Geplante Tests warten auf eine ruhige Leitung.'],
+f_wave:['Bufferbloat, Jitter, Verlust','Note A+ bis F bei jedem Test, Ratgeber für Smart Queues mit Vorher-nachher-Vergleich und Live-Stauwarnung mit Ursache.'],
+f_bell:['Ausfälle und Alarme','Windows-Hinweis bei Ausfall, Umschaltung, neuer IP oder zu langsamer Leitung. Optional per Webhook, ntfy oder Discord.'],
+f_doc:['Berichte','Tarif-Bericht nach den Kriterien der Bundesnetzagentur, Wochenbericht, Verfügbarkeit in % und Heatmap nach Tageszeit.'],
+f_palette:['Themes nach Wunsch','UniFi, Silberpfeil in Metall, Neon, Hell, Hoher Kontrast und mehr. Eigene Themes im Editor bauen und teilen.'],
+f_router:['Mehrere Router','Bis zu vier Router in einem Fenster, Monatsvolumen mit Limit, Anmeldung per API-Schlüssel oder Nur-Anzeigen-Konto.'],
+f_home:['Smart Home','Home Assistant per MQTT mit Auto-Discovery und ein Prometheus-Endpunkt für Grafana.'],
+f_shield:['Sicher gebaut','Zertifikat der UDM wird gemerkt und geprüft, Passwörter DPAPI-verschlüsselt, Updates mit Prüfsumme.'],
+f_pin:['Kleine Extras','Pin-Nadel für „immer vorne“, Taskleisten-Anzeige, Mini-Fenster, DNS-Check, Ergebnis-Karte zum Teilen, Stromsparmodus.'],
+f_globe:['Für alle gemacht','Deutsch und Englisch, portabler Modus, Demo-Modus ohne Router, Autostart ohne Konsolenfenster.'],
+screens_title:'So sieht es aus',screens_lead:'Zum Vergrößern auf ein Bild klicken.',
+cap_main:['Hauptfenster, Theme UniFi','Drei Leitungen mit Tarif-Auslastung, Ping und Qualität.'],
+cap_top:['Großverbraucher aufgeklappt','Ein Klick auf das Eckchen unten rechts zeigt sechs statt drei Geräte.'],
+cap_silver:['Theme Silberpfeil','Gebürstetes Metall mit dezentem Glanz.'],
+cap_ratgeber:['Bufferbloat-Ratgeber','Empfehlung für Smart Queues und Vergleich vorher und nachher.'],
+cap_heat:['Heatmap nach Tageszeit','Wann ist deine Leitung langsam? Hier siehst du es.'],
+cap_share:['Ergebnis-Karte','Speedtest als Bild für Forum, Freunde oder den Anbieter.'],
+cap_editor:['Theme-Editor','Jede Farbe, Schrift und Form live ändern.'],
+cap_settings:['Einstellungen','Klar gegliedert, mit Erklärung zu jeder Option.'],
+honest_title:'Speedtests, denen du trauen kannst',honest_lead:'Normale Speedtests messen Unsinn, sobald im Haus jemand Steam, Netflix oder einen Usenet-Download laufen hat. Diese App nicht.',
+honest:['Misst während des Tests den gesamten Verkehr am WAN-Anschluss und rechnet fremde Downloads heraus','Geplante Tests warten, bis die Leitung ruhig ist','Warnt vor einem Test, wenn gerade viel los ist, und zeigt, wer es ist','Optional für Profis: eine UniFi-Regel bremst andere Geräte während des Tests kurz aus','Jeder Test misst nebenbei den Bufferbloat'],
+setup_title:'In drei Minuten eingerichtet',setup_lead:'Du brauchst nur Lesezugriff. Die App ändert an deinem Router nichts.',
+steps:['<b>Herunterladen und starten.</b> Die EXE läuft ohne Installation. Wer erst schauen will, startet sie mit <code>--demo</code>.','<b>Zugang anlegen.</b> In UniFi Network unter <i>Einstellungen › Control Plane › Integrationen</i> einen API-Schlüssel erzeugen. Alternativ ein lokales Konto mit der Rolle <i>Nur Anzeigen</i>.','<b>Eintragen und speichern.</b> In der App unter <i>Einstellungen › Verbindung</i> die Router-IP und den Schlüssel eintragen, <i>Verbindung testen</i>, fertig.'],
+priv_title:'Deine Daten bleiben bei dir',priv_lead:'Kein Konto, keine Cloud, keine Werbung, keine Telemetrie. Und weil der Code offen ist, kannst du das nachprüfen.',
+priv:['Alle Messwerte bleiben lokal auf deinem PC','Passwort und API-Schlüssel sind mit Windows-DPAPI verschlüsselt','Ins Internet gehen nur der Ping zum Messziel und der Update-Check bei GitHub','Webhook, MQTT, Prometheus und DNS-Check nur, wenn du sie selbst einschaltest','Updates werden erst nach deiner Bestätigung geladen und per Prüfsumme geprüft'],
+com_title:'Von der Community, <span>für die Community.</span>',com_lead:'Der Speed-Monitor ist und bleibt kostenlos und quelloffen unter GPL-3.0. Forken ist ausdrücklich erwünscht. Wer eine eigene Version weitergibt, legt ihren Code ebenfalls offen, damit Verbesserungen allen zugutekommen.',
+com_fork:'Projekt forken',com_issue:'Fehler melden',com_disc:'Ideen und Themes teilen',
+faq_title:'Häufige Fragen',
+faq:[['Welche Router werden unterstützt?','Alle UniFi-Konsolen mit UniFi OS und Network-App: UDM, UDM Pro, UDM SE, UDM Pro Max, Cloud Gateway (UCG Ultra, Max, Fiber) und UXG. Mehrere WANs werden automatisch erkannt.'],
+['Warum warnt Windows beim ersten Start?','Neue, noch wenig geladene Programme zeigen bei SmartScreen „Unbekannter Herausgeber“. Über den Microsoft Store kommt die App signiert. Die Prüfsummen jeder Version stehen im Release.'],
+['Brauche ich Administratorrechte?','Nein, weder auf dem PC noch auf der UDM. Ein Konto mit der Rolle „Nur Anzeigen“ oder ein API-Schlüssel reichen. Nur die optionale Speedtest-Bremse braucht Schreibrechte.'],
+['Ersetzt der Tarif-Bericht die Breitbandmessung?','Nein. Rechtlich zählt in Deutschland nur das Protokoll von breitbandmessung.de. Der Bericht zeigt dir vorher, ob sich die offizielle Messung lohnt.'],
+['Darf ich die App verändern und weitergeben?','Ja. Unter GPL-3.0 darfst du sie nutzen, ändern, forken und weitergeben, auch verkaufen. Deine Version muss dann ebenfalls quelloffen unter GPL-3.0 stehen und den Urheber nennen.'],
+['Was ist NightmareCatcher?','Das Bruderprojekt für die tiefe Fehlersuche bei Lags im ganzen Heimnetz, mit Agenten auf mehreren PCs und einem Dashboard im Browser.']],
+foot_left:'© Maxxter · UDM WAN Speed Monitor · Kein offizielles Produkt von Ubiquiti.'
+},
+en:{
+nav_features:'Features',nav_screens:'Screenshots',nav_setup:'Setup',nav_privacy:'Privacy',nav_faq:'FAQ',
+hero_title:'Your internet line, <span>live and honest.</span>',
+hero_sub:'Free Windows app for the UniFi Dream Machine: download, upload and ping per line, outages, top consumers, honest speed tests and bufferbloat. No account, no cloud, open source.',
+cta_download:'Download for Windows',cta_source:'Source code on GitHub',
+pill_free:'Free',pill_gpl:'Open source · GPL-3.0',pill_noacc:'No account, no telemetry',pill_lang:'English and German',pill_devices:'UDM, UDM Pro/SE/Max, UCG, UXG',
+feat_title:'Everything your line can tell you',feat_lead:'A small window that can stay open all day, and behind the menu everything you need to find problems.',
+f_live:['Live, in real time','Download, upload and ping for any number of WANs, straight from the UDM event stream. See at a glance which line is active.'],
+f_fire:['Top consumers','Who is eating the bandwidth right now? Each row fills with its share, turns red with a bolt above 50 %, flames mark the top 3.'],
+f_gauge:['Honest speed test','If other devices download in the background, the app subtracts their traffic. Scheduled tests wait for a quiet line.'],
+f_wave:['Bufferbloat, jitter, loss','Grade A+ to F with every test, a Smart Queues advisor with before/after comparison and a live congestion warning with the cause.'],
+f_bell:['Outages and alerts','Windows notification on outage, failover, new IP or a slow line. Optionally via webhook, ntfy or Discord.'],
+f_doc:['Reports','Contract report based on the German regulator’s criteria, weekly report, availability in % and a time-of-day heatmap.'],
+f_palette:['Themes your way','UniFi, metallic Silberpfeil, Neon, Light, High contrast and more. Build and share your own themes in the editor.'],
+f_router:['Multiple routers','Up to four routers in one window, monthly data cap, login with an API key or a view-only account.'],
+f_home:['Smart home','Home Assistant via MQTT with auto-discovery and a Prometheus endpoint for Grafana.'],
+f_shield:['Built secure','The UDM certificate is pinned and checked, passwords are DPAPI-encrypted, updates are verified by checksum.'],
+f_pin:['Little extras','Pin for “always on top”, taskbar display, mini window, DNS check, shareable result card, power saving mode.'],
+f_globe:['Made for everyone','English and German, portable mode, demo mode without a router, autostart without a console window.'],
+screens_title:'See it in action',screens_lead:'Click an image to enlarge it.',
+cap_main:['Main window, UniFi theme','Three lines with plan usage, ping and quality.'],
+cap_top:['Top consumers expanded','A click on the small corner at the bottom right shows six devices instead of three.'],
+cap_silver:['Silberpfeil theme','Brushed metal with a subtle shine.'],
+cap_ratgeber:['Bufferbloat advisor','Smart Queues recommendation and before/after comparison.'],
+cap_heat:['Time-of-day heatmap','When is your line slow? This shows you.'],
+cap_share:['Result card','Your speed test as an image for forums, friends or your provider.'],
+cap_editor:['Theme editor','Change every colour, font and shape live.'],
+cap_settings:['Settings','Clearly organised, with an explanation for every option.'],
+honest_title:'Speed tests you can trust',honest_lead:'Ordinary speed tests measure nonsense as soon as someone at home runs Steam, Netflix or a Usenet download. This app does not.',
+honest:['Measures all traffic at the WAN port during the test and subtracts other downloads','Scheduled tests wait until the line is quiet','Warns before a test if the line is busy and shows who is using it','Optional for experts: a UniFi rule briefly throttles other devices during the test','Every test measures bufferbloat as well'],
+setup_title:'Set up in three minutes',setup_lead:'Read access is all it needs. The app changes nothing on your router.',
+steps:['<b>Download and start.</b> The EXE runs without installation. Want a look first? Start it with <code>--demo</code>.','<b>Create access.</b> In UniFi Network under <i>Settings › Control Plane › Integrations</i>, create an API key. Or a local account with the <i>View Only</i> role.','<b>Enter and save.</b> In the app under <i>Settings › Connection</i>, enter the router IP and the key, click <i>Test connection</i>, done.'],
+priv_title:'Your data stays with you',priv_lead:'No account, no cloud, no ads, no telemetry. And because the code is open, you can check that yourself.',
+priv:['All measurements stay on your PC','Password and API key are encrypted with Windows DPAPI','Only the ping to the target and the update check on GitHub go to the internet','Webhook, MQTT, Prometheus and the DNS check only when you switch them on','Updates are downloaded only after you confirm and are verified by checksum'],
+com_title:'By the community, <span>for the community.</span>',com_lead:'The Speed Monitor is and stays free and open source under GPL-3.0. Forks are explicitly welcome. Anyone who distributes their own version publishes its code too, so improvements benefit everyone.',
+com_fork:'Fork the project',com_issue:'Report a bug',com_disc:'Share ideas and themes',
+faq_title:'Frequently asked questions',
+faq:[['Which routers are supported?','All UniFi consoles with UniFi OS and the Network app: UDM, UDM Pro, UDM SE, UDM Pro Max, Cloud Gateway (UCG Ultra, Max, Fiber) and UXG. Multiple WANs are detected automatically.'],
+['Why does Windows warn on first start?','New programs with few downloads get “Unknown publisher” from SmartScreen. The Microsoft Store version is signed. Every release lists the checksums.'],
+['Do I need admin rights?','No, neither on the PC nor on the UDM. A view-only account or an API key is enough. Only the optional speed test brake needs write access.'],
+['Does the contract report replace an official measurement?','No. In Germany only the protocol from breitbandmessung.de counts legally. The report tells you beforehand whether the official measurement is worth it.'],
+['May I change and share the app?','Yes. Under GPL-3.0 you may use, change, fork and share it, even sell it. Your version must then also be open source under GPL-3.0 and credit the author.'],
+['What is NightmareCatcher?','The sibling project for deep troubleshooting of lag across the whole home network, with agents on several PCs and a browser dashboard.']],
+foot_left:'© Maxxter · UDM WAN Speed Monitor · Not an official Ubiquiti product.'
+},
+it:{
+nav_features:'Funzioni',nav_screens:'Immagini',nav_setup:'Configurazione',nav_privacy:'Privacy',nav_faq:'Domande',
+hero_title:'La tua linea internet, <span>dal vivo e onesta.</span>',
+hero_sub:'App gratuita per Windows per UniFi Dream Machine: download, upload e ping per ogni linea, interruzioni, grandi consumatori, speedtest onesti e bufferbloat. Senza account, senza cloud, open source.',
+cta_download:'Scarica per Windows',cta_source:'Codice sorgente su GitHub',
+pill_free:'Gratuita',pill_gpl:'Open source · GPL-3.0',pill_noacc:'Nessun account, nessuna telemetria',pill_lang:'Interfaccia in inglese e tedesco',pill_devices:'UDM, UDM Pro/SE/Max, UCG, UXG',
+feat_title:'Tutto ciò che la tua linea può dirti',feat_lead:'Una piccola finestra che può restare sempre aperta e, dietro al menu, tutto ciò che serve per trovare i problemi.',
+f_live:['In tempo reale','Download, upload e ping per un numero qualsiasi di WAN, direttamente dal flusso eventi della UDM. Vedi subito quale linea è attiva.'],
+f_fire:['Grandi consumatori','Chi sta occupando la banda adesso? Ogni riga si riempie con la sua quota, diventa rossa con un fulmine oltre il 50 %, fiamme per i primi 3.'],
+f_gauge:['Speedtest onesto','Se altri dispositivi scaricano in sottofondo, l’app sottrae il loro traffico. I test pianificati aspettano una linea tranquilla.'],
+f_wave:['Bufferbloat, jitter, perdita','Voto da A+ a F a ogni test, consulente per Smart Queues con confronto prima/dopo e avviso di congestione dal vivo con la causa.'],
+f_bell:['Interruzioni e avvisi','Notifica di Windows per interruzione, failover, nuovo IP o linea lenta. Facoltativo via webhook, ntfy o Discord.'],
+f_doc:['Report','Report sul contratto secondo i criteri dell’autorità tedesca, report settimanale, disponibilità in % e heatmap per fascia oraria.'],
+f_palette:['Temi a piacere','UniFi, Silberpfeil metallico, Neon, Chiaro, Alto contrasto e altri. Crea e condividi i tuoi temi nell’editor.'],
+f_router:['Più router','Fino a quattro router in una finestra, limite di traffico mensile, accesso con chiave API o account di sola lettura.'],
+f_home:['Smart home','Home Assistant via MQTT con auto-discovery e un endpoint Prometheus per Grafana.'],
+f_shield:['Sicura per progettazione','Il certificato della UDM viene memorizzato e verificato, password cifrate con DPAPI, aggiornamenti verificati con checksum.'],
+f_pin:['Piccoli extra','Puntina per “sempre in primo piano”, indicatore sulla barra delle applicazioni, mini finestra, test DNS, scheda risultato da condividere, risparmio energetico.'],
+f_globe:['Per tutti','Inglese e tedesco, modalità portatile, modalità demo senza router, avvio automatico senza finestra di console.'],
+screens_title:'Ecco come appare',screens_lead:'Clicca su un’immagine per ingrandirla.',
+cap_main:['Finestra principale, tema UniFi','Tre linee con utilizzo del piano, ping e qualità.'],
+cap_top:['Grandi consumatori espansi','Un clic sull’angolino in basso a destra mostra sei dispositivi invece di tre.'],
+cap_silver:['Tema Silberpfeil','Metallo spazzolato con un riflesso discreto.'],
+cap_ratgeber:['Consulente bufferbloat','Consiglio per Smart Queues e confronto prima/dopo.'],
+cap_heat:['Heatmap per fascia oraria','Quando è lenta la tua linea? Qui lo vedi.'],
+cap_share:['Scheda risultato','Il tuo speedtest come immagine per forum, amici o il provider.'],
+cap_editor:['Editor dei temi','Cambia ogni colore, carattere e forma dal vivo.'],
+cap_settings:['Impostazioni','Ordinate e con una spiegazione per ogni opzione.'],
+honest_title:'Speedtest di cui fidarsi',honest_lead:'I normali speedtest misurano risultati sbagliati appena qualcuno in casa usa Steam, Netflix o un download Usenet. Questa app no.',
+honest:['Durante il test misura tutto il traffico sulla porta WAN e sottrae gli altri download','I test pianificati aspettano che la linea sia tranquilla','Avvisa prima di un test se la linea è occupata e mostra chi la usa','Facoltativo per esperti: una regola UniFi rallenta brevemente gli altri dispositivi durante il test','Ogni test misura anche il bufferbloat'],
+setup_title:'Pronta in tre minuti',setup_lead:'Serve solo l’accesso in lettura. L’app non modifica nulla sul router.',
+steps:['<b>Scarica e avvia.</b> L’EXE funziona senza installazione. Vuoi solo dare un’occhiata? Avviala con <code>--demo</code>.','<b>Crea l’accesso.</b> In UniFi Network, in <i>Impostazioni › Control Plane › Integrazioni</i>, crea una chiave API. Oppure un account locale con il ruolo <i>Sola visualizzazione</i>.','<b>Inserisci e salva.</b> Nell’app, in <i>Settings › Connection</i>, inserisci l’IP del router e la chiave, clicca <i>Test connection</i>, fatto.'],
+priv_title:'I tuoi dati restano tuoi',priv_lead:'Nessun account, nessun cloud, nessuna pubblicità, nessuna telemetria. E poiché il codice è aperto, puoi verificarlo.',
+priv:['Tutte le misure restano sul tuo PC','Password e chiave API sono cifrate con Windows DPAPI','In internet vanno solo il ping verso il target e il controllo aggiornamenti su GitHub','Webhook, MQTT, Prometheus e test DNS solo se li attivi tu','Gli aggiornamenti vengono scaricati solo dopo la tua conferma e verificati con checksum'],
+com_title:'Dalla community, <span>per la community.</span>',com_lead:'Speed Monitor è e resta gratuito e open source con licenza GPL-3.0. I fork sono espressamente benvenuti. Chi distribuisce una propria versione ne pubblica anche il codice, così i miglioramenti vanno a vantaggio di tutti.',
+com_fork:'Fai un fork',com_issue:'Segnala un errore',com_disc:'Condividi idee e temi',
+faq_title:'Domande frequenti',
+faq:[['Quali router sono supportati?','Tutte le console UniFi con UniFi OS e l’app Network: UDM, UDM Pro, UDM SE, UDM Pro Max, Cloud Gateway (UCG Ultra, Max, Fiber) e UXG. Più WAN vengono riconosciute automaticamente.'],
+['Perché Windows mostra un avviso al primo avvio?','I programmi nuovi con pochi download ricevono “Editore sconosciuto” da SmartScreen. La versione del Microsoft Store è firmata. Ogni release riporta i checksum.'],
+['Servono diritti di amministratore?','No, né sul PC né sulla UDM. Basta un account di sola lettura o una chiave API. Solo il freno facoltativo per lo speedtest richiede permessi di scrittura.'],
+['Il report sul contratto sostituisce una misura ufficiale?','No. Il report si basa sui criteri tedeschi e indica se vale la pena fare una misura ufficiale. In Italia la misura ufficiale si fa con Ne.Me.Sys di AGCOM.'],
+['Posso modificare e condividere l’app?','Sì. Con la GPL-3.0 puoi usarla, modificarla, farne un fork e distribuirla, anche venderla. La tua versione deve essere anch’essa open source con GPL-3.0 e citare l’autore.'],
+['Che cos’è NightmareCatcher?','Il progetto gemello per l’analisi approfondita del lag in tutta la rete di casa, con agenti su più PC e una dashboard nel browser.']],
+foot_left:'© Maxxter · UDM WAN Speed Monitor · Non è un prodotto ufficiale Ubiquiti.'
+},
+es:{
+nav_features:'Funciones',nav_screens:'Imágenes',nav_setup:'Configuración',nav_privacy:'Privacidad',nav_faq:'Preguntas',
+hero_title:'Tu línea de internet, <span>en vivo y sin trampas.</span>',
+hero_sub:'App gratuita para Windows para la UniFi Dream Machine: descarga, subida y ping por línea, cortes, grandes consumidores, pruebas de velocidad honestas y bufferbloat. Sin cuenta, sin nube, de código abierto.',
+cta_download:'Descargar para Windows',cta_source:'Código fuente en GitHub',
+pill_free:'Gratis',pill_gpl:'Código abierto · GPL-3.0',pill_noacc:'Sin cuenta, sin telemetría',pill_lang:'Interfaz en inglés y alemán',pill_devices:'UDM, UDM Pro/SE/Max, UCG, UXG',
+feat_title:'Todo lo que tu línea puede contarte',feat_lead:'Una ventana pequeña que puede estar siempre abierta y, detrás del menú, todo lo que necesitas para encontrar problemas.',
+f_live:['En tiempo real','Descarga, subida y ping para cualquier número de WAN, directamente del flujo de eventos de la UDM. Ves al instante qué línea está activa.'],
+f_fire:['Grandes consumidores','¿Quién está acaparando el ancho de banda? Cada fila se llena con su cuota, se pone roja con un rayo por encima del 50 %, llamas para los 3 primeros.'],
+f_gauge:['Prueba de velocidad honesta','Si otros dispositivos descargan en segundo plano, la app resta su tráfico. Las pruebas programadas esperan a que la línea esté tranquila.'],
+f_wave:['Bufferbloat, jitter, pérdida','Nota de A+ a F en cada prueba, asesor de Smart Queues con comparación antes/después y aviso de congestión en vivo con la causa.'],
+f_bell:['Cortes y alertas','Notificación de Windows ante cortes, cambio de línea, nueva IP o línea lenta. Opcional por webhook, ntfy o Discord.'],
+f_doc:['Informes','Informe del contrato según los criterios del regulador alemán, informe semanal, disponibilidad en % y mapa de calor por hora del día.'],
+f_palette:['Temas a tu gusto','UniFi, Silberpfeil metálico, Neón, Claro, Alto contraste y más. Crea y comparte tus propios temas en el editor.'],
+f_router:['Varios routers','Hasta cuatro routers en una ventana, límite de datos mensual, acceso con clave API o cuenta de solo lectura.'],
+f_home:['Hogar inteligente','Home Assistant por MQTT con autodescubrimiento y un endpoint de Prometheus para Grafana.'],
+f_shield:['Segura por diseño','El certificado de la UDM se guarda y se comprueba, contraseñas cifradas con DPAPI, actualizaciones verificadas por suma de comprobación.'],
+f_pin:['Pequeños extras','Chincheta para “siempre visible”, indicador en la barra de tareas, mini ventana, prueba DNS, tarjeta de resultado para compartir, modo ahorro de energía.'],
+f_globe:['Para todos','Inglés y alemán, modo portátil, modo demo sin router, inicio automático sin ventana de consola.'],
+screens_title:'Así se ve',screens_lead:'Haz clic en una imagen para ampliarla.',
+cap_main:['Ventana principal, tema UniFi','Tres líneas con uso del plan, ping y calidad.'],
+cap_top:['Grandes consumidores ampliados','Un clic en la esquina inferior derecha muestra seis dispositivos en lugar de tres.'],
+cap_silver:['Tema Silberpfeil','Metal cepillado con un brillo discreto.'],
+cap_ratgeber:['Asesor de bufferbloat','Recomendación de Smart Queues y comparación antes/después.'],
+cap_heat:['Mapa de calor por hora','¿Cuándo va lenta tu línea? Aquí lo ves.'],
+cap_share:['Tarjeta de resultado','Tu prueba de velocidad como imagen para foros, amigos o tu proveedor.'],
+cap_editor:['Editor de temas','Cambia cada color, fuente y forma en vivo.'],
+cap_settings:['Ajustes','Bien organizados, con una explicación para cada opción.'],
+honest_title:'Pruebas de velocidad fiables',honest_lead:'Las pruebas normales miden mal en cuanto alguien en casa usa Steam, Netflix o una descarga de Usenet. Esta app no.',
+honest:['Durante la prueba mide todo el tráfico del puerto WAN y resta las demás descargas','Las pruebas programadas esperan a que la línea esté tranquila','Avisa antes de una prueba si la línea está ocupada y muestra quién la usa','Opcional para expertos: una regla de UniFi frena brevemente los demás dispositivos durante la prueba','Cada prueba mide también el bufferbloat'],
+setup_title:'Lista en tres minutos',setup_lead:'Solo necesita acceso de lectura. La app no cambia nada en tu router.',
+steps:['<b>Descarga e inicia.</b> El EXE funciona sin instalación. ¿Solo quieres echar un vistazo? Inícialo con <code>--demo</code>.','<b>Crea el acceso.</b> En UniFi Network, en <i>Configuración › Control Plane › Integraciones</i>, crea una clave API. O una cuenta local con el rol <i>Solo lectura</i>.','<b>Introduce y guarda.</b> En la app, en <i>Settings › Connection</i>, introduce la IP del router y la clave, pulsa <i>Test connection</i> y listo.'],
+priv_title:'Tus datos se quedan contigo',priv_lead:'Sin cuenta, sin nube, sin publicidad, sin telemetría. Y como el código es abierto, puedes comprobarlo.',
+priv:['Todas las mediciones se quedan en tu PC','La contraseña y la clave API se cifran con Windows DPAPI','A internet solo van el ping al destino y la comprobación de actualizaciones en GitHub','Webhook, MQTT, Prometheus y la prueba DNS solo si los activas tú','Las actualizaciones solo se descargan tras tu confirmación y se verifican por suma de comprobación'],
+com_title:'De la comunidad, <span>para la comunidad.</span>',com_lead:'Speed Monitor es y seguirá siendo gratuito y de código abierto bajo GPL-3.0. Los forks son bienvenidos. Quien distribuya su propia versión publica también su código, para que las mejoras beneficien a todos.',
+com_fork:'Haz un fork',com_issue:'Informar de un error',com_disc:'Comparte ideas y temas',
+faq_title:'Preguntas frecuentes',
+faq:[['¿Qué routers son compatibles?','Todas las consolas UniFi con UniFi OS y la app Network: UDM, UDM Pro, UDM SE, UDM Pro Max, Cloud Gateway (UCG Ultra, Max, Fiber) y UXG. Varias WAN se detectan automáticamente.'],
+['¿Por qué Windows avisa en el primer inicio?','Los programas nuevos con pocas descargas reciben “Editor desconocido” de SmartScreen. La versión de Microsoft Store está firmada. Cada versión publica sus sumas de comprobación.'],
+['¿Necesito permisos de administrador?','No, ni en el PC ni en la UDM. Basta una cuenta de solo lectura o una clave API. Solo el freno opcional de la prueba de velocidad necesita permisos de escritura.'],
+['¿El informe del contrato sustituye una medición oficial?','No. El informe usa los criterios alemanes y te indica si merece la pena una medición oficial ante tu proveedor o regulador.'],
+['¿Puedo modificar y compartir la app?','Sí. Con la GPL-3.0 puedes usarla, modificarla, hacer un fork y distribuirla, incluso venderla. Tu versión debe ser también de código abierto bajo GPL-3.0 y mencionar al autor.'],
+['¿Qué es NightmareCatcher?','El proyecto hermano para analizar a fondo el lag en toda la red de casa, con agentes en varios PCs y un panel en el navegador.']],
+foot_left:'© Maxxter · UDM WAN Speed Monitor · No es un producto oficial de Ubiquiti.'
+}};
+
+const KEY = {de:'de',en:'en',it:'it',es:'es'};
+function pick(){const q=new URLSearchParams(location.search).get('lang');if(q&&T[q])return q;
+  const s=localStorage.getItem('lang');if(s&&T[s])return s;const n=(navigator.language||'en').slice(0,2);return T[n]?n:'en';}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(l){
+  const t=T[l];document.documentElement.lang=l;localStorage.setItem('lang',l);
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v;});
+  document.querySelectorAll('[data-alt]').forEach(e=>{e.alt=t[e.dataset.alt][0];});
+  document.getElementById('featgrid').innerHTML=FEATURES.map(k=>`<div class="card"><div class="ico"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></div><h3>${esc(t['f_'+k][0])}</h3><p>${esc(t['f_'+k][1])}</p></div>`).join('');
+  document.getElementById('gallery').innerHTML=GALLERY.map(([img,k])=>`<figure data-zoom><img src="img/${img}.png" alt="${esc(t['cap_'+k][0])}" loading="lazy"><figcaption><b>${esc(t['cap_'+k][0])}</b>${esc(t['cap_'+k][1])}</figcaption></figure>`).join('');
+  document.getElementById('honestlist').innerHTML=t.honest.map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('privlist').innerHTML=t.priv.map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('steps').innerHTML=t.steps.map(x=>`<li>${x}</li>`).join('');
+  document.getElementById('faqlist').innerHTML=t.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  document.title='UDM WAN Speed Monitor · '+t.hero_title.replace(/<[^>]+>/g,'');
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>render(b.dataset.l));
+const lb=document.getElementById('lb');
+document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;const img=z.tagName==='IMG'?z:z.querySelector('img');
+  lb.querySelector('img').src=img.src;lb.querySelector('p').textContent=img.alt;lb.classList.add('on');});
+lb.onclick=()=>lb.classList.remove('on');document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+render(pick());
+</script>
+</body>
+</html>

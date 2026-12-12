@@ -101,9 +101,14 @@ class AlertEngine:
         return result
 
 
-def send_webhook(url: str, note: Notification) -> None:
-    """Sendet im Hintergrund. ntfy-Adressen bekommen Klartext, alle anderen JSON (Discord-kompatibel)."""
+def send_webhook(url: str, note: Notification, done=None) -> None:
+    """Sendet im Hintergrund. ntfy-Adressen bekommen Klartext, alle anderen JSON (Discord-kompatibel).
+
+    ``done(ok, detail)`` wird nach dem Senden aus dem Hintergrund-Thread aufgerufen (fuer den Test-Knopf).
+    """
     if not url.lower().startswith(('http://', 'https://')):
+        if done:
+            done(False, 'URL muss mit http:// oder https:// beginnen')
         return
 
     def run() -> None:
@@ -118,8 +123,13 @@ def send_webhook(url: str, note: Notification) -> None:
                                    'content': f'**{note.title}**\n{note.message}', 'source': 'udm-wan-speed-monitor'}).encode('utf-8')
             req = request.Request(url, data=data, headers={'User-Agent': 'udm-wan-speed-monitor', **headers}, method='POST')
             with request.urlopen(req, timeout=8) as response:
-                response.read()
+                response.read(2048)
+                status = response.status
+            if done:
+                done(200 <= status < 300, f'HTTP {status}')
         except Exception as exc:
             log.warning('Webhook fehlgeschlagen: %s', exc)
+            if done:
+                done(False, str(exc)[:120])
 
     threading.Thread(target=run, name='webhook', daemon=True).start()

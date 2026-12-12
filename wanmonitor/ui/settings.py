@@ -12,6 +12,7 @@ from unifi_core.client import short_fp
 
 from .. import APP_NAME, AUTHOR, __version__, config as cfg, paths
 from ..alerts import Notification, send_webhook
+from .. import i18n
 from ..i18n import _
 from ..theme import blend
 from .widgets import UNIT_LABELS, FlatButton, format_rate
@@ -261,7 +262,12 @@ class SettingsWindow(tk.Toplevel):
     def _page_display(self, f) -> None:
         self._head(f, _('Anzeige'))
         lang = self._var('language')
-        self._row(f, _('Sprache'), lambda p: ttk.Combobox(p, textvariable=lang, values=['de', 'en'], state='readonly', width=8))
+        names = i18n.languages()
+        lang_shown = tk.StringVar(value=names.get(lang.get(), 'Deutsch'))
+        lang_shown.trace_add('write', lambda *_a: lang.set(next((c for c, n in names.items() if n == lang_shown.get()), 'de')))
+        self.language_display = lang_shown
+        self._row(f, _('Sprache'), lambda p: ttk.Combobox(p, textvariable=lang_shown, values=list(names.values()), state='readonly', width=16),
+                  _('Eigene Übersetzungen: JSON-Datei in den Datenordner unter „locales“ legen. Anleitung auf GitHub.'))
         units = self._var('units')
         unit_names = {code: _(label) for code, label in UNIT_LABELS.items()}
         shown = tk.StringVar(value=unit_names.get(units.get(), unit_names['bits']))
@@ -481,9 +487,34 @@ class SettingsWindow(tk.Toplevel):
         ttk.Label(row, text=_('Minuten')).pack(side='left')
         self._row(f, _('Pause zwischen Alarmen (min)'), self._spin('alert_cooldown_minutes', 1, 1440, 5))
         hook = self._var('webhook_url')
-        self._row(f, _('Webhook (optional)'), lambda p: ttk.Entry(p, textvariable=hook),
+        def hook_row(parent):
+            box = ttk.Frame(parent)
+            ttk.Entry(box, textvariable=hook, width=40).pack(side='left', fill='x', expand=True)
+            FlatButton(box, _('Testen'), self._test_webhook, self.app.theme, padx=10, pady=2).pack(side='left', padx=(6, 0))
+            return box
+        self._row(f, _('Webhook (optional)'), hook_row,
                   _('Adresse von ntfy, Discord, Home Assistant o. ä. Bekommt jede Benachrichtigung zusätzlich.'))
+        self.webhook_result = ttk.Label(f, text='', style='Hint.TLabel')
+        self.webhook_result.pack(anchor='w')
         FlatButton(f, _('Test-Benachrichtigung senden'), self._test_notification, self.app.theme, padx=12, pady=5).pack(anchor='w', pady=8)
+
+    def _test_webhook(self) -> None:
+        url = self.vars['webhook_url'].get().strip()
+        if not url:
+            self.webhook_result.configure(text=_('Bitte zuerst eine Webhook-Adresse eintragen.'), foreground=self.app.theme.color('warning'))
+            return
+        self.webhook_result.configure(text=_('Sende Test …'), foreground=self.app.theme.color('muted'))
+        note = Notification('test', _('Test von UDM WAN Speed Monitor'), _('Der Webhook funktioniert.'), 0, 'info')
+
+        def done(ok: bool, detail: str) -> None:
+            def show() -> None:
+                if not self.winfo_exists():
+                    return
+                text = (_('✓ Webhook erreicht ({d}). Prüfe, ob die Nachricht angekommen ist.') if ok
+                        else _('✗ Webhook fehlgeschlagen: {d}')).format(d=detail)
+                self.webhook_result.configure(text=text, foreground=self.app.theme.color('ok' if ok else 'error'))
+            self.after(0, show)
+        send_webhook(url, note, done)
 
     def _test_notification(self) -> None:
         note = Notification('test', _('Test von UDM WAN Speed Monitor'), _('Benachrichtigungen funktionieren.'), 0, 'info')

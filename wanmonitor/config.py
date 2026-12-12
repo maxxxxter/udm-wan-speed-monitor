@@ -57,7 +57,6 @@ DEFAULTS: dict[str, Any] = {
 CHOICES: dict[str, tuple[Any, ...]] = {
     'tls_mode': ('pin', 'ca', 'off'),
     'auth_mode': ('password', 'api_key'),
-    'language': ('de', 'en'),
     'units': ('bits', 'bps', 'mbit', 'gbit', 'bytes', 'mbyte', 'bytes_bin'),
     'chart_range': ('5m', '1h', '24h', '7d', '30d'),
 }
