@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     'quality_enabled': True, 'quality_target': '1.1.1.1', 'alert_loss_enabled': False, 'alert_loss_pct': 2.0,
     'speedtest_every_hours': 0,
     'brake_enabled': False, 'brake_rule': 'Speedtest-Bremse', 'brake_active': False,
+    'brake_active_rule': '',
     # Grossverbraucher
     'top_clients': True, 'top_expanded': False, 'heavy_share_pct': 25.0, 'heavy_min_mbps': 10.0,
     'plaintext_warn': True, 'plaintext_min_mb': 100.0,
@@ -369,7 +370,7 @@ def _write(data: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
-EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active'}
+EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active', 'brake_active_rule'}
 
 
 def export_settings(config: dict[str, Any], target: Path) -> None:

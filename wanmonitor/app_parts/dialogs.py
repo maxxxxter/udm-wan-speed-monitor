@@ -117,6 +117,8 @@ class DialogsMixin:
         self.start_exporters()
         if reconnect:
             self.start_monitoring()
+        else:
+            self._apply_brake_setting()
         for monitor in self.monitors.values():
             self._configure_clients(monitor)
 

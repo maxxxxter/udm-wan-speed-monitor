@@ -10,7 +10,12 @@ from . import APP_NAME, __version__, paths
 
 
 def setup_logging() -> None:
-    handler = logging.handlers.RotatingFileHandler(paths.log_path(), maxBytes=512_000, backupCount=1, encoding='utf-8')
+    try:
+        handler: logging.Handler = logging.handlers.RotatingFileHandler(paths.log_path(), maxBytes=512_000, backupCount=1,
+                                                                        encoding='utf-8')
+    except OSError as exc:   # Protokoll nicht schreibbar (z. B. gesperrt): App trotzdem starten
+        handler = logging.StreamHandler()
+        print(f'Protokolldatei nicht verfuegbar: {exc}', file=sys.stderr)
     handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
     logger = logging.getLogger('wanmon')
     logger.setLevel(logging.INFO)

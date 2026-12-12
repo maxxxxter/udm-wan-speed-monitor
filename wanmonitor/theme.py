@@ -263,6 +263,15 @@ class ThemeLibrary:
         if theme.name in PRESETS:
             theme.name += ' (eigen)'
         theme.builtin = False
+        # zwei Namen duerfen nicht in dieselbe Datei fallen ("A/B" und "A_B"), sonst ueberschreibt eins das andere
+        # Der eigene Name darf seine Datei behalten (Bearbeiten); ein Ausweichname muss ganz frei sein.
+        base, n = theme.name, 2
+        while any(other != base and self._file(other) == self._file(theme.name) for other in self.user):
+            theme.name = f'{base} ({n})'
+            n += 1
+            while theme.name in self.user or self._file(theme.name).exists():
+                theme.name = f'{base} ({n})'
+                n += 1
         self._file(theme.name).write_text(theme.to_json(), encoding='utf-8')
         self.user[theme.name] = theme
         return theme

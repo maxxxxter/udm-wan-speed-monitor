@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -22,9 +21,12 @@ _language = 'de'
 
 
 def _folders() -> list[Path]:
+    from .paths import data_dir   # derselbe Datenordner wie alles andere, auch im portablen Betrieb
     folders = [PACKAGE_DIR]
-    data = os.environ.get('WANMON_DATA_DIR') or os.path.join(os.environ.get('LOCALAPPDATA', str(Path.home())), 'UDM WAN Speed Monitor')
-    folders.append(Path(data) / 'locales')
+    try:
+        folders.append(data_dir() / 'locales')
+    except OSError as exc:
+        log.warning('Datenordner nicht verfuegbar: %s', exc)
     return folders
 
 

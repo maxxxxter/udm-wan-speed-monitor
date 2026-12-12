@@ -23,6 +23,7 @@ from .model import Snapshot
 from .parser import parse
 
 USER_AGENT = 'udm-wan-speed-monitor'
+MAX_BODY = 16 * 1024 * 1024   # groesste Antwort, die wir lesen (schuetzt vor endlosen Antworten)
 
 
 class UdmError(RuntimeError):
@@ -219,7 +220,9 @@ class UdmClient:
                 token = response.headers.get('X-Updated-CSRF-Token') or response.headers.get('X-CSRF-Token')
                 if token:
                     self.csrf = token
-                body = response.read()
+                body = response.read(MAX_BODY + 1)
+                if len(body) > MAX_BODY:
+                    raise UdmError('Antwort des Routers ist zu gross.')
         except CertificateMismatch:
             raise
         except error.HTTPError as exc:

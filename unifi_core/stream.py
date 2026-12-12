@@ -40,6 +40,8 @@ def encode_frame(payload: bytes, opcode: int = 0x1, mask: bytes | None = None) -
     return header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
 
 
+MAX_MESSAGE = 32 * 1024 * 1024   # groesste Nachricht, die wir annehmen (auch ueber Fragmente)
+
 class FrameReader:
     """Setzt Frames aus einem Byte-Strom zusammen, inklusive Fragmentierung."""
 
@@ -64,7 +66,7 @@ class FrameReader:
             length = struct.unpack('!H', self._read(2))[0]
         elif length == 127:
             length = struct.unpack('!Q', self._read(8))[0]
-        if length > 32 * 1024 * 1024:
+        if length > MAX_MESSAGE:
             raise StreamClosed('Nachricht zu gross')
         mask = self._read(4) if second & 0x80 else None
         payload = self._read(length)
@@ -85,6 +87,8 @@ class FrameReader:
                 continue
             if opcode in (0x1, 0x2, 0x0):
                 parts.append(payload)
+                if sum(len(p) for p in parts) > MAX_MESSAGE:   # auch zerstueckelt nicht unbegrenzt sammeln
+                    raise StreamClosed('Nachricht zu gross')
                 if fin:
                     text = b''.join(parts).decode('utf-8', 'replace')
                     parts = []
@@ -114,15 +118,35 @@ class EventStream:
         self.client = client
         self.timeout = timeout
         self.sock: socket.socket | None = None
+        self._open = False     # WebSocket-Handshake abgeschlossen (erst dann ein Close-Frame senden)
+        self._closed = False   # close() wurde gerufen; gilt auch fuer eine Verbindung, die gerade erst entsteht
 
     def connect(self) -> FrameReader:
+        """Verbindung aufbauen. Schon waehrend des Aufbaus haelt ''self.sock'' den Socket, damit close() aus einem
+        anderen Thread auch einen haengenden Handshake sofort abbricht."""
+        try:
+            return self._connect()
+        except BaseException:
+            self.close()
+            raise
+
+    def _connect(self) -> FrameReader:
         client = self.client
         if not client.api_key and not client.logged_in:
             client.login()
         url = urlparse.urlsplit(client.host)
         host, port = url.hostname or '', url.port or 443
         raw = socket.create_connection((host, port), timeout=self.timeout)
-        sock = client.ssl_context.wrap_socket(raw, server_hostname=host if client.verify_mode == 'ca' else None)
+        self.sock = raw
+        if self._closed:
+            raise StreamClosed('Event-Stream beendet')
+        # erst einpacken, dann verhandeln: so kann close() auch einen haengenden TLS-Handshake abbrechen
+        sock = client.ssl_context.wrap_socket(raw, server_hostname=host if client.verify_mode == 'ca' else None,
+                                              do_handshake_on_connect=False)
+        self.sock = sock
+        if self._closed:
+            raise StreamClosed('Event-Stream beendet')
+        sock.do_handshake()
         if client.verify_mode == 'pin':
             client._check_fingerprint(hashlib.sha256(sock.getpeercert(binary_form=True) or b'').hexdigest())
         key = base64.b64encode(os.urandom(16)).decode()
@@ -153,7 +177,7 @@ class EventStream:
         expected = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()  # noqa: S324 (RFC 6455)
         if expected.encode() not in head:
             raise StreamClosed('Handshake-Pruefsumme stimmt nicht')
-        self.sock = sock
+        self._open = True
         reader = FrameReader(sock.recv)
         reader.buffer = rest
         return reader
@@ -163,12 +187,14 @@ class EventStream:
             self.sock.sendall(encode_frame(payload, opcode=0xA))
 
     def close(self) -> None:
+        self._closed = True
         sock, self.sock = self.sock, None
         if sock is not None:
-            try:
-                sock.sendall(encode_frame(b'', opcode=0x8))
-            except OSError:
-                pass
+            if self._open:
+                try:
+                    sock.sendall(encode_frame(b'', opcode=0x8))
+                except OSError:
+                    pass
             try:
                 sock.close()
             except OSError:
