@@ -260,3 +260,23 @@ def test_second_start_waits_for_running_migration(tmp_path):
     started = time.monotonic()
     paths._wait_for_other_start(tmp_path, limit=0.5)   # hängende Sperre: Wartezeit begrenzt
     assert time.monotonic() - started < 2
+
+
+def test_migrate_keeps_store_history_with_only_quality_rows(tmp_path):
+    import sqlite3
+    from wanmonitor import paths
+    from wanmonitor.history import History
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{}', encoding='utf-8')
+    History(source / 'history.sqlite').close()
+    History(target / 'history.sqlite').close()
+    db = sqlite3.connect(target / 'history.sqlite')
+    db.execute('INSERT INTO quality (ts, rtt, jitter, loss) VALUES (1, 9.0, 1.0, 0.0)')   # nur Pingwerte, keine Router
+    db.commit()
+    db.close()
+    assert paths.migrate_classic(source, target) is True
+    db = sqlite3.connect(target / 'history.sqlite')
+    assert db.execute('SELECT COUNT(*) FROM quality').fetchone()[0] == 1   # eigene Daten bleiben
+    db.close()

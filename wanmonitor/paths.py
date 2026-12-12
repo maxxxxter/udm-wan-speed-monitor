@@ -74,7 +74,12 @@ def _copy_missing(source: Path, target: Path) -> None:
             dest.mkdir(parents=True, exist_ok=True)
         elif item.is_file() and not dest.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(item, dest)
+            tmp = _unique(dest.parent, dest.name)   # nie eine halbe Datei unter dem echten Namen
+            try:
+                shutil.copy2(item, tmp)
+                tmp.replace(dest)
+            finally:
+                _discard(tmp)
 
 
 def _take_lock(target: Path) -> Path | None:
@@ -107,7 +112,7 @@ def _discard(path: Path) -> None:
 
 
 def _store_history_in_use(path: Path) -> bool:
-    """Hat die Store-Fassung schon eigene Messwerte? Ein leerer Verlauf (nach einem gescheiterten ersten
+    """Hat die Store-Fassung schon eigene Daten (Zeilen in irgendeiner Tabelle)? Ein leerer Verlauf (nach einem gescheiterten ersten
     Versuch angelegt) zählt nicht und darf ersetzt werden."""
     import sqlite3
     if not path.exists():
@@ -115,11 +120,15 @@ def _store_history_in_use(path: Path) -> bool:
     try:
         db = sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True, timeout=5)
         try:
-            return db.execute('SELECT EXISTS (SELECT 1 FROM samples)').fetchone()[0] == 1
+            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                                                   "AND name NOT LIKE 'sqlite_%'")]
+            # Tabellennamen stammen aus sqlite_master der eigenen Datei, Anführungszeichen werden verdoppelt
+            return any(db.execute('SELECT EXISTS (SELECT 1 FROM "{}")'.format(name.replace('"', '""')))  # noqa: S608
+                       .fetchone()[0] for name in tables)
         finally:
             db.close()
-    except sqlite3.DatabaseError as exc:
-        return 'no such table' not in str(exc).lower()   # im Zweifel nichts ersetzen
+    except sqlite3.DatabaseError:
+        return True   # im Zweifel nichts ersetzen
 
 
 def _store_config_in_use(path: Path) -> bool:
