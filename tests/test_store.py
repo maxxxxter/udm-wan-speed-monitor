@@ -212,3 +212,51 @@ def test_migrate_replaces_empty_store_leftovers(tmp_path):
     assert copy.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
     copy.close()
     assert '10.0.0.1' in (target / 'config.json').read_text(encoding='utf-8')
+
+
+def test_migrate_retry_keeps_edited_theme(tmp_path, monkeypatch):
+    import sqlite3
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    (source / 'themes').mkdir(parents=True)
+    target.mkdir()
+    (source / 'config.json').write_text('{}', encoding='utf-8')
+    (source / 'themes' / 'A.udmtheme').write_text('alt', encoding='utf-8')
+    (source / 'themes' / 'B.udmtheme').write_text('alt', encoding='utf-8')
+    sqlite3.connect(source / 'history.sqlite').close()
+    real_connect = sqlite3.connect
+
+    def busy(*args, **kwargs):
+        if 'mode=ro' in str(args[0]):
+            raise sqlite3.OperationalError('database is locked')
+        return real_connect(*args, **kwargs)
+    monkeypatch.setattr(sqlite3, 'connect', busy)
+    assert paths.migrate_classic(source, target) is False
+    (target / 'themes' / 'A.udmtheme').write_text('bearbeitet', encoding='utf-8')
+    (target / 'themes' / 'B.udmtheme').unlink()
+    monkeypatch.setattr(sqlite3, 'connect', real_connect)
+    assert paths.migrate_classic(source, target) is True
+    assert (target / 'themes' / 'A.udmtheme').read_text(encoding='utf-8') == 'bearbeitet'
+    assert (target / 'themes' / 'B.udmtheme').exists()   # fehlende werden nachgeholt
+
+
+def test_second_start_waits_for_running_migration(tmp_path):
+    import threading
+    import time
+    from wanmonitor import paths
+    lock = tmp_path / paths.MIGRATE_LOCK
+    lock.write_text('', encoding='utf-8')
+
+    def finish() -> None:
+        time.sleep(0.5)
+        (tmp_path / paths.MIGRATED_MARK).write_text('x', encoding='utf-8')
+        lock.unlink()
+    threading.Thread(target=finish).start()
+    started = time.monotonic()
+    paths._wait_for_other_start(tmp_path, limit=5)
+    assert 0.3 < time.monotonic() - started < 3
+    lock.write_text('', encoding='utf-8')
+    (tmp_path / paths.MIGRATED_MARK).unlink()
+    started = time.monotonic()
+    paths._wait_for_other_start(tmp_path, limit=0.5)   # hängende Sperre: Wartezeit begrenzt
+    assert time.monotonic() - started < 2

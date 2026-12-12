@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 import time
 import uuid
@@ -45,13 +46,35 @@ def store_data_dir() -> Path | None:
         if family:
             _store_dir = _local_appdata() / 'Packages' / family / 'LocalState'
             _store_dir.mkdir(parents=True, exist_ok=True)
-            migrate_classic(_local_appdata() / CLASSIC_NAME, _store_dir)
+            if not migrate_classic(_local_appdata() / CLASSIC_NAME, _store_dir):
+                _wait_for_other_start(_store_dir)
     return _store_dir
 
 
 MIGRATED_MARK = '.migrated'
 MIGRATE_LOCK = 'migrate.lock'
 MIGRATE_LOCK_STALE = 600   # Sekunden; eine ältere Sperre stammt von einem abgestürzten Start
+
+
+def _wait_for_other_start(target: Path, limit: float = 15.0) -> None:
+    """Übernimmt gerade ein zweiter, gleichzeitiger Start die alten Daten, kurz auf ihn warten, damit diese
+    Instanz nicht mit Standardwerten startet und sie später über die übernommenen Einstellungen speichert."""
+    lock = target / MIGRATE_LOCK
+    deadline = time.monotonic() + limit
+    while lock.exists() and not (target / MIGRATED_MARK).exists() and time.monotonic() < deadline:
+        time.sleep(0.2)
+
+
+def _copy_missing(source: Path, target: Path) -> None:
+    """Ordner rekursiv kopieren, aber nur Dateien, die am Ziel fehlen: was die Store-Fassung schon hat oder der
+    Nutzer inzwischen geändert hat, bleibt."""
+    for item in source.rglob('*'):
+        dest = target / item.relative_to(source)
+        if item.is_dir():
+            dest.mkdir(parents=True, exist_ok=True)
+        elif item.is_file() and not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, dest)
 
 
 def _take_lock(target: Path) -> Path | None:
@@ -147,7 +170,6 @@ def migrate_classic(source: Path, target: Path) -> bool:
     Original bleibt). Fertig ist die Übernahme erst mit der Marke ``.migrated``; bis dahin wird bei jedem Start
     erneut versucht, aber nie etwas überschrieben, das die Store-Fassung schon selbst angelegt hat. Eine
     Sperrdatei verhindert, dass zwei gleichzeitige Starts sich in die Quere kommen. True = jetzt abgeschlossen."""
-    import shutil
     if (target / MIGRATED_MARK).exists() or not (source / 'config.json').is_file():
         return False
     lock = _take_lock(target)
@@ -159,7 +181,7 @@ def migrate_classic(source: Path, target: Path) -> bool:
         for name in MIGRATE_DIRS:
             if (source / name).is_dir():
                 try:
-                    shutil.copytree(source / name, target / name, dirs_exist_ok=True)
+                    _copy_missing(source / name, target / name)
                 except OSError:
                     return False
         if not _copy_history(source, target):
