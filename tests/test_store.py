@@ -189,3 +189,26 @@ def test_migrate_respects_lock(tmp_path):
     os.utime(lock, (old, old))
     assert paths.migrate_classic(source, target) is True   # verwaiste Sperre wird aufgeräumt
     assert not lock.exists()
+
+
+def test_migrate_replaces_empty_store_leftovers(tmp_path):
+    import json
+    import sqlite3
+    from wanmonitor import paths
+    from wanmonitor.history import History
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{"host": "10.0.0.1"}', encoding='utf-8')
+    db = sqlite3.connect(source / 'history.sqlite')
+    db.execute('CREATE TABLE samples (wan INTEGER, ts INTEGER, down REAL)')
+    db.execute('INSERT INTO samples VALUES (1, 1, 1.0)')
+    db.commit()
+    db.close()
+    History(target / 'history.sqlite').close()   # leerer Verlauf nach gescheitertem ersten Versuch
+    (target / 'config.json').write_text(json.dumps({'host': '', 'window': '300x200+1+1'}), encoding='utf-8')
+    assert paths.migrate_classic(source, target) is True
+    copy = sqlite3.connect(target / 'history.sqlite')
+    assert copy.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
+    copy.close()
+    assert '10.0.0.1' in (target / 'config.json').read_text(encoding='utf-8')

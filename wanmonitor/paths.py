@@ -83,12 +83,44 @@ def _discard(path: Path) -> None:
         pass
 
 
+def _store_history_in_use(path: Path) -> bool:
+    """Hat die Store-Fassung schon eigene Messwerte? Ein leerer Verlauf (nach einem gescheiterten ersten
+    Versuch angelegt) zählt nicht und darf ersetzt werden."""
+    import sqlite3
+    if not path.exists():
+        return False
+    try:
+        db = sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True, timeout=5)
+        try:
+            return db.execute('SELECT EXISTS (SELECT 1 FROM samples)').fetchone()[0] == 1
+        finally:
+            db.close()
+    except sqlite3.DatabaseError as exc:
+        return 'no such table' not in str(exc).lower()   # im Zweifel nichts ersetzen
+
+
+def _store_config_in_use(path: Path) -> bool:
+    """Hat die Store-Fassung schon eine eigene Verbindung eingerichtet? Nur Fenstergröße und Standardwerte
+    (ohne Router-Adresse) zählen nicht."""
+    import json
+    if not path.exists():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return True   # im Zweifel nichts überschreiben
+    if not isinstance(data, dict):
+        return True
+    routers = data.get('routers') if isinstance(data.get('routers'), list) else []
+    return bool(str(data.get('host') or '').strip()) or any(isinstance(r, dict) and r.get('host') for r in routers)
+
+
 def _copy_history(source: Path, target: Path) -> bool:
     """Verlauf als stimmige Momentaufnahme kopieren (VACUUM INTO über eine Nur-Lese-Verbindung). Die Wartezeit
     auf Sperren begrenzt busy_timeout. True: kopiert oder alter Verlauf unbrauchbar. False: später erneut."""
     import sqlite3
     history = source / 'history.sqlite'
-    if not history.is_file() or (target / 'history.sqlite').exists():
+    if not history.is_file() or _store_history_in_use(target / 'history.sqlite'):
         return True   # nichts da, oder die Store-Fassung führt schon einen eigenen Verlauf
     partial = _unique(target, 'history.sqlite')
     try:
@@ -97,6 +129,8 @@ def _copy_history(source: Path, target: Path) -> bool:
             src.execute('VACUUM INTO ?', (str(partial),))
         finally:
             src.close()
+        for leftover in ('history.sqlite-wal', 'history.sqlite-shm'):   # vom leeren Store-Verlauf
+            _discard(target / leftover)
         partial.replace(target / 'history.sqlite')
         return True
     except sqlite3.DatabaseError as exc:
@@ -130,7 +164,7 @@ def migrate_classic(source: Path, target: Path) -> bool:
                     return False
         if not _copy_history(source, target):
             return False
-        if not (target / 'config.json').exists():
+        if not _store_config_in_use(target / 'config.json'):
             tmp = _unique(target, 'config.json')
             try:
                 shutil.copy2(source / 'config.json', tmp)
