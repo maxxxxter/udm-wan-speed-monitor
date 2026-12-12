@@ -853,3 +853,13 @@ def test_quit_keeps_pending_brake_release_marker(monkeypatch):
     app.exiting, main.brake_released = False, True
     App.quit(app)
     assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
+
+
+def test_window_inside_router_outage_is_zero_not_unknown(tmp_path):
+    """PR 23 Runde 3, P2: liegt das ganze Fenster in einem bekannten Routerausfall, gilt 0 % statt "--".
+    Eine nie beobachtete Leitung bleibt unbekannt."""
+    start = time.time() // 10 * 10 - 7200
+    history = _history_with_polls(tmp_path, start, 10, 7)
+    history.open_event(0, 'unreachable', start + 60, end=start + 7000)
+    assert history.availability(1, start + 1000, start + 2000) == 0.0
+    assert history.availability(2, start + 1000, start + 2000) is None
