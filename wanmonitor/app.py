@@ -8,6 +8,7 @@ import logging
 import threading
 import sys
 import time
+import webbrowser
 import tkinter as tk
 from collections import deque
 from pathlib import Path
@@ -22,7 +23,7 @@ from .alerts import AlertEngine, Notification, send_webhook
 from .history import History
 from .quality import Pinger, bufferbloat_grade, summarize
 from .shaping import BAD_GRADES, baseline, diagnose
-from unifi_core.plaintext import PlaintextWatcher, plaintext_usage
+from unifi_core.plaintext import PlaintextWatcher, names_missing, plaintext_usage
 from .extras import DeviceWatcher, IpWatcher, call_light, failover_gap
 from . import winapi
 from .i18n import _, set_language
@@ -250,8 +251,7 @@ class App:
                     self.monitors[index] = Monitor(self._router_factory(index), max(interval, 3.0), realtime, router=index)
         for monitor in self.monitors.values():
             self._configure_clients(monitor)
-        if self.monitor is not None:
-            self.monitor.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
+        for monitor in self.monitors.values():
             monitor.start()
         main = self.monitors[0]
         main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
@@ -337,12 +337,23 @@ class App:
             self.status(_('{r}: Verbindung unterbrochen').format(r=label), 'warning')
         elif kind == 'certificate':
             self.status(_('{r}: Zertifikat hat sich geändert, bitte in den Einstellungen prüfen.').format(r=label), 'error', hold=30)
+            accept = messagebox.askyesno(
+                APP_NAME,
+                _('Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\n'
+                  'Bekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. '
+                  'Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?').format(
+                    r=label, old=short_fp(payload.expected), new=short_fp(payload.actual)), parent=self.root)
+            if accept and router - 1 < len(self.config['routers']):
+                self.config['routers'][router - 1]['tls_fingerprint'] = payload.actual
+                self.save_config()
+                self.start_monitoring()
         else:
             self.status(f'{label}: {payload}', 'error', hold=15)
 
     def _on_snapshot(self, snapshot: Snapshot, fresh: Snapshot | None = None) -> None:
         fresh = fresh or snapshot
         self.snapshot = snapshot
+        self.snapshot_at = time.time()
         wans = [r.index for r in snapshot.readings]
         if wans != self.known_wans:
             self.known_wans = wans
@@ -437,6 +448,10 @@ class App:
     def _on_plaintext(self, payload) -> None:
         self.plaintext_watch.threshold = float(self.config['plaintext_min_mb']) * 1e6
         self.plaintext_watch.update(plaintext_usage(payload), time.time())
+        if names_missing(payload) and not getattr(self, 'plaintext_hint_shown', False):
+            self.plaintext_hint_shown = True
+            log.warning('DPI liefert nur Nummern ohne Namen, Klartext-Warnung kann nichts erkennen')
+            self.status(_('Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.'), 'warning', hold=20)
         top = getattr(self.window, 'top', None)
         if top is not None:
             top.draw()
@@ -503,6 +518,9 @@ class App:
         self._record_changes(changes)
         for note in self.alerts.from_changes(changes):
             self._notify(note)
+        mqtt = self.exporters.get('mqtt')
+        if mqtt is not None and errors >= 3:
+            mqtt.publish(self.export_state())
         level = 'error' if errors >= 3 else 'warning'
         self.window.set_status(_('Verbindung unterbrochen, neuer Versuch ({n}) …').format(n=errors) + f'  {message[:90]}', level)
 
@@ -733,6 +751,12 @@ class App:
                 self.history = History(paths.history_path(), self.config['history_days'])
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
+        elif self.history is not None and not self.config['history_enabled']:
+            try:
+                self.history.close()
+            except Exception:
+                pass
+            self.history = None
         elif self.history is not None:
             self.history.days = self.config['history_days']
         self.alerts.config = self.config
@@ -794,6 +818,9 @@ class App:
     def install_update(self) -> None:
         release = getattr(self, 'pending_release', None)
         if release is None:
+            return
+        if not updates.can_self_update() or not release.exe_url:
+            webbrowser.open(release.url)
             return
         if not messagebox.askyesno(APP_NAME, _('Version {v} herunterladen, prüfen und die App danach neu starten?').format(
                 v=release.version), parent=self.root):
@@ -986,11 +1013,13 @@ class App:
     # --- Weitergabe ----------------------------------------------------------------------------
     def export_state(self) -> dict[str, Any]:
         wans = []
+        stale = time.time() - getattr(self, 'snapshot_at', 0.0) > max(30.0, 5 * float(self.config['poll_seconds']))
         if self.snapshot is not None:
             for r in self.snapshot.readings:
-                wans.append({'index': r.index, 'name': self.wan_label(r.index), 'down_bps': r.down_bps, 'up_bps': r.up_bps,
-                             'latency_ms': r.latency_ms, 'online': r.online, 'active': r.active,
-                             'period_bytes': self.period_bytes.get(r.index)})
+                wans.append({'index': r.index, 'name': self.wan_label(r.index),
+                             'down_bps': 0.0 if stale else r.down_bps, 'up_bps': 0.0 if stale else r.up_bps,
+                             'latency_ms': None if stale else r.latency_ms, 'online': False if stale else r.online,
+                             'active': r.active, 'stale': stale, 'period_bytes': self.period_bytes.get(r.index)})
         quality = {}
         if self.pinger is not None:
             q = self.pinger.quality()
@@ -1009,7 +1038,7 @@ class App:
                 self.status(_('Prometheus-Port {p} nicht verfügbar: {e}').format(p=c['prometheus_port'], e=exc), 'warning', hold=15)
         if c['mqtt_enabled'] and c['mqtt_host'] and not self.demo:
             self.exporters['mqtt'] = MqttPublisher(c['mqtt_host'], c['mqtt_port'], c['mqtt_username'], c.get('mqtt_password', ''),
-                                                   c['mqtt_prefix'])
+                                                   c['mqtt_prefix'], tls=bool(c['mqtt_tls']))
 
     def stop_exporters(self) -> None:
         for exporter in self.exporters.values():
@@ -1040,7 +1069,7 @@ class App:
             return
         plan = self.config.get('plans', {}).get(str(wan), {})
         Path(target).write_text(render_html(self.wan_label(wan), tests, plan, since, until), encoding='utf-8')
-        import webbrowser
+
         webbrowser.open(Path(target).as_uri())
         self.status(_('Tarif-Bericht gespeichert und im Browser geöffnet.'), 'ok', hold=10)
 
@@ -1096,7 +1125,7 @@ class App:
         if result is None:
             messagebox.showinfo(APP_NAME, _('Der Wochenbericht braucht den gespeicherten Verlauf.'), parent=self.root)
             return
-        import webbrowser
+
         webbrowser.open(result[0].as_uri())
 
     def share_result(self) -> None:

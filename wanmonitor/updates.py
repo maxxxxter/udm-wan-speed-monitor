@@ -35,6 +35,11 @@ def parse_version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r'\d+', text)[:3]) or (0,)
 
 
+def exe_asset_name(version: str) -> str:
+    """Nur genau diese Datei ist das Programm selbst, nicht Installer, ZIP oder Altversionen."""
+    return f'udm-wan-speed-monitor-{version}.exe'
+
+
 def parse_release(data: dict) -> Release | None:
     tag = str(data.get('tag_name') or '')
     if not tag or parse_version(tag) <= parse_version(__version__):
@@ -44,7 +49,7 @@ def parse_release(data: dict) -> Release | None:
         name, url = str(asset.get('name') or ''), str(asset.get('browser_download_url') or '')
         if not url.startswith(ALLOWED_HOSTS):
             continue
-        if name.lower().endswith('.exe') and 'setup' not in name.lower():
+        if name == exe_asset_name(release.version):
             release.exe_url, release.exe_name = url, name
         elif name == 'SHA256SUMS.txt':
             release.sums_url = url
@@ -104,13 +109,18 @@ def apply_on_exit(new_exe: Path) -> None:
     """Startet ein kleines Skript, das auf das Ende der App wartet, die EXE austauscht und neu startet."""
     current = Path(sys.executable)
     script = new_exe.with_suffix('.cmd')
-    script.write_text(
-        '@echo off\r\n'
+    body = (
         f'for /l %%i in (1,1,60) do (tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul || goto swap & timeout /t 1 >nul)\r\n'
         ':swap\r\n'
         f'move /y "{current}" "{current}.old" >nul\r\n'
         f'move /y "{new_exe}" "{current}" >nul || move /y "{current}.old" "{current}" >nul\r\n'
         f'start "" "{current}"\r\n'
         f'del "{current}.old" >nul 2>&1\r\n'
-        'del "%~f0"\r\n', encoding='utf-8')
+        'del "%~f0"\r\n')
+    # cmd.exe liest Batch-Dateien in der OEM-Codepage. Passt der Pfad nicht hinein (z. B. Zeichen ausserhalb), auf UTF-8 umschalten.
+    try:
+        data = ('@echo off\r\n' + body).encode('oem' if os.name == 'nt' else 'cp850')
+    except (UnicodeEncodeError, LookupError):
+        data = ('@echo off\r\nchcp 65001 >nul\r\n' + body).encode('utf-8')
+    script.write_bytes(data)
     subprocess.Popen(['cmd.exe', '/c', str(script)], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), close_fds=True)

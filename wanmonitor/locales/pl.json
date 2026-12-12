@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Pokaż otwartą kłódkę, gdy urządzenie przesyła dużo bez szyfrowania",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Korzysta z rozpoznawania ruchu w UDM (włącz w UniFi). Aplikacja nie widzi treści, tylko protokół, np. HTTP lub FTP. Podpisane aktualizacje, jak Windows Update czy Steam, się nie liczą.",
  "Ab": "Od",
- "MB in 10 Minuten": "MB w 10 minut"
+ "MB in 10 Minuten": "MB w 10 minut",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "Certyfikat {r} nie jest już taki sam jak przy pierwszym połączeniu.\n\nZnany: {old}\nTeraz: {new}\n\nDzieje się tak po aktualizacji firmware lub nowym certyfikacie. Może to być też atak w sieci.\n\nZaufać nowemu certyfikatowi?",
+ "Verschlüsselt verbinden (TLS)": "Połączenie szyfrowane (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Zalecane, gdy ustawiono hasło. Port 8883 używa TLS automatycznie.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Otwarta kłódka: router nie podaje nazw aplikacji. Wyeksportuj diagnostykę i zgłoś ją."
 }

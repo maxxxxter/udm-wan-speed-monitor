@@ -280,3 +280,53 @@ def test_plaintext_detection_and_watcher():
     w2 = PlaintextWatcher(threshold=100e6)
     w2.update(plaintext_usage(payload(500e6)), 0)
     assert w2.update(plaintext_usage(payload(1e6)), 60) == []
+
+
+def test_codex_review_fixes(tmp_path, monkeypatch):
+    import json as _json
+    import pytest
+    from unifi_core.client import UdmError, _SafeRedirects, normalize_host
+    from unifi_core.plaintext import names_missing
+    from wanmonitor import config as cfg
+    from wanmonitor.updates import parse_release
+
+    # nur HTTPS, auch wenn http:// eingetragen ist
+    assert normalize_host('http://192.168.1.1') == 'https://192.168.1.1'
+    assert normalize_host('192.168.1.1/') == 'https://192.168.1.1'
+
+    # Umleitungen nur auf denselben HTTPS-Host
+    class Req:
+        full_url = 'https://192.168.1.1/api/auth/login'
+    with pytest.raises(UdmError):
+        _SafeRedirects().redirect_request(Req(), None, 302, 'Found', {}, 'http://192.168.1.1/x')
+    with pytest.raises(UdmError):
+        _SafeRedirects().redirect_request(Req(), None, 302, 'Found', {}, 'https://evil.example/x')
+
+    # Import: Geheimnisse nur behalten, wenn Router und Broker gleich bleiben
+    current = cfg.normalize({'host': '192.168.1.1', 'username': 'view', 'mqtt_host': 'ha.local'})
+    current.update({'password': 'pw', 'api_key': 'key', 'mqtt_password': 'mq', 'webhook_url': 'https://ntfy.sh/geheim'})
+    source = tmp_path / 's.json'
+    source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'host': 'evil.example', 'webhook_url': 'https://x'}))
+    result = cfg.import_settings(current, source)
+    assert result['password'] == '' and result['api_key'] == '' and result['mqtt_password'] == 'mq'
+    assert result['webhook_url'] == 'https://ntfy.sh/geheim'
+    source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'host': 'https://192.168.1.1', 'mqtt_host': 'evil'}))
+    result = cfg.import_settings(current, source)
+    assert result['password'] == 'pw' and result['mqtt_password'] == ''
+
+    # Export ohne Webhook-Token
+    target = tmp_path / 'e.json'
+    cfg.export_settings(current, target)
+    assert 'ntfy.sh' not in target.read_text()
+
+    # Update nimmt nur genau die Programm-EXE
+    release = parse_release({'tag_name': 'v99.0.0', 'assets': [
+        {'name': 'udm-wan-speed-monitor-1.0.exe', 'browser_download_url': 'https://github.com/a/1.exe'},
+        {'name': 'UDM-WAN-Speed-Monitor-Installer.exe', 'browser_download_url': 'https://github.com/a/i.exe'},
+        {'name': 'udm-wan-speed-monitor-99.0.0.exe', 'browser_download_url': 'https://github.com/a/99.exe'},
+        {'name': 'SHA256SUMS.txt', 'browser_download_url': 'https://github.com/a/s.txt'}]})
+    assert release.exe_name == 'udm-wan-speed-monitor-99.0.0.exe'
+
+    # DPI nur mit Nummern wird erkannt
+    assert names_missing({'data': [{'mac': 'aa', 'by_app': [{'cat': 3, 'app': 94, 'rx_bytes': 5}]}]})
+    assert not names_missing({'data': [{'mac': 'aa', 'by_app': [{'app_name': 'HTTP', 'rx_bytes': 5}]}]})

@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Open slotje tonen als een apparaat veel onversleuteld verstuurt",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Gebruikt de verkeersherkenning van je UDM (inschakelen in UniFi). De app ziet geen inhoud, alleen het protocol, zoals HTTP of FTP. Ondertekende updates zoals Windows Update of Steam tellen niet mee.",
  "Ab": "Vanaf",
- "MB in 10 Minuten": "MB in 10 minuten"
+ "MB in 10 Minuten": "MB in 10 minuten",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "Het certificaat van {r} is niet meer hetzelfde als bij de eerste verbinding.\n\nBekend: {old}\nNu: {new}\n\nDit gebeurt na een firmware-update of een nieuw certificaat. Het kan ook een aanval op het netwerk zijn.\n\nHet nieuwe certificaat vertrouwen?",
+ "Verschlüsselt verbinden (TLS)": "Versleuteld verbinden (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Aanbevolen zodra er een wachtwoord is ingesteld. Poort 8883 gebruikt automatisch TLS.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Open slot: de router geeft geen app-namen. Exporteer de diagnose en meld het."
 }

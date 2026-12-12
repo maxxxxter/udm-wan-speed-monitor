@@ -39,7 +39,7 @@ DEFAULTS: dict[str, Any] = {
     # Weitergabe an Prometheus und MQTT / Home Assistant
     'prometheus_enabled': False, 'prometheus_port': 9877, 'prometheus_lan': False,
     'mqtt_enabled': False, 'mqtt_host': '', 'mqtt_port': 1883, 'mqtt_username': '', 'mqtt_password_encrypted': '',
-    'mqtt_prefix': 'udm_wan',
+    'mqtt_prefix': 'udm_wan', 'mqtt_tls': False,
     # Extras: Ampel, Warnungen, Berichte, Strom sparen
     'call_light': False, 'notify_new_devices': False, 'known_devices': [], 'failover_measure': False,
     'notify_ip_change': True, 'weekly_report': True, 'weekly_last': 0.0, 'power_saver': True,
@@ -220,8 +220,11 @@ def save(config: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
+EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active'}
+
+
 def export_settings(config: dict[str, Any], target: Path) -> None:
-    data = {k: v for k, v in normalize(config).items() if k not in SECRET_KEYS and k != 'tls_fingerprint'}
+    data = {k: v for k, v in normalize(config).items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}
     data['routers'] = [{k: v for k, v in r.items() if k in ROUTER_FIELDS and k not in SECRET_KEYS and k != 'tls_fingerprint'}
                        for r in data.get('routers', [])]
     target.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, **data}, indent=2, ensure_ascii=False), encoding='utf-8')
@@ -231,14 +234,24 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
     loaded = json.loads(source.read_text(encoding='utf-8-sig'))
     if not isinstance(loaded, dict) or 'udm_wan_speed_monitor_settings' not in loaded:
         raise ValueError('Keine Einstellungsdatei des UDM WAN Speed Monitor.')
-    merged = {**current, **{k: v for k, v in loaded.items() if k not in SECRET_KEYS}}
+    merged = {**current, **{k: v for k, v in loaded.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}}
     result = normalize(merged)
-    result['password'] = current.get('password', '')
-    result['api_key'] = current.get('api_key', '')
-    result['mqtt_password'] = current.get('mqtt_password', '')
+    same_router = (normalize_host_key(merged.get('host')) == normalize_host_key(current.get('host'))
+                   and merged.get('username') == current.get('username'))
+    # Gespeicherte Geheimnisse nur behalten, wenn das Ziel gleich bleibt; sonst neu abfragen
+    result['password'] = current.get('password', '') if same_router else ''
+    result['api_key'] = current.get('api_key', '') if same_router else ''
+    result['tls_fingerprint'] = current.get('tls_fingerprint', '') if same_router else ''
+    same_broker = merged.get('mqtt_host') == current.get('mqtt_host') and merged.get('mqtt_username') == current.get('mqtt_username')
+    result['mqtt_password'] = current.get('mqtt_password', '') if same_broker else ''
+    result['webhook_url'] = current.get('webhook_url', '')
     result['routers'] = current.get('routers', [])
-    result['tls_fingerprint'] = current.get('tls_fingerprint', '') if merged.get('host') == current.get('host') else ''
     return result
+
+
+def normalize_host_key(host: Any) -> str:
+    text = str(host or '').strip().rstrip('/').lower()
+    return text.split('://', 1)[-1]
 
 
 def plan_for(config: dict[str, Any], wan: int, direction: str) -> float:

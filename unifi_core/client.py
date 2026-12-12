@@ -50,9 +50,21 @@ def normalize_host(host: str) -> str:
     host = (host or '').strip().rstrip('/')
     if not host:
         return ''
-    if '://' not in host:
-        host = 'https://' + host
-    return host
+    if '://' in host:
+        scheme, rest = host.split('://', 1)
+        host = rest  # nur HTTPS: Zugangsdaten nie unverschluesselt senden
+    return 'https://' + host
+
+
+class _SafeRedirects(request.HTTPRedirectHandler):
+    """Folgt Umleitungen nur innerhalb desselben HTTPS-Hosts, damit Cookies und API-Schluessel nicht abwandern."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        from urllib.parse import urljoin, urlsplit
+        old, new = urlsplit(req.full_url), urlsplit(urljoin(req.full_url, newurl))
+        if new.scheme != 'https' or new.netloc.lower() != old.netloc.lower():
+            raise UdmError(f'Umleitung nach {new.scheme}://{new.netloc} abgelehnt.')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 class _PinningHandler(request.HTTPSHandler):
@@ -104,7 +116,7 @@ class UdmClient:
             self.ssl_context.check_hostname = False
             self.ssl_context.verify_mode = ssl.CERT_NONE
         self.cookies = http.cookiejar.CookieJar()
-        self.opener = request.build_opener(request.HTTPCookieProcessor(self.cookies), _PinningHandler(self))
+        self.opener = request.build_opener(request.HTTPCookieProcessor(self.cookies), _PinningHandler(self), _SafeRedirects())
 
     # --- Zertifikat -----------------------------------------------------------------------------
     def _check_fingerprint(self, actual: str) -> None:

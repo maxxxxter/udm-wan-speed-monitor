@@ -64,6 +64,22 @@ def plaintext_usage(payload: Any, names: dict[tuple[int, int], str] | None = Non
     return result
 
 
+def names_missing(payload: Any, names: dict[tuple[int, int], str] | None = None) -> bool:
+    """True, wenn die UDM Verkehr meldet, aber fuer keinen Eintrag einen Namen liefert und die Nummern unbekannt sind.
+
+    Dann kann die Warnung nichts erkennen; die App sagt das einmal, statt still zu bleiben."""
+    items = payload.get('data', []) if isinstance(payload, dict) else payload
+    seen = False
+    for item in items if isinstance(items, list) else []:
+        for entry in (item.get('by_app') or []) if isinstance(item, dict) else []:
+            if not isinstance(entry, dict):
+                continue
+            seen = True
+            if app_label(entry, names):
+                return False
+    return seen
+
+
 @dataclass
 class Finding:
     mac: str

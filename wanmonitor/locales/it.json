@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Mostra un lucchetto aperto quando un dispositivo trasmette molto senza cifratura",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Usa il riconoscimento del traffico della tua UDM (attivalo in UniFi). L'app non vede i contenuti, solo il protocollo, ad esempio HTTP o FTP. Gli aggiornamenti firmati come Windows Update o Steam non contano.",
  "Ab": "Da",
- "MB in 10 Minuten": "MB in 10 minuti"
+ "MB in 10 Minuten": "MB in 10 minuti",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "Il certificato di {r} non è più quello della prima connessione.\n\nNoto: {old}\nOra: {new}\n\nSuccede dopo un aggiornamento firmware o un nuovo certificato. Può però anche essere un attacco in rete.\n\nFidarsi del nuovo certificato?",
+ "Verschlüsselt verbinden (TLS)": "Connessione cifrata (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Consigliato se è impostata una password. La porta 8883 usa TLS automaticamente.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Lucchetto aperto: il router non fornisce nomi di app. Esporta la diagnosi e segnalala."
 }

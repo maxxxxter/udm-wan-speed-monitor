@@ -162,8 +162,9 @@ class MqttPublisher:
     """Veroeffentlicht den Zustand hoechstens alle ``every`` Sekunden. Verbindet bei Fehlern im Hintergrund neu."""
 
     def __init__(self, host: str, port: int = 1883, username: str = '', password: str = '', prefix: str = 'udm_wan',
-                 every: float = 5.0) -> None:
+                 every: float = 5.0, tls: bool = False) -> None:
         self.host, self.port, self.username, self.password = host, port, username, password
+        self.tls = tls or port == 8883   # 8883 ist der Standard-Port fuer MQTT ueber TLS
         self.prefix = prefix.strip('/') or 'udm_wan'
         self.every = every
         self.queue: queue.Queue = queue.Queue(maxsize=5)
@@ -202,6 +203,9 @@ class MqttPublisher:
             try:
                 if sock is None:
                     sock = socket.create_connection((self.host, self.port), timeout=10)
+                    if self.tls:
+                        import ssl
+                        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
                     sock.sendall(connect_packet(f'udm-wan-{socket.gethostname()}'[:23], self.username, self.password,
                                                 will=(f'{self.prefix}/status', 'offline')))
                     ack = sock.recv(4)

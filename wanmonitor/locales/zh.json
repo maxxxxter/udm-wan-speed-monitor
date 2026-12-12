@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "裝置大量未加密傳輸時顯示打開的鎖頭",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "使用 UDM 的流量識別（請在 UniFi 中開啟）。本程式看不到內容，只看協定，例如 HTTP 或 FTP。Windows Update、Steam 等已簽署的更新不計入。",
  "Ab": "超過",
- "MB in 10 Minuten": "MB（10 分鐘內）"
+ "MB in 10 Minuten": "MB（10 分鐘內）",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "{r} 的憑證與首次連線時不同。\n\n已知：{old}\n目前：{new}\n\n韌體更新或更換憑證後會發生這種情況，但也可能是網路攻擊。\n\n要信任新憑證嗎？",
+ "Verschlüsselt verbinden (TLS)": "加密連線 (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "設定密碼後建議開啟。連接埠 8883 會自動使用 TLS。",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "開啟的鎖：路由器未提供應用程式名稱。請匯出診斷並回報。"
 }

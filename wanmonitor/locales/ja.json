@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "端末が暗号化なしで大量に通信したときに開いた鍵を表示",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "UDMのトラフィック識別を使用します（UniFiで有効化）。アプリは内容を見ず、HTTPやFTPなどのプロトコルのみを確認します。Windows UpdateやSteamなど署名付きの更新は対象外です。",
  "Ab": "しきい値",
- "MB in 10 Minuten": "MB（10分間）"
+ "MB in 10 Minuten": "MB（10分間）",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "{r} の証明書が最初の接続時と異なります。\n\n既知: {old}\n現在: {new}\n\nファームウェア更新や証明書の更新で起こります。ネットワーク上の攻撃の可能性もあります。\n\n新しい証明書を信頼しますか?",
+ "Verschlüsselt verbinden (TLS)": "暗号化して接続 (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "パスワードを設定したら推奨。ポート 8883 は自動で TLS を使います。",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "開いた錠前: ルーターがアプリ名を返しません。診断をエクスポートして報告してください。"
 }

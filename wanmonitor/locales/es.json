@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Mostrar un candado abierto cuando un dispositivo transmite mucho sin cifrar",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Usa la identificación de tráfico de tu UDM (actívala en UniFi). La app no ve contenidos, solo el protocolo, como HTTP o FTP. Las actualizaciones firmadas como Windows Update o Steam no cuentan.",
  "Ab": "Desde",
- "MB in 10 Minuten": "MB en 10 minutos"
+ "MB in 10 Minuten": "MB en 10 minutos",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "El certificado de {r} ya no es el de la primera conexión.\n\nConocido: {old}\nAhora: {new}\n\nOcurre tras una actualización de firmware o un certificado nuevo. También puede ser un ataque en la red.\n\n¿Confiar en el nuevo certificado?",
+ "Verschlüsselt verbinden (TLS)": "Conexión cifrada (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Recomendado en cuanto haya contraseña. El puerto 8883 usa TLS automáticamente.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Candado abierto: el router no indica nombres de apps. Exporta el diagnóstico y repórtalo."
 }

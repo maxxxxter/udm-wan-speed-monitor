@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "기기가 암호화 없이 많이 전송하면 열린 자물쇠 표시",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "UDM의 트래픽 식별 기능을 사용합니다(UniFi에서 켜기). 앱은 내용은 보지 않고 HTTP나 FTP 같은 프로토콜만 봅니다. Windows Update나 Steam 같은 서명된 업데이트는 제외됩니다.",
  "Ab": "기준",
- "MB in 10 Minuten": "MB (10분 동안)"
+ "MB in 10 Minuten": "MB (10분 동안)",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "{r}의 인증서가 처음 연결할 때와 다릅니다.\n\n기존: {old}\n현재: {new}\n\n펌웨어 업데이트나 새 인증서 후에 발생합니다. 네트워크 공격일 수도 있습니다.\n\n새 인증서를 신뢰하시겠습니까?",
+ "Verschlüsselt verbinden (TLS)": "암호화 연결 (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "비밀번호를 설정했다면 권장합니다. 포트 8883은 자동으로 TLS를 사용합니다.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "열린 자물쇠: 라우터가 앱 이름을 알려 주지 않습니다. 진단을 내보내 신고해 주세요."
 }

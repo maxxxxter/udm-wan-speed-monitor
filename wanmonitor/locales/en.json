@@ -422,5 +422,9 @@
  "Offenes Schloss zeigen, wenn ein Gerät viel unverschlüsselt überträgt": "Show an open padlock when a device sends a lot unencrypted",
  "Nutzt die Verkehrserkennung deiner UDM (in UniFi einschalten). Die App sieht keine Inhalte, nur das Protokoll, etwa HTTP oder FTP. Signierte Updates wie Windows Update oder Steam zählen nicht.": "Uses your UDM's traffic identification (turn it on in UniFi). The app sees no content, only the protocol, such as HTTP or FTP. Signed updates like Windows Update or Steam don't count.",
  "Ab": "From",
- "MB in 10 Minuten": "MB in 10 minutes"
+ "MB in 10 Minuten": "MB in 10 minutes",
+ "Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\nBekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?": "The certificate of {r} is no longer the one seen on first connect.\n\nKnown: {old}\nNow: {new}\n\nThis happens after a firmware update or a new certificate. It can also be an attack on the network.\n\nTrust the new certificate?",
+ "Verschlüsselt verbinden (TLS)": "Connect encrypted (TLS)",
+ "Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.": "Recommended as soon as a password is set. Port 8883 uses TLS automatically.",
+ "Offenes Schloss: Der Router nennt keine App-Namen. Bitte Diagnose exportieren und melden.": "Open padlock: the router reports no app names. Please export a diagnosis and report it."
 }

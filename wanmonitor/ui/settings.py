@@ -408,6 +408,8 @@ class SettingsWindow(tk.Toplevel):
         host = self._var('mqtt_host')
         self._row(f, _('Broker'), lambda p: ttk.Entry(p, textvariable=host, width=28), _('z. B. 192.168.1.10 oder homeassistant.local'))
         self._row(f, _('Port'), self._spin('mqtt_port', 1, 65535, 1, 7))
+        self._check(f, 'mqtt_tls', _('Verschlüsselt verbinden (TLS)'),
+                    _('Empfohlen, sobald ein Passwort gesetzt ist. Port 8883 nutzt TLS automatisch.'))
         user = self._var('mqtt_username')
         self._row(f, _('Benutzer'), lambda p: ttk.Entry(p, textvariable=user, width=20))
         password = self._var('mqtt_password')
@@ -653,7 +655,7 @@ class SettingsWindow(tk.Toplevel):
                 except ValueError:
                     pass
             else:
-                values[key] = str(value).strip() if key not in ('password', 'api_key') else str(value)
+                values[key] = str(value).strip() if key not in ('password', 'api_key', 'mqtt_password') else str(value)
         if hasattr(self, 'wan_vars'):
             shown = [wan for wan, (show, _n) in self.wan_vars.items() if show.get()]
             values['visible_wans'] = [] if len(shown) == len(self.wan_vars) else shown
@@ -694,6 +696,7 @@ class SettingsWindow(tk.Toplevel):
         normalized = cfg.normalize(values)
         normalized['password'] = values['password']
         normalized['api_key'] = values.get('api_key', '')
+        normalized['mqtt_password'] = values.get('mqtt_password', old.get('mqtt_password', ''))
         normalized['routers'] = values.get('routers', [])
         self.app.apply_settings(normalized, reconnect=reconnect or self.app.monitor is None)
         self.destroy()

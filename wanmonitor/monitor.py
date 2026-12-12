@@ -233,6 +233,7 @@ class Monitor:
             self.results.put(('brake', enabled))
         except Exception as exc:  # noqa: BLE001
             log.warning('Speedtest-Bremse: %s', exc)
-            if not enabled:
-                self.brake_since = 0.0
+            if not enabled and self.brake_since:
+                # Loesen fehlgeschlagen: als aktiv behalten, die Notbremse versucht es beim naechsten Durchlauf erneut
+                self.brake_since = time.time() - self.BRAKE_LIMIT + 30   # in 30 s erneut versuchen
             self.results.put(('brake_error', str(exc)))
