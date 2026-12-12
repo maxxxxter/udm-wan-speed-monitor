@@ -525,6 +525,7 @@ def test_stop_during_brake_activation_releases_and_skips_test():
             if enabled:
                 entered.set()
                 proceed.wait(2)
+            return True
         def start_speedtest(self):
             calls.append('test')
         def snapshot(self):
@@ -606,6 +607,50 @@ def test_history_rollback_keeps_observed_and_consumers(tmp_path, monkeypatch):
     history.commit()
     assert real.execute('SELECT seconds FROM observed WHERE wan = 1').fetchone()[0] == 2
     assert history.top_consumers(t) == [('PC', 500.0)]
+
+
+def test_brake_never_switches_off_a_rule_it_did_not_switch_on():
+    """Runde 2, P2: scheitert schon das Lesen oder war die Regel schon an, wird sie spaeter nicht abgeschaltet."""
+    from unifi_core.client import RuleLookupError
+    from wanmonitor.monitor import Monitor
+
+    calls = []
+
+    class Unreadable:
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            raise RuleLookupError('nicht lesbar')
+
+    class AlreadyOn:
+        def set_traffic_rule(self, name, enabled):
+            calls.append(enabled)
+            return False
+
+    for client in (Unreadable(), AlreadyOn()):
+        mon = Monitor(lambda: client, interval=0.01)
+        mon.brake_rule = 'Bremse'
+        mon._brake(client, True)
+        assert mon.brake_since == 0.0   # Notbremse und Beenden lassen die Regel in Ruhe
+    assert calls == [True, True]
+
+
+def test_stop_without_brake_does_not_wait_for_logout():
+    """Runde 2: Beenden wartet nur, wenn eine Bremse zu loesen ist, nicht auf ein langsames Abmelden."""
+    import threading
+    from wanmonitor.monitor import Monitor
+
+    release = threading.Event()
+
+    class Slow:
+        def logout(self):
+            release.wait(5)
+
+    mon = Monitor(Slow, interval=0.01)
+    mon.client = Slow()
+    started = time.monotonic()
+    mon.stop(wait=5)
+    release.set()
+    assert time.monotonic() - started < 1
 
 
 def test_mqtt_reads_whole_connack_and_keeps_newest_state(monkeypatch):
