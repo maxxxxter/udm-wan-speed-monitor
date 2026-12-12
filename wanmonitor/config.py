@@ -247,13 +247,18 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
                       for k in ('mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls'))
     result['mqtt_password'] = current.get('mqtt_password', '') if same_broker else ''
     result['webhook_url'] = current.get('webhook_url', '')
+    # Zertifikatspruefung nie per Import abschwaechen: der eigene Modus bleibt
+    result['tls_mode'] = before.get('tls_mode', result.get('tls_mode'))
     result['routers'] = current.get('routers', [])
     return result
 
 
 def normalize_host_key(host: Any) -> str:
-    text = str(host or '').strip().rstrip('/').lower()
-    return text.split('://', 1)[-1]
+    """Vergleichsschluessel: Hostname und Port ohne Gross/Klein, Pfad unveraendert, Schema egal (es gilt immer HTTPS)."""
+    text = str(host or '').strip().rstrip('/')
+    rest = text.split('://', 1)[-1]
+    netloc, _, path = rest.partition('/')
+    return netloc.lower() + ('/' + path if path else '')
 
 
 def plan_for(config: dict[str, Any], wan: int, direction: str) -> float:

@@ -320,6 +320,11 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     tls = dict(current, mqtt_tls=True)
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_tls': 1}))
     assert cfg.import_settings(tls, source)['mqtt_password'] == ''
+    source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'tls_mode': 'off'}))
+    weak = cfg.import_settings(current, source)
+    assert weak['tls_mode'] == current['tls_mode'] and weak['password'] == 'pw'
+    assert cfg.normalize_host_key('https://UDM.local/TenantA') != cfg.normalize_host_key('https://udm.local/tenanta')
+    assert cfg.normalize_host_key('UDM.local') == cfg.normalize_host_key('https://udm.local/')
 
     # Export ohne Webhook-Token
     target = tmp_path / 'e.json'
