@@ -118,15 +118,32 @@ class EventStream:
         self.client = client
         self.timeout = timeout
         self.sock: socket.socket | None = None
+        self._open = False     # WebSocket-Handshake abgeschlossen (erst dann ein Close-Frame senden)
+        self._closed = False   # close() wurde gerufen; gilt auch fuer eine Verbindung, die gerade erst entsteht
 
     def connect(self) -> FrameReader:
+        """Verbindung aufbauen. Schon waehrend des Aufbaus haelt ''self.sock'' den Socket, damit close() aus einem
+        anderen Thread auch einen haengenden Handshake sofort abbricht."""
+        try:
+            return self._connect()
+        except BaseException:
+            self.close()
+            raise
+
+    def _connect(self) -> FrameReader:
         client = self.client
         if not client.api_key and not client.logged_in:
             client.login()
         url = urlparse.urlsplit(client.host)
         host, port = url.hostname or '', url.port or 443
         raw = socket.create_connection((host, port), timeout=self.timeout)
+        self.sock = raw
+        if self._closed:
+            raise StreamClosed('Event-Stream beendet')
         sock = client.ssl_context.wrap_socket(raw, server_hostname=host if client.verify_mode == 'ca' else None)
+        self.sock = sock
+        if self._closed:
+            raise StreamClosed('Event-Stream beendet')
         if client.verify_mode == 'pin':
             client._check_fingerprint(hashlib.sha256(sock.getpeercert(binary_form=True) or b'').hexdigest())
         key = base64.b64encode(os.urandom(16)).decode()
@@ -157,7 +174,7 @@ class EventStream:
         expected = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()  # noqa: S324 (RFC 6455)
         if expected.encode() not in head:
             raise StreamClosed('Handshake-Pruefsumme stimmt nicht')
-        self.sock = sock
+        self._open = True
         reader = FrameReader(sock.recv)
         reader.buffer = rest
         return reader
@@ -167,12 +184,14 @@ class EventStream:
             self.sock.sendall(encode_frame(payload, opcode=0xA))
 
     def close(self) -> None:
+        self._closed = True
         sock, self.sock = self.sock, None
         if sock is not None:
-            try:
-                sock.sendall(encode_frame(b'', opcode=0x8))
-            except OSError:
-                pass
+            if self._open:
+                try:
+                    sock.sendall(encode_frame(b'', opcode=0x8))
+                except OSError:
+                    pass
             try:
                 sock.close()
             except OSError:

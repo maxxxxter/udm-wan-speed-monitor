@@ -88,6 +88,8 @@ class PollingMixin:
         main = self.monitors.get(0)
         self._apply_brake_setting()
         if main is not None and self.config['brake_active'] and not self.demo:
+            # genau die Regel loesen, die der letzte Lauf eingeschaltet hat (auch wenn sie inzwischen umbenannt ist)
+            main.active_rule = self.config.get('brake_active_rule') or self.config['brake_rule']
             main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
         if self.monitors:
             self.window.set_status(_('Verbinde …'), 'muted')
@@ -329,8 +331,9 @@ class PollingMixin:
     def _on_brake(self, kind: str, payload) -> None:
         if kind == 'brake':
             was = bool(self.config.get('brake_active'))
-            if was != bool(payload):
+            if was != bool(payload) or (payload and payload != self.config.get('brake_active_rule')):
                 self.config['brake_active'] = bool(payload)
+                self.config['brake_active_rule'] = payload or ''
                 self.save_config()
             if payload and not was:
                 self.status(_('Speedtest-Bremse aktiv: andere Geräte sind kurz gedrosselt.'), 'warning', hold=30)

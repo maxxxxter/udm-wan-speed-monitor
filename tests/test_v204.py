@@ -685,7 +685,40 @@ def test_brake_ownership_survives_failed_release_and_restart():
     items = []
     while not mon.results.empty():
         items.append(mon.results.get())
-    assert ('brake', True) in items and items[-1] == ('brake', False)
+    assert ('brake', 'Bremse') in items and items[-1] == ('brake', '')
+
+
+def test_brake_releases_the_rule_it_enabled_even_after_rename():
+    """PR 24 Runde 1, P1: Umbenennen oder Abschalten der Einstellung waehrend aktiver Bremse loest trotzdem
+    genau die eingeschaltete Regel, und der Name ueberlebt einen Neustart."""
+    from wanmonitor.monitor import Monitor
+
+    rules = {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False}
+
+    class Client:
+        def set_traffic_rule(self, name, enabled):
+            changed = rules[name] != enabled
+            rules[name] = enabled
+            return changed
+
+    client = Client()
+    mon = Monitor(lambda: client, interval=0.01)
+    mon.brake_rule = 'Alt'
+    mon._brake(client, True)
+    mon.brake_rule = 'Neu'              # umbenannt
+    mon._brake(client, False)
+    assert rules == {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False} and not mon.brake_owned
+    mon.brake_rule = 'Alt'
+    mon._brake(client, True)
+    mon.brake_rule = ''                 # abgeschaltet
+    mon._brake(client, False)
+    assert not rules['Alt'] and not rules['Speedtest-Bremse']
+    # Neustart: der gespeicherte Name zaehlt, nicht die aktuelle Einstellung
+    rules['Alt'] = True
+    mon2 = Monitor(lambda: client, interval=0.01)
+    mon2.brake_rule, mon2.active_rule, mon2.brake_owned = 'Neu', 'Alt', True
+    mon2._brake(client, False)
+    assert not rules['Alt']
 
 
 def _history_with_polls(tmp_path, start, step, count, wan=1, rate=8e6):
@@ -843,13 +876,13 @@ def test_quit_keeps_pending_brake_release_marker(monkeypatch):
     from wanmonitor.app import App
 
     saved = []
-    main = NS(brake_owned=False, _brake_busy=False, brake_released=False)
-    app = NS(exiting=False, config={'brake_active': True}, monitors={0: main}, pinger=None, history=None,
+    main = NS(brake_owned=False, _brake_busy=False, brake_released=False, active_rule='')
+    app = NS(exiting=False, config={'brake_active': True, 'brake_active_rule': 'Bremse'}, monitors={0: main}, pinger=None, history=None,
              remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
              stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
              save_config=lambda: saved.append(dict(app.config)))
     App.quit(app)
-    assert app.config['brake_active'] is True
+    assert app.config['brake_active'] is True and app.config['brake_active_rule'] == 'Bremse'
     app.exiting, main.brake_released = False, True
     App.quit(app)
     assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
@@ -916,7 +949,16 @@ def test_theme_names_never_share_a_file(tmp_path):
     second.name = 'A_B'
     saved = library.save(second)
     assert saved.name != 'A_B' or library._file('A/B') != library._file('A_B')
-    assert len(list(tmp_path.glob('*'))) == 2
+    assert len(list(tmp_path.glob('*.udmtheme'))) == 2
+    # PR 24 Runde 1, P2: A.B, dann A_B (2), dann A_B: der Ausweichname darf keine vorhandene Datei treffen
+    (tmp_path / 'zwei').mkdir()
+    library = ThemeLibrary(tmp_path / 'zwei')
+    for name in ('A.B', 'A_B (2)', 'A_B'):
+        theme = library.get('UniFi')
+        theme.name = name
+        library.save(theme)
+    assert sorted(library.user) == ['A.B', 'A_B (2)', 'A_B (3)']
+    assert len(list((tmp_path / 'zwei').glob('*'))) == 3
 
 
 def test_language_files_follow_portable_data_dir(tmp_path, monkeypatch):
@@ -933,3 +975,53 @@ def test_logging_survives_unwritable_log(monkeypatch, tmp_path):
 
     monkeypatch.setattr(entry.paths, 'log_path', lambda: tmp_path / 'fehlt' / 'x' / 'log.txt')
     entry.setup_logging()
+
+
+def test_stream_close_aborts_a_pending_handshake(monkeypatch):
+    """PR 24 Hinweis zu 20: stop() waehrend des Handshakes schliesst die entstehende Verbindung sofort."""
+    import threading
+
+    from unifi_core import stream as stream_mod
+
+    class Raw:
+        def __init__(self):
+            self.closed = threading.Event()
+            self.sent = []
+
+        def sendall(self, data):
+            self.sent.append(data)
+
+        def recv(self, _n):
+            if not self.closed.wait(5):
+                raise AssertionError('Handshake wurde nicht abgebrochen')
+            raise OSError('geschlossen')
+
+        def close(self):
+            self.closed.set()
+
+        def getpeercert(self, binary_form=False):
+            return b''
+
+    raw = Raw()
+    client = type('C', (), {'api_key': 'k', 'logged_in': True, 'host': 'https://udm', 'site': 'default', 'cookies': [],
+                            'csrf': '', 'verify_mode': 'insecure',
+                            'ssl_context': type('S', (), {'wrap_socket': lambda self, s, server_hostname=None: s})()})()
+    monkeypatch.setattr(stream_mod.socket, 'create_connection', lambda *a, **k: raw)
+    stream = stream_mod.EventStream(client)
+    errors = []
+
+    def run():
+        try:
+            stream.connect()
+        except OSError as exc:
+            errors.append(exc)
+
+    worker = threading.Thread(target=run)
+    worker.start()
+    for _ in range(100):
+        if raw.sent:
+            break
+        threading.Event().wait(0.01)
+    stream.close()
+    worker.join(2)
+    assert not worker.is_alive() and raw.closed.is_set() and stream.sock is None and errors
