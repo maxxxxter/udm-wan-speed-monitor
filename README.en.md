@@ -1,14 +1,26 @@
+<p align="center"><a href="https://radler-labs.de"><img src="assets/readme-banner.png" alt="UDM WAN Speed Monitor 2.0 · Radler Labs" width="100%"></a></p>
+
 # UDM WAN Speed Monitor
 
-[![Download](https://img.shields.io/badge/Download-Latest%20release-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Latest%20release-006fff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-[Deutsch](README.md) · **English** · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Project page](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+[Deutsch](README.md) · **English** · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Project page](https://radler-labs.de)
 
 A Windows desktop app that shows live what is going through the internet lines of your UniFi Dream Machine: download, upload and ping per WAN, which line is active, how much of your plan you use, who the top consumers are and when a line went down. Works with UDM, UDM Pro, UDM SE, UDM Pro Max, UCG and UXG. Free, open source, no account, no cloud.
 
 ![UDM WAN Speed Monitor 2.0](assets/screenshot-2.0-unifi.png)
+
+## Download
+
+**[⬇ Latest release](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+
+- **Installer (MSI)**: installs for your user only, no admin rights needed, with Start menu entry and clean uninstall.
+- **Portable (ZIP)**: unzip and run. Settings and history stay in the "Daten" folder next to the EXE, ideal for a USB stick.
+- **Single EXE**: the program on its own, for scripts and the built-in updater.
+
+The files are not code-signed yet, so Windows SmartScreen may warn on first start: click "More info" and then "Run anyway". Every file can be checked against `SHA256SUMS.txt`.
 
 ## Features
 
@@ -19,13 +31,21 @@ A Windows desktop app that shows live what is going through the internet lines o
 - **Outages and alerts**: Windows notifications for outages, failover, a new public IP or a slow line. Optionally via webhook (ntfy, Discord, Home Assistant) with a one-click test.
 - **Reports**: plan report following the German regulator's criteria, weekly report, availability in %, heatmap by time of day, monthly volume with limit.
 - **Themes**: UniFi (default), metallic Silberpfeil, Neon, Graphite, Light, High contrast, Terminal, Hacker. Build, import and share your own in the theme editor.
+- **Several routers and failover router**: main router plus up to 4 more in one window. Each one runs in parallel or as a standby failover router that reports when it takes over, and can be switched off without deleting it.
+- **Open padlock**: a small padlock appears when a device sends a lot of unencrypted traffic (HTTP, FTP, Telnet, plain mail) to the internet. The app never sees content, only what the UDM's traffic identification reports.
 - **More**: up to 4 routers, login with API key or view-only account, MQTT with Home Assistant discovery, Prometheus endpoint, pin needle, taskbar display, mini window, DNS check, share card, power saver, automatic updates, 11 languages, portable mode, demo mode (`--demo`).
+
+![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![Top consumers expanded](assets/screenshot-2.0-grossverbraucher.png)
 
 ![Silberpfeil theme](assets/screenshot-2.0-silberpfeil.png)
 
 ![Bufferbloat advisor](assets/screenshot-2.0-ratgeber.png)
+
+![Open padlock with explanation](assets/screenshot-2.0-schloss.png)
+
+![Hacker theme with optional character rain](assets/screenshot-2.0-hacker.png)
 
 ## Setup
 
@@ -58,7 +78,7 @@ python -m wanmonitor --demo    # sample data, no router needed
 python -m pytest               # run the tests
 ```
 
-Release EXE: `build_release.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.0` builds the EXE in GitHub Actions and publishes it with checksums.
+Release EXE: `build_release.ps1`, portable ZIP: `build_portable.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.0` builds everything in GitHub Actions and publishes it with checksums.
 
 ## Verify your download
 
@@ -75,3 +95,9 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 ## License
 
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). By the community, for the community: use, change, fork and share the app freely. If you distribute your own version, you must publish its source under the GPL as well and credit the author. Versions up to 1.x were released under CC BY 4.0 and stay that way. Not an official Ubiquiti product.
+
+---
+
+<p align="center"><sub><a href="https://radler-labs.de">~/radler-labs</a> · // originals come in blue. copies come in green.</sub></p>
+
+<!-- Looking for green? Hope springs eternal. 💙 -->

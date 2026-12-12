@@ -1,14 +1,26 @@
+<p align="center"><a href="https://radler-labs.de"><img src="assets/readme-banner.png" alt="UDM WAN Speed Monitor 2.0 · Radler Labs" width="100%"></a></p>
+
 # UDM WAN Speed Monitor
 
-[![Download](https://img.shields.io/badge/Download-Última%20versão-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Última%20versão-006fff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · **Português** · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Página do projeto](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · **Português** · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Página do projeto](https://radler-labs.de)
 
 App de desktop para Windows que mostra ao vivo o que passa pelas linhas de internet da sua UniFi Dream Machine: download, upload e ping por WAN, qual linha está ativa, quanto do plano você usa, quem consome mais e quando uma linha caiu. Funciona com UDM, UDM Pro, UDM SE, UDM Pro Max, UCG e UXG. Grátis, código aberto, sem conta, sem nuvem.
 
 ![UDM WAN Speed Monitor 2.0](assets/screenshot-2.0-unifi.png)
+
+## Download
+
+**[⬇ Última versão](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+
+- **Instalador (MSI)**: instala só para o teu utilizador, sem direitos de administrador, com entrada no menu Iniciar e desinstalação limpa.
+- **Portátil (ZIP)**: descompactar e executar. Definições e histórico ficam na pasta "Daten" ao lado do EXE, ideal para uma pen USB.
+- **EXE isolado**: só o programa, para scripts e para a atualização integrada.
+
+Os ficheiros ainda não estão assinados, por isso o Windows SmartScreen pode avisar no primeiro arranque: clica em "Mais informações" e depois em "Executar mesmo assim". Cada ficheiro pode ser verificado com `SHA256SUMS.txt`.
 
 ## Funções
 
@@ -19,13 +31,21 @@ App de desktop para Windows que mostra ao vivo o que passa pelas linhas de inter
 - **Quedas e alertas**: notificações do Windows em queda, troca de linha, novo IP público ou linha lenta. Opcional via webhook (ntfy, Discord, Home Assistant) com teste em um clique.
 - **Relatórios**: relatório do plano pelos critérios do regulador alemão, relatório semanal, disponibilidade em %, mapa de calor por hora, volume mensal com limite.
 - **Temas**: UniFi (padrão), Silberpfeil metálico, Neon, Grafite, Claro, Alto contraste, Terminal, Hacker. Crie, importe e compartilhe os seus no editor.
+- **Vários routers e router de reserva**: router principal e até mais 4 numa janela. Cada um corre em paralelo ou como router de reserva que avisa quando assume o tráfego, e pode ser desligado sem o apagar.
+- **Cadeado aberto**: aparece um pequeno cadeado quando um dispositivo envia muito tráfego sem encriptação (HTTP, FTP, Telnet, e-mail sem TLS) para a internet. A app nunca vê conteúdos, só o que a identificação de tráfego da UDM indica.
 - **Mais**: até 4 roteadores, login com chave de API ou conta somente leitura, MQTT com descoberta do Home Assistant, endpoint Prometheus, alfinete, indicador na barra de tarefas, mini janela, teste de DNS, cartão para compartilhar, economia de energia, atualizações automáticas, 11 idiomas, modo portátil, modo demo (`--demo`).
+
+![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![Maiores consumidores expandidos](assets/screenshot-2.0-grossverbraucher.png)
 
 ![Tema Silberpfeil](assets/screenshot-2.0-silberpfeil.png)
 
 ![Consultor de bufferbloat](assets/screenshot-2.0-ratgeber.png)
+
+![Cadeado aberto com explicação](assets/screenshot-2.0-schloss.png)
+
+![Tema Hacker com chuva de caracteres opcional](assets/screenshot-2.0-hacker.png)
 
 ## Configuração
 
@@ -75,3 +95,9 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 ## Licença
 
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Da comunidade, para a comunidade: você pode usar, modificar, fazer fork e compartilhar o app livremente. Se distribuir uma versão própria, precisa publicar também o código sob a GPL e citar o autor. As versões até 1.x foram publicadas sob CC BY 4.0 e continuam assim. Não é um produto oficial da Ubiquiti.
+
+---
+
+<p align="center"><sub><a href="https://radler-labs.de">~/radler-labs</a> · // originals come in blue. copies come in green.</sub></p>
+
+<!-- Looking for green? Hope springs eternal. 💙 -->

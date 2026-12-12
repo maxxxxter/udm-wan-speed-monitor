@@ -1,14 +1,26 @@
+<p align="center"><a href="https://radler-labs.de"><img src="assets/readme-banner.png" alt="UDM WAN Speed Monitor 2.0 · Radler Labs" width="100%"></a></p>
+
 # UDM WAN Speed Monitor
 
-[![Download](https://img.shields.io/badge/Download-最新版-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-最新版-006fff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · **日本語** · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [プロジェクトページ](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · **日本語** · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [プロジェクトページ](https://radler-labs.de)
 
 UniFi Dream Machine のインターネット回線を流れるデータをリアルタイムで表示する Windows デスクトップアプリです。WAN ごとのダウンロード、アップロード、Ping、どの回線が使用中か、契約プランの使用率、大量通信デバイス、回線の障害がわかります。UDM、UDM Pro、UDM SE、UDM Pro Max、UCG、UXG に対応。無料、オープンソース、アカウント不要、クラウドなし。
 
 ![UDM WAN Speed Monitor 2.0](assets/screenshot-2.0-unifi.png)
+
+## ダウンロード
+
+**[⬇ 最新版](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+
+- **インストーラー (MSI)**: 現在のユーザーだけにインストール。管理者権限は不要で、スタートメニュー登録ときれいなアンインストールに対応。
+- **ポータブル (ZIP)**: 展開して起動するだけ。設定と履歴は EXE の隣の「Daten」フォルダーに保存され、USB メモリに最適。
+- **単体 EXE**: プログラム本体のみ。スクリプトや内蔵アップデーター向け。
+
+ファイルはまだコード署名されていないため、初回起動時に Windows SmartScreen が警告することがあります。「詳細情報」→「実行」を選んでください。各ファイルは `SHA256SUMS.txt` で確認できます。
 
 ## 機能
 
@@ -19,13 +31,21 @@ UniFi Dream Machine のインターネット回線を流れるデータをリア
 - **障害とアラート**: 障害、フェイルオーバー、新しいパブリック IP、低速回線を Windows 通知で。任意で Webhook（ntfy、Discord、Home Assistant）、ワンクリックテスト付き。
 - **レポート**: ドイツ規制当局の基準によるプランレポート、週次レポート、稼働率 %、時間帯別ヒートマップ、上限付き月間通信量。
 - **テーマ**: UniFi（標準）、メタリックな Silberpfeil、Neon、Graphite、ライト、ハイコントラスト、Terminal、Hacker。エディターで作成、インポート、共有。
+- **複数ルーターと予備ルーター**: メインルーターに加えて最大 4 台を 1 つの画面に。各ルーターは並行監視か、切り替わったときに通知する予備ルーターとして動作し、削除せずにオフにできます。
+- **開いた錠前**: デバイスが暗号化されていない通信 (HTTP、FTP、Telnet、TLS なしのメール) を大量にインターネットへ送ると小さな錠前が表示されます。アプリは内容を見ず、UDM のトラフィック識別の結果だけを使います。
 - **その他**: 最大 4 台のルーター、API キーまたは閲覧のみアカウントでログイン、Home Assistant 自動検出付き MQTT、Prometheus エンドポイント、ピン、タスクバー表示、ミニウィンドウ、DNS チェック、結果カード、省電力、自動更新、11 言語、ポータブルモード、デモモード（`--demo`）。
+
+![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![大量通信デバイスを展開](assets/screenshot-2.0-grossverbraucher.png)
 
 ![Silberpfeil テーマ](assets/screenshot-2.0-silberpfeil.png)
 
 ![Bufferbloat アドバイザー](assets/screenshot-2.0-ratgeber.png)
+
+![説明付きの開いた錠前](assets/screenshot-2.0-schloss.png)
+
+![文字の雨 (オフ可) 付きの Hacker テーマ](assets/screenshot-2.0-hacker.png)
 
 ## 設定方法
 
@@ -75,3 +95,9 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 ## ライセンス
 
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter)。コミュニティから、コミュニティのために：自由に使用、改変、フォーク、共有できます。独自版を配布する場合は、そのソースも GPL で公開し、作者を明記してください。1.x までのバージョンは CC BY 4.0 で公開されており、そのままです。Ubiquiti の公式製品ではありません。
+
+---
+
+<p align="center"><sub><a href="https://radler-labs.de">~/radler-labs</a> · // originals come in blue. copies come in green.</sub></p>
+
+<!-- Looking for green? Hope springs eternal. 💙 -->

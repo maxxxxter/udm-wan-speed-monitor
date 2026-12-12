@@ -1,16 +1,29 @@
+<p align="center"><a href="https://radler-labs.de"><img src="assets/readme-banner.png" alt="UDM WAN Speed Monitor 2.0 · Radler Labs" width="100%"></a></p>
+
 # UDM WAN Speed Monitor
 
-[![Download](https://img.shields.io/badge/Download-Neueste%20Version-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Neueste%20Version-006fff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Test und Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-blue)](LICENSE)
 
-**Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Projektseite](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+**Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh.md) · [Projektseite](https://radler-labs.de)
 
 Desktop-App für Windows, die live zeigt, was über die Internetleitungen deiner UniFi Dream Machine läuft:
 Download, Upload und Ping je WAN, welche Leitung gerade aktiv ist, wie viel vom gebuchten Tarif du nutzt
 und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro Max, UCG und UXG.
 
 ![UDM WAN Speed Monitor 2.0, Theme UniFi](assets/screenshot-2.0-unifi.png)
+
+## Download
+
+**[⬇ Neueste Version](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+
+- **Installer (MSI)**: installiert nur für deinen Benutzer, ohne Administratorrechte, mit Startmenü-Eintrag und sauberer Deinstallation.
+- **Portabel (ZIP)**: entpacken und starten. Einstellungen und Verlauf bleiben im Ordner „Daten“ neben der EXE, ideal für den USB-Stick.
+- **Einzelne EXE**: nur das Programm, für Skripte und die eingebaute Update-Funktion.
+
+Die Dateien sind noch nicht signiert. Windows SmartScreen kann deshalb beim ersten Start warnen: „Weitere Informationen“
+und dann „Trotzdem ausführen“ klicken. Jede Datei lässt sich mit `SHA256SUMS.txt` prüfen.
 
 ## Neu in 2.0
 
@@ -48,8 +61,12 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Tarif-Bericht** als HTML nach den Kriterien der Bundesnetzagentur (ersetzt nicht die offizielle Breitbandmessung).
 - **Volumen pro Monat** mit Limit und Warnung bei 80 und 100 %, Abrechnungstag einstellbar.
 - **Taskleisten-Anzeige** mit Live-Werten direkt neben der Uhr.
-- **Mehrere Router** (bis zu 4) in einem Fenster.
-- **Home Assistant (MQTT mit Auto-Discovery)** und **Prometheus**-Endpunkt für Grafana.
+- **Mehrere Router und Ausfall-Router**: Hauptrouter plus bis zu 4 weitere in einem Fenster. Jeder läuft parallel mit
+  oder als Ausfall-Router in Bereitschaft, der meldet, wenn er übernimmt. Abschaltbar, ohne ihn zu löschen.
+- **Offenes Schloss**: Schickt ein Gerät viel unverschlüsselten Verkehr ins Internet (HTTP, FTP, Telnet, Mail ohne TLS),
+  erscheint unten rechts und am Gerät ein kleines Schloss mit Erklärung. Die App sieht keine Inhalte, nur was die
+  Verkehrserkennung der UDM meldet.
+- **Home Assistant (MQTT mit Auto-Discovery, auf Wunsch per TLS)** und **Prometheus**-Endpunkt für Grafana.
 - **Pin-Nadel** in der Titelleiste: Fenster vorne halten oder nach hinten schicken.
 - **Theme „Silberpfeil“** in gebürstetem Metall.
 - **Verfügbarkeit und Ausfall-Liste**, **Heatmap nach Tageszeit** (wann ist die Leitung langsam?).
@@ -62,6 +79,8 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 - **Demo-Modus** zum Ausprobieren ohne Router: `udm-wan-speed-monitor-2.0.0.exe --demo`
 
 Großverbraucher aufgeklappt:
+
+![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![Großverbraucher](assets/screenshot-2.0-grossverbraucher.png)
 
@@ -77,6 +96,14 @@ Bufferbloat-Ratgeber und Heatmap:
 
 ![Bufferbloat-Ratgeber](assets/screenshot-2.0-ratgeber.png)
 ![Heatmap nach Tageszeit](assets/screenshot-2.0-heatmap.png)
+
+Offenes Schloss mit Erklärung:
+
+![Offenes Schloss](assets/screenshot-2.0-schloss.png)
+
+Theme „Hacker“ mit abschaltbarem Zeichenregen:
+
+![Theme Hacker](assets/screenshot-2.0-hacker.png)
 
 ## Einrichtung
 
@@ -94,7 +121,8 @@ werden automatisch übernommen.
 - Alle Messwerte bleiben in einer SQLite-Datei auf deinem PC. Kein Konto, keine Cloud, keine Telemetrie.
 - Ins Internet gehen nur: der Ping zum eingestellten Ziel und die Update-Prüfung bei GitHub (abschaltbar).
 - Webhook, MQTT, Prometheus und DNS-Check laufen nur, wenn du sie selbst einschaltest.
-- Diagnose-Export und Einstellungs-Export enthalten nie Passwort oder API-Schlüssel.
+- Diagnose-Export und Einstellungs-Export enthalten nie Passwort, API-Schlüssel oder Webhook-Adresse.
+- Zum Router geht die App nur per HTTPS und prüft dessen Zertifikat.
 
 ## Übersetzen
 
@@ -132,8 +160,8 @@ python -m wanmonitor           # oder: python app.py
 python -m wanmonitor --demo    # Beispieldaten ohne Router
 ```
 
-Tests: `pip install pytest` und `python -m pytest`. Release-EXE: `build_release.ps1`, MSI: `build_msi.ps1`.
-Ein Git-Tag `v2.0.0` baut die EXE in GitHub Actions und legt sie mit Prüfsummen als Release an.
+Tests: `pip install pytest` und `python -m pytest`. Release-EXE: `build_release.ps1`, portables ZIP: `build_portable.ps1`,
+MSI: `build_msi.ps1`. Ein Git-Tag `v2.0.0` baut alles in GitHub Actions und legt es mit Prüfsummen als Release an.
 
 ## Aufbau
 
@@ -161,3 +189,9 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter). Von der Community, für die Community: Du darfst die App frei nutzen, ändern,
 forken und weitergeben. Wer eine eigene Version verteilt, muss deren Quellcode ebenfalls unter der GPL offenlegen
 und den Urheber nennen. Versionen bis 1.x wurden unter CC BY 4.0 veröffentlicht und bleiben es.
+
+---
+
+<p align="center"><sub><a href="https://radler-labs.de">~/radler-labs</a> · // originals come in blue. copies come in green.</sub></p>
+
+<!-- Looking for green? Hope springs eternal. 💙 -->

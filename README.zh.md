@@ -1,14 +1,26 @@
+<p align="center"><a href="https://radler-labs.de"><img src="assets/readme-banner.png" alt="UDM WAN Speed Monitor 2.0 · Radler Labs" width="100%"></a></p>
+
 # UDM WAN Speed Monitor
 
-[![Download](https://img.shields.io/badge/Download-最新版本-00c853?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-最新版本-006fff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
 [![Build](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml/badge.svg)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **繁體中文** · [專案頁面](https://maxxxxter.github.io/udm-wan-speed-monitor/)
+[Deutsch](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Português](README.pt.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **繁體中文** · [專案頁面](https://radler-labs.de)
 
 即時顯示 UniFi Dream Machine 網路線路流量的 Windows 桌面應用程式：每條 WAN 的下載、上傳與 Ping，哪條線路正在使用、方案用了多少、誰用最多流量，以及線路何時中斷。支援 UDM、UDM Pro、UDM SE、UDM Pro Max、UCG 與 UXG。免費、開放原始碼、免帳號、無雲端。
 
 ![UDM WAN Speed Monitor 2.0](assets/screenshot-2.0-unifi.png)
+
+## 下載
+
+**[⬇ 最新版本](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+
+- **安裝程式 (MSI)**: 只為目前的使用者安裝，不需要系統管理員權限，含開始功能表項目與乾淨的解除安裝。
+- **可攜版 (ZIP)**: 解壓縮即可執行。設定與歷史記錄存在 EXE 旁的「Daten」資料夾，適合放在隨身碟。
+- **單一 EXE**: 只有程式本身，供指令碼與內建更新使用。
+
+檔案尚未進行程式碼簽章，因此首次啟動時 Windows SmartScreen 可能會警告：請按「其他資訊」再按「仍要執行」。每個檔案都可用 `SHA256SUMS.txt` 驗證。
 
 ## 功能
 
@@ -19,13 +31,21 @@
 - **中斷與警示**: 中斷、切換、新公用 IP 或線路過慢時發出 Windows 通知。可選 Webhook（ntfy、Discord、Home Assistant），附一鍵測試。
 - **報告**: 依德國主管機關標準的方案報告、每週報告、可用率 %、各時段熱圖、含上限的每月流量。
 - **主題**: UniFi（預設）、金屬感 Silberpfeil、Neon、Graphite、淺色、高對比、Terminal、Hacker。可在編輯器中建立、匯入與分享。
+- **多台路由器與備援路由器**: 主路由器再加最多 4 台，集中在同一視窗。每台可平行監看，或作為接手時會通知的備援路由器，也能停用而不必刪除。
+- **開啟的鎖**: 當裝置向網際網路傳送大量未加密流量（HTTP、FTP、Telnet、未加密郵件）時，會出現一個小鎖。App 從不查看內容，只使用 UDM 流量識別回報的結果。
 - **更多**: 最多 4 台路由器，以 API 金鑰或僅檢視帳號登入，含 Home Assistant 自動探索的 MQTT、Prometheus 端點、圖釘、工作列顯示、迷你視窗、DNS 檢查、結果卡、省電、自動更新、11 種語言、可攜模式、示範模式（`--demo`）。
+
+![Mini · simple · standard · full](assets/readme-modes.png)
 
 ![展開大流量裝置](assets/screenshot-2.0-grossverbraucher.png)
 
 ![Silberpfeil 主題](assets/screenshot-2.0-silberpfeil.png)
 
 ![Bufferbloat 顧問](assets/screenshot-2.0-ratgeber.png)
+
+![附說明的開啟的鎖](assets/screenshot-2.0-schloss.png)
+
+![可關閉字元雨的 Hacker 佈景主題](assets/screenshot-2.0-hacker.png)
 
 ## 設定
 
@@ -75,3 +95,9 @@ Get-FileHash .\udm-wan-speed-monitor-2.0.0.exe -Algorithm SHA256
 ## 授權
 
 **GPL-3.0-or-later**, © [Radler Labs](https://radler-labs.de) (Maxxter)。來自社群，回饋社群：你可以自由使用、修改、分支與分享。若散布自己的版本，也必須以 GPL 公開其原始碼並標明作者。1.x 以前的版本以 CC BY 4.0 發布，維持不變。非 Ubiquiti 官方產品。
+
+---
+
+<p align="center"><sub><a href="https://radler-labs.de">~/radler-labs</a> · // originals come in blue. copies come in green.</sub></p>
+
+<!-- Looking for green? Hope springs eternal. 💙 -->
