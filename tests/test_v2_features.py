@@ -325,6 +325,7 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     assert weak['tls_mode'] == current['tls_mode'] and weak['password'] == 'pw'
     assert cfg.normalize_host_key('https://UDM.local/TenantA') != cfg.normalize_host_key('https://udm.local/tenanta')
     assert cfg.normalize_host_key('UDM.local') == cfg.normalize_host_key('https://udm.local/')
+    assert cfg.normalize_host_key('https://router.example?Tenant=A') != cfg.normalize_host_key('https://router.example?Tenant=a')
 
     # Export ohne Webhook-Token
     target = tmp_path / 'e.json'

@@ -255,10 +255,12 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
 
 def normalize_host_key(host: Any) -> str:
     """Vergleichsschluessel: Hostname und Port ohne Gross/Klein, Pfad unveraendert, Schema egal (es gilt immer HTTPS)."""
-    text = str(host or '').strip().rstrip('/')
-    rest = text.split('://', 1)[-1]
-    netloc, _, path = rest.partition('/')
-    return netloc.lower() + ('/' + path if path else '')
+    from urllib.parse import urlsplit
+    text = str(host or '').strip()
+    parts = urlsplit(text if '://' in text else 'https://' + text)
+    path = parts.path.rstrip('/')
+    return (parts.netloc.lower() + path + ('?' + parts.query if parts.query else '')
+            + ('#' + parts.fragment if parts.fragment else ''))
 
 
 def plan_for(config: dict[str, Any], wan: int, direction: str) -> float:
