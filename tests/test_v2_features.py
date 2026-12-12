@@ -326,6 +326,9 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     assert cfg.normalize_host_key('https://UDM.local/TenantA') != cfg.normalize_host_key('https://udm.local/tenanta')
     assert cfg.normalize_host_key('UDM.local') == cfg.normalize_host_key('https://udm.local/')
     assert cfg.normalize_host_key('https://router.example?Tenant=A') != cfg.normalize_host_key('https://router.example?Tenant=a')
+    assert cfg.normalize_host_key('https://r.example/Tenant/?x=1') != cfg.normalize_host_key('https://r.example/Tenant?x=1')
+    assert cfg.normalize_host_key('https://r.example/Tenant?') != cfg.normalize_host_key('https://r.example/Tenant')
+    assert cfg.normalize_host_key('HTTP://R.Example') == cfg.normalize_host_key('r.example')
 
     # Export ohne Webhook-Token
     target = tmp_path / 'e.json'

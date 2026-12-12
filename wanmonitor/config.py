@@ -254,13 +254,13 @@ def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
 
 
 def normalize_host_key(host: Any) -> str:
-    """Vergleichsschluessel: Hostname und Port ohne Gross/Klein, Pfad unveraendert, Schema egal (es gilt immer HTTPS)."""
-    from urllib.parse import urlsplit
-    text = str(host or '').strip()
-    parts = urlsplit(text if '://' in text else 'https://' + text)
-    path = parts.path.rstrip('/')
-    return (parts.netloc.lower() + path + ('?' + parts.query if parts.query else '')
-            + ('#' + parts.fragment if parts.fragment else ''))
+    """Vergleichsschluessel: genau die Adresse, aus der der Client seine Anfragen baut. Nur der Hostname
+    ist unabhaengig von Gross/Klein; jeder andere Unterschied (Pfad, Slash, Query) gilt als anderes Ziel."""
+    from unifi_core.client import normalize_host
+    url = normalize_host(str(host or ''))
+    rest = url[len('https://'):]
+    cut = min([k for k in (rest.find('/'), rest.find('?'), rest.find('#')) if k >= 0], default=len(rest))
+    return 'https://' + rest[:cut].lower() + rest[cut:]
 
 
 def plan_for(config: dict[str, Any], wan: int, direction: str) -> float:
