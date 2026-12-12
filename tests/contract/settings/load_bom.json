@@ -1,0 +1,26 @@
+{
+  "description": "config.json mit BOM (z. B. aus dem Windows-Editor): wird gelesen, Passwort im Entwicklerformat dev: entschluesselt.",
+  "input": {
+    "mode": "load_file",
+    "keys": [
+      "host",
+      "username",
+      "password",
+      "units",
+      "theme"
+    ],
+    "file_b64": "77u/eyJob3N0IjogIjE5Mi4xNjguMS4xIiwgInVzZXJuYW1lIjogIm1vbml0b3IiLCAicGFzc3dvcmRfZW5jcnlwdGVkIjogImRldjo2NzY1Njg2NTY5NmQiLCAidGhlbWUiOiAiSGVsbCJ9"
+  },
+  "expected": {
+    "config": {
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "password": "geheim",
+      "units": "bits",
+      "theme": "Hell"
+    },
+    "files": [
+      "config.json"
+    ]
+  }
+}

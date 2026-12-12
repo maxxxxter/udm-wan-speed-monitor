@@ -1,0 +1,26 @@
+{
+  "description": "Kaputtes JSON: Standardwerte, die Datei wird als config.json.broken-<Zeit> beiseitegelegt, nicht ueberschrieben.",
+  "input": {
+    "mode": "load_file",
+    "keys": [
+      "host",
+      "username",
+      "password",
+      "units",
+      "theme"
+    ],
+    "file_b64": "eyJob3N0IjogIjE5Mi4xNjguMS4xIiw="
+  },
+  "expected": {
+    "config": {
+      "host": "",
+      "username": "",
+      "password": "",
+      "units": "bits",
+      "theme": "UniFi"
+    },
+    "files": [
+      "config.json.broken-ZEIT"
+    ]
+  }
+}

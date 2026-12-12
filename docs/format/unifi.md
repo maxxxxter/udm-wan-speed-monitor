@@ -1,7 +1,13 @@
 # UniFi: was gelesen wird
 
-Die App liest nur. Mit Ausnahme der experimentellen Speedtest-Bremse (eine vorhandene Traffic-Regel ein- und
-ausschalten) schreibt sie nichts auf dem Router. Ein Nur-Anzeigen-Konto oder ein API-Schlüssel reicht.
+Die App liest fast nur. Zwei Dinge schreiben auf dem Router:
+
+- der Speedtest der UDM, den die App auf Wunsch oder nach Plan startet (`POST …/cmd/devmgr` mit
+  `{"cmd": "speedtest"}`, Stand über `{"cmd": "speedtest-status"}`),
+- die experimentelle Speedtest-Bremse (eine vorhandene Traffic-Regel ein- und ausschalten).
+
+Für die reine Anzeige reicht ein Nur-Anzeigen-Konto oder ein API-Schlüssel. Ob ein Nur-Anzeigen-Konto den
+Speedtest starten darf, hängt von der UniFi-Version ab; schlägt es fehl, meldet die App das und misst nicht.
 
 ## Verbindung
 
@@ -25,7 +31,8 @@ ausschalten) schreibt sie nichts auf dem Router. Ein Nur-Anzeigen-Konto oder ein
 | `/proxy/network/api/s/<site>/stat/sta` | Geräte für die Großverbraucher-Liste |
 | `/proxy/network/api/s/<site>/stat/stadpi` (`{"type": "by_app"}`) | Verkehr nach App, für das offene Schloss |
 | `/proxy/network/wss/s/<site>/events?clients=v2` | WebSocket, `device:sync`/`device:update` für Echtzeitwerte |
-| `/proxy/network/v2/api/site/<site>/trafficrules` | nur Speedtest-Bremse (experimentell) |
+| `/proxy/network/api/s/<site>/cmd/devmgr` | Speedtest starten und abfragen (schreibt) |
+| `/proxy/network/v2/api/site/<site>/trafficrules` | nur Speedtest-Bremse (experimentell, schreibt) |
 
 Lehnt der Router die klassischen Endpunkte für einen API-Schlüssel mit 401/403 ab, nutzt die App die offizielle
 Integration-API (`/proxy/network/integration/v1/sites`, `…/devices`, `…/devices/<id>/statistics/latest`).
@@ -46,9 +53,10 @@ Weg 1, strukturiert (Fall `unifi/udm_pro_max`):
    - Download: `rx_bytes-r`, `download_bps`, `xput_down`, `rx_rate`, `wan_rx_bps`, `throughput_down`
    - Upload: `tx_bytes-r`, `upload_bps`, `xput_up`, `tx_rate`, `wan_tx_bps`, `throughput_up`
 
-   Umrechnung nach Schlüsselname: `…bytes-r` ×8, `…kbps` ×1000, `…mbps` und `xput…` ×10⁶, sonst unverändert.
-   Text wie `"12 ms"` wird gelesen, negative Werte nicht. Fehlt bei der aktiven Leitung eine Rate, kommt sie aus
-   `uplink`, dann aus `stat/health`.
+   Umrechnung nach Schlüsselname: `…bytes-r` ×8, `…kbps` ×1000, `…mbps` und `xput…` ×10⁶, sonst unverändert. Keiner der Schlüssel oben endet heute auf `kbps`; die Regel gilt für künftige Namen.
+   Text wie `"12 ms"` wird gelesen, negative Werte nicht. Fehlt bei der aktiven Leitung eine Rate oder ist sie 0,
+   kommt sie aus `uplink`, dann aus `stat/health`. Auch 0 zählt hier als fehlend, eine echte 0 der aktiven
+   Leitung wird also vom nächsten Wert ersetzt (Fall `unifi/zero_fallback`).
 5. Online:
    - `last_wan_status[WAN…]`, dann `last_wan_interfaces[WAN…]`, dann `up` der Leitung.
    - Als online gelten Text `online`, `ok`, `up`, `connected`, `active`. Als offline gelten `offline`, `down`,
@@ -56,13 +64,19 @@ Weg 1, strukturiert (Fall `unifi/udm_pro_max`):
    - In Objekten zählen `alive`, `up`, `online`, `status`.
 6. Ping in ms: `latency`, `latency_ms`, `latency_average`, `avg_latency`, `ping`, `ping_ms`, `rtt`, `rtt_ms`, bei
    Objekten `avg` bzw. `value`. Gesucht wird in der Leitung, dann in `uptime_stats[WAN…]`, bei der aktiven Leitung
-   dann in `uplink` und `stat/health`.
+   dann in `uplink` und `stat/health`. Ein Ping von 0 gilt dabei wie bei den Raten als fehlend.
 7. Anbieter: `geo_info[WAN…].isp_name`, dann `isp_name` der Leitung, bei der aktiven dann aus `stat/health`.
 
 Weg 2, Heuristik aus 1.x (Fall `unifi/legacy_nested`): Findet Weg 1 nichts, werden alle Objekte in beliebiger
-Tiefe nach Bezeichnungen wie `WAN2`, `Internet 2`, `uplink_2` durchsucht. Gewertet werden die Felder `wan_name`,
-`name`, `display_name`, `ifname`, `interface` u. a., zuletzt der Schlüssel im Elternobjekt. Gibt es mehrere
-Treffer, gewinnt der mit der größten Summe aus Download und Upload. Ganz zuletzt dient `stat/health` allein als
+Tiefe nach Bezeichnungen wie `WAN2`, `Internet 2`, `uplink_2` durchsucht. Je Objekt wird das erste Feld dieser Reihenfolge
+genommen, dessen Text passt: `wan_name`, `name`, `display_name`, `ifname`, `interface`, `port_name`, `network`,
+`role`, `target`, `key`, `uplink`, `uplink_name`, `link_name`, `wan_role`, `type`, zuletzt der Schlüssel im
+Elternobjekt. Zum Vergleich werden Kleinbuchstaben genommen und `_`, `-` und Leerzeichen entfernt; der Text muss
+dann ganz `wan<n>`, `internet<n>` oder `uplink<n>` sein, mit n ≥ 1. Gezählt wird ein Objekt nur mit Rate oder
+Ping. Durchsucht wird `stat/health` vor `stat/device`, Objekte vor ihren Kindern, Schlüssel und Listen in ihrer
+Reihenfolge. Gibt es mehrere Treffer für dieselbe Nummer, gewinnt der mit der größeren Summe aus Download und
+Upload; bei Gleichstand bleibt der erste. Hat der Gewinner keinen Ping, wird der Ping eines anderen Treffers
+übernommen. Die Leitungen werden nach Nummer sortiert ausgegeben. Ganz zuletzt dient `stat/health` allein als
 WAN 1 (Fall `unifi/health_only`).
 
 Ergebnis je Leitung: `index`, `down_bps`, `up_bps`, `latency_ms` (oder null), `online` und `active` (je

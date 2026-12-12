@@ -21,7 +21,8 @@ ergänzen und **darf** vorhandene Namen, Einheiten und Bedeutungen nicht ändern
 - Alle Metriken sind `gauge`, mit `# HELP` und `# TYPE`. Eine Metrik ohne einen einzigen Wert fehlt ganz.
 - `wan` ist die WAN-Nummer (z. B. `302`). In `name` werden `\` und `"` maskiert, Zeilenumbrüche werden zu
   Leerzeichen.
-- Zahlen: ganze Werte ohne Komma (`912345678`), sonst die kürzeste exakte Dezimalform (`0.5`, `31.25`).
+- Zahlen: ganze Werte mit Betrag unter 10¹⁵ ohne Komma (`912345678`), alle anderen in der kürzesten Form, die
+  denselben double ergibt (`0.5`, `31.25`, `1000000000000000.0`, `1e+20`), also Pythons `repr(float)`.
   Bis 2.0.7 wurde auf 6 Stellen gerundet (`9.12346e+08`).
 - Hat eine Leitung keine frischen Werte (`stale`), gelten Raten 0, Ping fehlt, `online` und `active` sind 0.
 
@@ -33,8 +34,15 @@ Schalter. Präfix Standard `udm_wan` (`/` am Rand entfernt).
 | Thema | Inhalt | retain |
 |---|---|---|
 | `<prefix>/status` | `online`, als Last Will `offline` | ja |
-| `<prefix>/state` | JSON, höchstens alle 5 s | nein |
-| `homeassistant/sensor/<node>/<key>/config` | Discovery, einmal je Leitung | ja |
+| `<prefix>/state` | JSON, regulär höchstens alle 5 s | nein |
+| `homeassistant/sensor/<node>/<key>/config` | Discovery | ja |
+
+- Der Zustand geht höchstens alle 5 s raus (nach jeder Messung geprüft, dazwischen verworfen). Der Code kennt einen
+  Schalter `force` ohne diese Pause; heute nutzt ihn keine Stelle der App.
+- Hängt die Verbindung, zählt nur der neueste Zustand; ältere werden verworfen.
+- Discovery geht für alle Leitungen raus, sobald eine Leitung zum ersten Mal auftaucht, und nach jeder neuen
+  Verbindung zum Broker erneut für alle.
+- Ohne Zustand schickt die App alle 30 s ein `PINGREQ`.
 
 `<node>` ist das Präfix mit `_` statt `/`. Zustand:
 
@@ -57,6 +65,24 @@ Discovery legt je Leitung `wan<n>_down`, `wan<n>_up`, `wan<n>_ping` an, dazu `lo
   sonst `default`) und `Tags: globe_with_meridians`.
 - Sonst JSON: `{"title", "message", "wan", "level", "content", "source": "udm-wan-speed-monitor"}`. Dabei ist
   `content` = `**Titel**\nText` (für Discord), `level` ist `info`, `warning` oder `error`.
+
+## CSV-Export
+
+Menü „Verlauf exportieren“ (Fälle `history/day`, `history/dst_berlin`, Abfragen `export_samples_csv` und
+`export_events_csv`). Für beide Dateien gilt:
+
+- UTF-8 mit BOM, Trennzeichen `;`, Zeilenende `\r\n`, Felder mit `;`, `"` oder Zeilenumbruch in `"…"` mit
+  verdoppeltem `"` (Pythons `csv`-Standard).
+- Zeit als `JJJJ-MM-TT hh:mm:ss` in Ortszeit des PCs, Dezimalkomma, keine Tausendertrennung.
+
+Messwerte: Kopf `Zeit;WAN;Download Mbit/s;Upload Mbit/s;Ping ms`, je Block eine Zeile, sortiert nach Zeit und dann
+WAN. Raten in Mbit/s mit 3 Nachkommastellen, Ping mit 1, ein fehlender Ping bleibt leer.
+
+Ereignisse: Kopf `Beginn;Ende;Dauer s;WAN;Art;Details`, alle Ereignisse, älteste zuerst. Ende und Dauer bleiben bei
+offenen Ereignissen leer, Dauer in ganzen Sekunden (gerundet zur geraden Zahl bei ,5).
+
+Die HTML-Berichte (Wochenbericht, Tarif-Bericht als Datei) sind Darstellung, nicht Vertrag. Ihre Rechenregeln
+schon: Der Tarif-Check steht im Fall `logic/tarif_report`.
 
 ## Anzeigeformate
 
@@ -81,5 +107,6 @@ Weitere Regeln mit eigenen Fällen:
 - `logic/bufferbloat`: Note aus dem Anstieg des Pings unter Last. Unter 5 ms A+, unter 30 A, unter 60 B,
   unter 200 C, unter 400 D, sonst F.
 - `logic/period_start`: Stichtag 1 bis 28. Vom Stichtag bis zum Tag davor im Folgemonat.
-- `logic/classify`: Anteil an der Referenz (Tarif oder aktuelle Leitung), Blitz ab 50 %. Die Flamme erscheint
+- `logic/classify`: Anteil an der Referenz (Tarif oder aktuelle Leitung). Der Blitz erscheint ab 50 % Anteil,
+  und nur wenn das Gerät zugleich mindestens `heavy_min_mbps` verbraucht. Die Flamme erscheint
   ab `heavy_share_pct` und `heavy_min_mbps`, groß auf Platz 1, sonst klein.

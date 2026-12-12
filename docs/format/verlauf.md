@@ -24,7 +24,7 @@ CREATE TABLE consumers (day TEXT NOT NULL, name TEXT NOT NULL, bytes REAL NOT NU
 | `events` | Ereignisse, siehe unten | 400 Tage |
 | `observed` | beobachtete Sekunden je Tag und Leitung | unbegrenzt |
 | `volume` | Byte je Tag und Leitung (Download, Upload) | 400 Tage |
-| `quality` | eigener Ping je Minute (`ts` auf volle Minute abgerundet): Laufzeit und Jitter in ms, Verlust in % | `history_days` |
+| `quality` | eigener Ping je Minute (`ts` auf volle Minute abgerundet): Laufzeit und Jitter in ms, Verlust in %. Kommt in derselben Minute ein weiterer Wert, ersetzt er den vorigen (`INSERT OR REPLACE`). | `history_days` |
 | `consumers` | geschätzte Byte je Tag und Gerätename | 60 Tage |
 
 ## Schreiben von Messwerten

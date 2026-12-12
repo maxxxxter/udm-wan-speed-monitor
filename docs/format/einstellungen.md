@@ -7,7 +7,7 @@ zuerst `config.tmp`, dann ersetzt sie `config.json`.
 
 Jede Fassung **muss** beim Lesen genau so normalisieren (Fälle `settings/empty`, `settings/clamp_and_types`):
 
-1. Ist die Datei kein gültiges JSON oder kein Objekt, gelten die Standardwerte, und die Datei wird als
+1. Ein BOM am Anfang wird toleriert (Fall `settings/load_bom`). Ist die Datei kein gültiges JSON oder kein Objekt (Fälle `settings/load_broken_json`, `settings/load_not_object`), gelten die Standardwerte, und die Datei wird als
    `config.json.broken-…` beiseitegelegt. War sie nur vorübergehend nicht lesbar (gesperrt), bleibt sie liegen.
    Sie wird erst vor dem nächsten Speichern gesichert.
 2. Unbekannte Schlüssel fallen weg.
@@ -182,4 +182,8 @@ Import (Fälle `settings/import_*`):
 - `tls_mode` wird **nie** importiert: Ein Import darf die Zertifikatsprüfung nicht abschwächen.
 - `routers` und `router_next_id` bleiben die des PCs. Leitungseinstellungen weiterer Router werden über
   (Adresse, Name, Site) auf die hiesigen Kennungen umgeschrieben, nur bei eindeutiger Zuordnung. Leitungen von
-  Routern, die es hier nicht gibt, fallen weg.
+  Routern, die es hier nicht gibt, fallen weg. Hiesige Router ohne eindeutiges Gegenstück in der Datei behalten
+  ihre bisherigen Leitungseinstellungen (Fall `settings/import_router_mapping`).
+- `visible_wans` wird nur übernommen, wenn sich jede Nummer abbilden lässt und jeder hiesige Router ein Gegenstück
+  hat; dann ohne Doppelte und aufsteigend sortiert (Fall `settings/import_router_mapping_full`). Sonst bleibt die
+  Auswahl des PCs.

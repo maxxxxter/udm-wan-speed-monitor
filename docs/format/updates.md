@@ -21,16 +21,21 @@ Fälle `updates/release_newer`, `updates/release_not_newer`.
 
 ## Prüfen
 
-1. Fehlt EXE, `SHA256SUMS.txt` oder `SHA256SUMS.txt.sig`: kein Update.
-2. `SHA256SUMS.txt.sig` ist die base64-Darstellung (ohne Zeilenumbruch, ein abschließendes `\n` ist erlaubt) einer
-   Ed25519-Signatur (RFC 8032, rein, ohne Vorab-Hash) über die **unveränderten Bytes** von `SHA256SUMS.txt`.
+1. Fehlt EXE, `SHA256SUMS.txt` oder `SHA256SUMS.txt.sig`, wird das Update trotzdem angezeigt (die Version ist neuer),
+   aber das Herunterladen bricht mit einer Meldung ab. Installiert wird nichts.
+2. `SHA256SUMS.txt.sig` ist die base64-Darstellung einer Ed25519-Signatur. Leerraum am Anfang und Ende der Datei
+   (Leerzeichen, `\r`, `\n`) wird entfernt, Leerraum mitten in der Signatur macht sie ungültig. Es ist eine
+   Ed25519-Signatur (RFC 8032, rein, ohne Vorab-Hash) über die **unveränderten Bytes** von `SHA256SUMS.txt`. Unter Windows erzeugt
+   hat die Datei Zeilenenden `\r\n`; diese sind Teil der signierten Bytes und dürfen vor dem Prüfen nicht
+   umgewandelt werden.
    Gültig ist sie, wenn sie unter mindestens einem vertrauten öffentlichen Schlüssel stimmt.
 3. In `SHA256SUMS.txt` je Zeile `<64 Hex-Zeichen> <Name>`, getrennt durch Leerraum, `*` vor dem Namen erlaubt.
    Der Name muss exakt dem EXE-Namen entsprechen (Groß- und Kleinschreibung zählt). Fall `updates/sums_lookup`.
 4. Die SHA-256-Summe der geladenen EXE muss gleich sein, sonst wird die Datei gelöscht.
 
 Fälle: `updates/signature_release_2_0_7` (die echte Signatur von 2.0.7), `updates/signature_tampered`,
-`updates/rfc8032_*` (Testvektoren aus RFC 8032, Abschnitt 7.1).
+`updates/rfc8032_*` (Testvektoren aus RFC 8032, Abschnitt 7.1), `updates/signature_crlf_*` und
+`updates/signature_inner_space` (mit einem Testschlüssel, Seed 00…1f, nur in diesen Fällen vertraut).
 
 ## Vertraute Schlüssel
 

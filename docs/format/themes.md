@@ -13,18 +13,18 @@ wird ein BOM toleriert. Die App schreibt sie mit Einrückung 2 und `"schema": 1`
 | `dark` | bool | sonst wie Fallback |
 | `colors` | Objekt | je Farbschlüssel (unten) nur `#rrggbb`, wird kleingeschrieben. Fehlende oder ungültige Farben kommen vom Fallback. |
 | `font` | text | eine von: Segoe UI, Segoe UI Variable Display, Bahnschrift, Consolas, Cascadia Mono, Martian Mono, Arial, Verdana. Sonst Fallback. |
-| `number_scale` | Zahl | 0,6 bis 1,8, sonst 1,0 |
+| `number_scale` | Zahl | in 0,6 bis 1,8 gesetzt (5 → 1,8), keine Zahl → 1,0 |
 | `graph_style` | text | `area`, `line`, `bars`, sonst Fallback |
 | `finish` | text | `flat`, `metal`, sonst `flat` |
-| `line_width` | Zahl | 1 bis 6, sonst Fallback |
-| `grid_lines` | Zahl | 0 bis 10, abgeschnitten auf ganze Zahl, sonst 4 |
+| `line_width` | Zahl | in 1 bis 6 gesetzt, keine Zahl → Fallback |
+| `grid_lines` | Zahl | in 0 bis 10 gesetzt, abgeschnitten auf ganze Zahl, keine Zahl → 4 |
 | `show_axis`, `show_plan_line`, `show_ping`, `show_device_icons`, `show_heat_marks` | bool | sonst `true` |
 | `rain` | bool | sonst `false` |
 | `layout` | text | `standard`, `compact`, `row`, `numbers`, sonst `standard` |
-| `radius` | Zahl | 0 bis 24, abgeschnitten auf ganze Zahl, sonst Fallback |
-| `opacity` | Zahl | 0,5 bis 1,0, sonst 1,0 |
+| `radius` | Zahl | in 0 bis 24 gesetzt, abgeschnitten auf ganze Zahl, keine Zahl → Fallback |
+| `opacity` | Zahl | in 0,5 bis 1,0 gesetzt (0,1 → 0,5), keine Zahl → 1,0 |
 
-Zahlen: `true`/`false` gelten nicht als Zahl. Unbekannte Felder werden ignoriert und nicht zurückgeschrieben.
+Zahlen: Werte außerhalb der Grenzen werden auf die nächste Grenze gesetzt, nicht durch den Standard ersetzt. `true`/`false` gelten nicht als Zahl. Unbekannte Felder werden ignoriert und nicht zurückgeschrieben.
 
 Farbschlüssel: `background`, `title_bar`, `card`, `graph_bg`, `grid`, `border`, `text`, `muted`, `down`, `up`,
 `ping`, `plan`, `ok`, `warning`, `error`, `accent`.

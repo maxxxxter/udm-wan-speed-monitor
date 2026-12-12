@@ -15,7 +15,7 @@ def test_every_area_has_cases():
 
 @pytest.mark.parametrize('path', CASES, ids=lambda p: f'{p.parent.name}/{p.stem}')
 def test_case(path):
-    if path.parent.name in contract.NEEDS_TZSET and not hasattr(time, 'tzset'):
+    if contract.needs_tzset(path) and not hasattr(time, 'tzset'):
         pytest.skip('Ortszeit laesst sich hier nicht auf UTC stellen (Windows); laeuft unter Linux')
     case = json.loads(path.read_text(encoding='utf-8'))
     assert set(case) == {'description', 'input', 'expected'}

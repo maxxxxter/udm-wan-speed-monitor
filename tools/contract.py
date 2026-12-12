@@ -41,6 +41,8 @@ def run_settings(data: dict[str, Any]) -> Any:
             target = Path(folder) / 'export.json'
             cfg.export_settings(data['config'], target)
             return json.loads(target.read_text(encoding='utf-8'))
+    if mode == 'load_file':
+        return _load_file(data)
     if mode == 'import':
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'import.json'
@@ -48,6 +50,27 @@ def run_settings(data: dict[str, Any]) -> Any:
             result = cfg.import_settings(data['current'], source)
             return {k: result[k] for k in data['keys']}
     raise ValueError(mode)
+
+
+def _load_file(data: dict[str, Any]) -> Any:
+    """config.json mit genau diesen Bytes laden: Ergebnis und welche Dateien danach im Datenordner liegen."""
+    import re
+
+    from wanmonitor import config as cfg
+    with tempfile.TemporaryDirectory() as folder:
+        saved = os.environ.get('WANMON_DATA_DIR')
+        os.environ['WANMON_DATA_DIR'] = folder
+        try:
+            (Path(folder) / 'config.json').write_bytes(base64.b64decode(data['file_b64']))
+            loaded = cfg.load()
+            files = sorted(re.sub(r'\d{8}-\d{6}(-\d+)?', 'ZEIT', p.name) for p in Path(folder).iterdir())
+        finally:
+            cfg._unread_config = False
+            if saved is None:
+                os.environ.pop('WANMON_DATA_DIR', None)
+            else:
+                os.environ['WANMON_DATA_DIR'] = saved
+        return {'config': {k: loaded[k] for k in data['keys']}, 'files': files}
 
 
 def run_theme(data: dict[str, Any]) -> Any:
@@ -98,6 +121,8 @@ def run_updates(data: dict[str, Any]) -> Any:
         message = base64.b64decode(data['message_b64'])
         if data.get('trusted'):
             return signing.verify_trusted(message, data['signature_b64'])
+        if 'keys' in data:   # wie der Updater (Signaturtext mit Rand-Leerraum), aber mit Testschluesseln
+            return signing.verify_trusted(message, base64.b64decode(data['signature_file_b64']).decode('ascii'), tuple(data['keys']))
         return signing.verify(base64.b64decode(data['public_key_b64']), message, base64.b64decode(data['signature_b64']))
     raise ValueError(kind)
 
@@ -126,6 +151,10 @@ def run_logic(data: dict[str, Any]) -> Any:
         return [period_start(day, date.fromisoformat(today)).isoformat() for day, today in data['pairs']]
     if kind == 'classify':
         return classify(data['clients'], data['reference_bps'], data['heavy_share'], data['heavy_min_bps'])
+    if kind == 'tarif_report':
+        from wanmonitor.report import evaluate
+        with _tz(data['tz']):
+            return {d: asdict(evaluate(data['tests'], data['plan'], d)) for d in ('down', 'up')}
     raise ValueError(kind)
 
 
@@ -141,7 +170,7 @@ def run_history(data: dict[str, Any]) -> Any:
     """Ablauf auf einer frischen Datenbank nachspielen. Tage zaehlen in Ortszeit; der Vertrag legt UTC fest."""
     from unifi_core.model import Snapshot, WanReading
     from wanmonitor.history import History
-    with tempfile.TemporaryDirectory() as folder, _utc():
+    with tempfile.TemporaryDirectory() as folder, _tz(data.get('tz', 'UTC')):
         path = Path(folder) / 'history.sqlite'
         if data.get('setup_sql'):
             db = sqlite3.connect(path)
@@ -196,6 +225,10 @@ def run_history(data: dict[str, Any]) -> Any:
                     queries[name] = [list(r) for r in history.quality_series(q['since'])]
                 elif kind == 'wan_indexes':
                     queries[name] = history.wan_indexes()
+                elif kind in ('export_samples_csv', 'export_events_csv'):
+                    target = Path(folder) / 'export.csv'
+                    getattr(history, kind)(target)
+                    queries[name] = target.read_bytes().decode('utf-8')
                 else:
                     raise ValueError(kind)
             results['queries'] = queries
@@ -216,10 +249,15 @@ def _dump(db: sqlite3.Connection) -> dict[str, list[list[Any]]]:
     return out
 
 
-class _utc:
+class _tz:
+    """Ortszeit fuer die Dauer eines Falls festlegen (nur wo time.tzset existiert, also nicht unter Windows)."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
     def __enter__(self):
         self.saved = os.environ.get('TZ')
-        os.environ['TZ'] = 'UTC'
+        os.environ['TZ'] = self.name
         time.tzset()
 
     def __exit__(self, *exc):
@@ -232,7 +270,11 @@ class _utc:
 
 AREAS = {'settings': run_settings, 'theme': run_theme, 'unifi': run_unifi, 'updates': run_updates,
          'logic': run_logic, 'exporters': run_exporters, 'history': run_history}
-NEEDS_TZSET = {'history'}
+def needs_tzset(path: Path) -> bool:
+    """Faelle mit Kalendertagen in Ortszeit: der Verlauf und alles mit ``tz`` in der Eingabe."""
+    if path.parent.name == 'history':
+        return True
+    return 'tz' in json.loads(path.read_text(encoding='utf-8'))['input']
 
 
 # --- Vergleich ----------------------------------------------------------------------------------
@@ -278,7 +320,7 @@ def main(argv: list[str]) -> int:
     write = '--write' in argv
     failed = 0
     for path in case_files():
-        if path.parent.name in NEEDS_TZSET and not hasattr(time, 'tzset'):
+        if needs_tzset(path) and not hasattr(time, 'tzset'):
             print(f'uebersprungen (kein tzset): {path.relative_to(ROOT)}')
             continue
         case = json.loads(path.read_text(encoding='utf-8'))

@@ -52,11 +52,11 @@ Jeder Fall ist eine JSON-Datei `{"description", "input", "expected"}` in einem B
 | `updates` | Release-Auswahl, Prüfsummen, Signaturen (u. a. die echte Signatur von 2.0.7 und RFC 8032) |
 | `history` | Abläufe auf einer leeren oder alten Datenbank → Tabelleninhalt und Auswertungen |
 | `exporters` | Prometheus-Text, MQTT-Zustand und Discovery |
-| `logic` | Anzeigeformate, Bufferbloat-Note, Abrechnungszeitraum, Großverbraucher |
+| `logic` | Anzeigeformate, Bufferbloat-Note, Abrechnungszeitraum, Großverbraucher, Tarif-Check |
 
 Vergleichsregeln: Zahlen gelten als gleich, wenn sie relativ um höchstens 1e-9 oder absolut um höchstens 1e-6
 abweichen. `true`/`false` sind keine Zahlen. Objekte müssen genau dieselben Schlüssel haben, Listen dieselbe
-Länge und Reihenfolge. Die `history`-Fälle rechnen Kalendertage in UTC. In der App gilt die Ortszeit des PCs.
+Länge und Reihenfolge. Die `history`-Fälle rechnen Kalendertage in UTC, wenn der Fall kein `tz` nennt (z. B. `Europe/Berlin` in `history/dst_berlin`). In der App gilt die Ortszeit des PCs. Fälle mit Zeitzone laufen nur dort, wo sich die Zeitzone im Prozess umstellen lässt (nicht unter Windows).
 
 ```
 python tools/contract.py            # alle Fälle prüfen

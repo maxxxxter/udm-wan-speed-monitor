@@ -1,0 +1,12 @@
+{
+  "description": "Leerzeichen mitten in der base64-Signatur: ungueltig.",
+  "input": {
+    "kind": "signature",
+    "keys": [
+      "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+    ],
+    "message_b64": "M2E5ZDk2NjYxOTQwZDdhZGNmY2ZlN2FlZDU3NWNmMTBlNDJlYzZiMGU4Y2QyMGE1ZDRhZTA4M2IwZWQwOGI1MyAqdWRtLXdhbi1zcGVlZC1tb25pdG9yLTkuOS45LmV4ZQ0K",
+    "signature_file_b64": "RCt6L0lEWlU4OSBNZ29VOElGT2xvY3FleE5OZVFPRmtPWW1VdlFoTHdsL0NFWk0yRCtBdXBOc21pRTRydjQ4YnRYdWRUeFhDUkF2V3hiMHY2YUwrb0JnPT0="
+  },
+  "expected": false
+}

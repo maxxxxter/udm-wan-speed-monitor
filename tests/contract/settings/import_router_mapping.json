@@ -1,0 +1,113 @@
+{
+  "description": "Import mit weiteren Routern: Leitungseinstellungen wandern ueber (Adresse, Name, Site) auf die hiesigen Kennungen. Unbekannte Router fallen weg, hiesige ohne Gegenstueck behalten ihre Werte, visible_wans bleibt bei unvollstaendiger Zuordnung wie hier.",
+  "input": {
+    "mode": "import",
+    "keys": [
+      "routers",
+      "router_next_id",
+      "wan_names",
+      "plans",
+      "volume_limits",
+      "visible_wans"
+    ],
+    "current": {
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "router_next_id": 8,
+      "visible_wans": [
+        1,
+        501
+      ],
+      "routers": [
+        {
+          "id": 5,
+          "name": "Ferienhaus",
+          "host": "10.0.0.1"
+        },
+        {
+          "id": 7,
+          "name": "Buero",
+          "host": "10.1.0.1"
+        }
+      ],
+      "wan_names": {
+        "1": "Glasfaser",
+        "701": "Buero DSL"
+      },
+      "plans": {},
+      "volume_limits": {
+        "702": 100
+      }
+    },
+    "file": {
+      "udm_wan_speed_monitor_settings": 1,
+      "host": "192.168.1.1",
+      "username": "monitor",
+      "router_next_id": 4,
+      "visible_wans": [
+        1,
+        201,
+        301
+      ],
+      "routers": [
+        {
+          "id": 2,
+          "name": "Ferienhaus",
+          "host": "HTTPS://10.0.0.1/"
+        },
+        {
+          "id": 3,
+          "name": "Fremd",
+          "host": "10.9.9.9"
+        }
+      ],
+      "wan_names": {
+        "1": "Haupt",
+        "201": "Ferienhaus LTE",
+        "301": "Fremd 1"
+      },
+      "plans": {
+        "201": {
+          "down": 100,
+          "up": 20
+        }
+      },
+      "volume_limits": {
+        "301": 50
+      }
+    }
+  },
+  "expected": {
+    "routers": [
+      {
+        "id": 5,
+        "name": "Ferienhaus",
+        "host": "10.0.0.1"
+      },
+      {
+        "id": 7,
+        "name": "Buero",
+        "host": "10.1.0.1"
+      }
+    ],
+    "router_next_id": 8,
+    "wan_names": {
+      "1": "Haupt",
+      "501": "Ferienhaus LTE",
+      "701": "Buero DSL"
+    },
+    "plans": {
+      "501": {
+        "down": 100.0,
+        "up": 20.0
+      }
+    },
+    "volume_limits": {
+      "702": 100.0
+    },
+    "visible_wans": [
+      1,
+      501
+    ]
+  }
+}

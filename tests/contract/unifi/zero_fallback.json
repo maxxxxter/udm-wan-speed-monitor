@@ -1,0 +1,65 @@
+{
+  "description": "Aktive Leitung ohne eigene Raten: Rueckfall auf uplink und dann stat/health, wobei auch der Wert 0 als fehlend gilt (Rate 0 und Ping 0 im uplink werden durch stat/health ersetzt).",
+  "input": {
+    "kind": "classic",
+    "now": 1773136800.0,
+    "device": {
+      "data": [
+        {
+          "type": "udm",
+          "uplink": {
+            "comment": "WAN",
+            "rx_bytes-r": 0,
+            "tx_bytes-r": 0,
+            "latency": 0
+          },
+          "wan1": {
+            "ifname": "eth8"
+          },
+          "wan2": {
+            "ifname": "eth9",
+            "rx_bytes-r": 0
+          }
+        }
+      ]
+    },
+    "health": {
+      "data": [
+        {
+          "subsystem": "wan",
+          "rx_bytes-r": 42,
+          "tx_bytes-r": 0,
+          "latency": 9
+        }
+      ]
+    }
+  },
+  "expected": {
+    "timestamp": 1773136800.0,
+    "readings": [
+      {
+        "index": 1,
+        "down_bps": 336.0,
+        "up_bps": 0.0,
+        "latency_ms": 9.0,
+        "online": null,
+        "active": true,
+        "ip": "",
+        "isp": "",
+        "source": "stat/device"
+      },
+      {
+        "index": 2,
+        "down_bps": 0.0,
+        "up_bps": 0.0,
+        "latency_ms": null,
+        "online": null,
+        "active": false,
+        "ip": "",
+        "isp": "",
+        "source": "stat/device"
+      }
+    ],
+    "gateway": ""
+  }
+}

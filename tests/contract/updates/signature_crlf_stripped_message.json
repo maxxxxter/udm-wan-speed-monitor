@@ -1,0 +1,12 @@
+{
+  "description": "Dieselbe Signatur, aber die Nachricht ohne CR: ungueltig. Die Pruefsummendatei darf vor dem Pruefen nicht umgewandelt werden.",
+  "input": {
+    "kind": "signature",
+    "keys": [
+      "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+    ],
+    "message_b64": "M2E5ZDk2NjYxOTQwZDdhZGNmY2ZlN2FlZDU3NWNmMTBlNDJlYzZiMGU4Y2QyMGE1ZDRhZTA4M2IwZWQwOGI1MyAqdWRtLXdhbi1zcGVlZC1tb25pdG9yLTkuOS45LmV4ZQo=",
+    "signature_file_b64": "RCt6L0lEWlU4OU1nb1U4SUZPbG9jcWV4Tk5lUU9Ga09ZbVV2UWhMd2wvQ0VaTTJEK0F1cE5zbWlFNHJ2NDhidFh1ZFR4WENSQXZXeGIwdjZhTCtvQmc9PQo="
+  },
+  "expected": false
+}

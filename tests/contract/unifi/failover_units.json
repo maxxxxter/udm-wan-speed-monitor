@@ -1,5 +1,5 @@
 {
-  "description": "Umschaltung per uplink.comment, Einheiten kbps/mbps, Latenz als Text, abgeschaltete Leitung.",
+  "description": "Umschaltung per uplink.comment, Rate in Mbit/s (xput_down), Latenz als Text, abgeschaltete Leitung.",
   "input": {
     "kind": "classic",
     "now": 1773136800.0,
@@ -19,7 +19,8 @@
           "wan1": {
             "ifname": "eth8",
             "up": false,
-            "rx_rate_kbps": 5
+            "xput_down": 5,
+            "xput_up": 0.5
           },
           "wan2": {
             "ifname": "eth9",
@@ -48,8 +49,8 @@
     "readings": [
       {
         "index": 1,
-        "down_bps": 0.0,
-        "up_bps": 0.0,
+        "down_bps": 5000000.0,
+        "up_bps": 500000.0,
         "latency_ms": null,
         "online": false,
         "active": false,
