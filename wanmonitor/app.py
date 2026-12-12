@@ -968,7 +968,8 @@ class App:
                     0, lambda: self.status(_('Update wird geladen … {p} %').format(p=f'{f * 100:.0f}'), 'muted')))
             except Exception as exc:
                 log.warning('Update fehlgeschlagen: %s', exc)
-                self.root.after(0, lambda: self.status(_('Update fehlgeschlagen: {e}').format(e=exc), 'error', hold=30))
+                text = _('Update fehlgeschlagen: {e}').format(e=exc)  # exc gilt nur im except-Block
+                self.root.after(0, lambda: self.status(text, 'error', hold=30))
                 return
             def finish() -> None:
                 updates.apply_on_exit(path)
