@@ -201,9 +201,9 @@ def enable_dpi_awareness() -> None:
             pass
 
 
-def pin_to_desktop(window, enabled: bool = True) -> None:
+def pin_to_desktop(window, enabled: bool = True, no_activate: bool = True) -> None:
     """Desktop-Widget: Fenster ganz nach hinten (ueber dem Hintergrundbild), ohne Taskleisten-Eintrag
-    und ohne beim Anklicken nach vorn zu springen. Mit enabled=False wieder normal."""
+    und (mit no_activate) ohne beim Anklicken nach vorn zu springen. Mit enabled=False wieder normal."""
     if not IS_WINDOWS:
         return
     try:
@@ -211,7 +211,8 @@ def pin_to_desktop(window, enabled: bool = True) -> None:
         hwnd = user32.GetParent(window.winfo_id()) or window.winfo_id()
         style = user32.GetWindowLongW(hwnd, -20)
         if enabled:
-            style = (style | 0x00000080 | 0x08000000) & ~0x00040000   # TOOLWINDOW + NOACTIVATE, ohne APPWINDOW
+            style = (style | 0x00000080) & ~0x00040000   # TOOLWINDOW, ohne APPWINDOW
+            style = style | 0x08000000 if no_activate else style & ~0x08000000   # NOACTIVATE
         else:
             style &= ~0x08000000
         user32.SetWindowLongW(hwnd, -20, style)

@@ -444,5 +444,7 @@
  "{r} nicht erreichbar": "{r} no accesible",
  "Autostart in Windows einstellen …": "Configurar el inicio automático en Windows …",
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "En la versión de la Store, activa el inicio automático en Configuración › Aplicaciones › Inicio. Las actualizaciones llegan a través de Microsoft Store.",
- "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Todas las mediciones se quedan en este PC. Solo salen a internet: el ping al destino, la comprobación DNS (solo si la inicias) y lo que tú mismo activas (webhook, MQTT, Prometheus). Las actualizaciones llegan a través de Microsoft Store. Sin telemetría ni cuenta."
+ "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Todas las mediciones se quedan en este PC. Solo salen a internet: el ping al destino, la comprobación DNS (solo si la inicias) y lo que tú mismo activas (webhook, MQTT, Prometheus). Las actualizaciones llegan a través de Microsoft Store. Sin telemetría ni cuenta.",
+ "Größe zurücksetzen": "Restablecer tamaño",
+ "Hauptfenster am Desktop festpinnen": "Fijar la ventana principal al escritorio"
 }

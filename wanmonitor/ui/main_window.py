@@ -440,6 +440,8 @@ class MainWindow:
                              variable=tk.BooleanVar(value=app.config.get('top_clients')))
         menu.add_command(label=_('Mini-Fenster ein/aus'), command=app.toggle_mini)
         menu.add_command(label=_('Desktop-Widget ein/aus'), command=app.toggle_desktop_widget)
+        menu.add_checkbutton(label=_('Hauptfenster am Desktop festpinnen'), command=app.toggle_main_desktop,
+                             variable=tk.BooleanVar(value=app.config.get('main_desktop')))
         menu.add_command(label=_('Taskleisten-Anzeige ein/aus'), command=app.toggle_taskbar)
         menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
                              variable=tk.BooleanVar(value=app.config.get('always_on_top')))

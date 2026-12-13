@@ -1,4 +1,21 @@
-# UDM WAN Speed Monitor 2.0.7
+# UDM WAN Speed Monitor 2.0.8
+
+Das Desktop-Widget lässt sich jetzt frei in der Größe anpassen, und das Hauptfenster kann am Desktop festgepinnt werden. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.8.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.8-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.8.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+**Neu**
+- Mini-Fenster und Desktop-Widget: Mit der Ecke unten rechts größer oder kleiner ziehen, Zahlen und Kurve wachsen mit. Die Größe wird gemerkt; Doppelklick auf die Ecke oder „Größe zurücksetzen“ im Rechtsklick-Menü stellt sie zurück
+- Menü › „Hauptfenster am Desktop festpinnen“: Das ganze Fenster mit allen Infos liegt dann hinter allen anderen Fenstern auf dem Desktop, ohne Taskleisten-Eintrag, frei in der Größe. Noch einmal wählen oder die Pin-Nadel löst es
+- Vorbereitet für den Microsoft Store und für die Code-Signatur über die SignPath Foundation (noch nicht aktiv)
+
+---
+
+## Version 2.0.7
 
 Härtung nach einer Prüfung des gesamten Codes: viele Fehler behoben, genauere Statistik, robusterer Betrieb. Keine neuen Funktionen. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
 
