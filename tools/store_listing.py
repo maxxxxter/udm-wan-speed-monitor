@@ -2,15 +2,20 @@
 Zeile je Feld und einer Spalte je Sprache. Dieses Skript trägt die Texte aus docs/store/listing.json ein.
 
     python tools/store_listing.py <export.csv> <ausgefuellt.csv>
+    python tools/store_listing.py <export.csv> <zielordner> <bilderordner>
 
-Die ausgefüllte Datei lädt man im Partner Center über „Importieren“ hoch. Unbekannte Zeilen (z. B. Bilder) und
-Sprachen ohne Text bleiben unverändert; was eingetragen wurde, steht am Ende in der Ausgabe.
+Mit einer CSV als Ziel werden nur die Texte eingetragen (Bilder bleiben, wie sie sind). Mit einem Ordner als Ziel
+entsteht dort ``listing.csv`` samt Kopie der Store-Bilder (store-01…png aus <bilderordner>, z. B. dist/store-bilder),
+und die Zeilen DesktopScreenshot1… verweisen in jeder Sprache auf diese Bilder. Den Ordner lädt man im Partner Center
+über „Ordner importieren“ hoch. Unbekannte Zeilen und Sprachen ohne Text bleiben unverändert; was eingetragen wurde,
+steht am Ende in der Ausgabe.
 """
 from __future__ import annotations
 
 import csv
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -45,7 +50,22 @@ def language_of(column: str, codes: list[str]) -> str | None:
     return None
 
 
-def fill(rows: list[list[str]], listing: dict) -> tuple[list[list[str]], list[str]]:
+MAX_SCREENSHOTS = 10   # Partner Center: bis zu 10 Desktop-Screenshots je Sprache
+
+
+def screenshot_for(field: str, screenshots: list[str] | None) -> str | None:
+    """Dateiname fuer DesktopScreenshotN; None, wenn die Zeile kein Desktop-Screenshot ist oder keine Bilder da sind."""
+    if not screenshots:
+        return None
+    match = re.fullmatch(r'desktopscreenshot(\d+)', re.sub(r'[^a-z0-9]', '', field.lower()))
+    if not match:
+        return None
+    index = int(match.group(1)) - 1
+    return screenshots[index] if 0 <= index < len(screenshots) else ''
+
+
+def fill(rows: list[list[str]], listing: dict,
+         screenshots: list[str] | None = None) -> tuple[list[list[str]], list[str]]:
     header = rows[0]
     codes = [c for c in listing if not c.startswith('_')]
     columns = {i: language_of(name, codes) for i, name in enumerate(header)}
@@ -55,17 +75,35 @@ def fill(rows: list[list[str]], listing: dict) -> tuple[list[list[str]], list[st
             if code is None or i >= len(row):
                 continue
             value = value_for(row[0], listing[code])
+            if value is None:
+                value = screenshot_for(row[0], screenshots)
             if value is not None:
                 row[i] = value
                 filled.append(f'{row[0]} [{header[i]}]')
     return rows, filled
 
 
-def main(source: Path, target: Path) -> None:
+def copy_screenshots(images: Path, folder: Path) -> list[str]:
+    names = sorted(p.name for p in images.glob('store-*.png'))[:MAX_SCREENSHOTS]
+    if not names:
+        raise SystemExit(f'Keine Store-Bilder (store-*.png) in {images}')
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        shutil.copyfile(images / name, folder / name)
+    return names
+
+
+def main(source: Path, target: Path, images: Path | None = None) -> None:
     listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
     with open(source, newline='', encoding='utf-8-sig') as handle:
         rows = list(csv.reader(handle))
-    rows, filled = fill(rows, listing)
+    screenshots = None
+    if target.suffix.lower() != '.csv':
+        if images is None:
+            raise SystemExit('Für einen Zielordner bitte den Bilderordner angeben (z. B. dist/store-bilder).')
+        screenshots = copy_screenshots(images, target)
+        target = target / 'listing.csv'
+    rows, filled = fill(rows, listing, screenshots)
     with open(target, 'w', newline='', encoding='utf-8-sig') as handle:
         csv.writer(handle).writerows(rows)
     print(f'{len(filled)} Felder eingetragen:')
@@ -74,4 +112,4 @@ def main(source: Path, target: Path) -> None:
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
