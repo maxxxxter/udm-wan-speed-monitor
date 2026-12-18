@@ -289,3 +289,48 @@ def test_third_party_license_texts_ship():
     folder = ROOT / 'packaging' / 'licenses'
     assert named and all((folder / name).is_file() for name in named), named
     assert "packaging\\licenses" in (ROOT / 'build_msix.ps1').read_text(encoding='utf-8')
+
+
+def _export_template() -> list[list[str]]:
+    """Nachbau einer Partner-Center-Exportvorlage (Store-Einträge › Exportieren): eine Zeile je Feld."""
+    langs = ['de-de', 'en-us', 'es-es', 'fr-fr', 'it-it', 'nl-nl', 'pl-pl', 'pt-pt', 'ja-jp', 'ko-kr', 'zh-tw']
+    rows = [['Field', 'ID', 'Type (Type)', 'default', *langs]]
+    fields = [('Description', 'Text'), ('ReleaseNotes', 'Text'), ('Title', 'Text'), ('ShortDescription', 'Text'),
+              ('DevStudio', 'Text'), ('CopyrightAndTrademarkInfo', 'Text'), ('AdditionalLicenseTerms', 'Text')]
+    fields += [(f'DesktopScreenshot{i}', 'Relative path (or URL to file in Partner Center)') for i in range(1, 11)]
+    fields += [(f'DesktopScreenshotCaption{i}', 'Text') for i in range(1, 11)]
+    fields += [(f'Feature{i}', 'Text') for i in range(1, 21)] + [(f'SearchTerm{i}', 'Text') for i in range(1, 8)]
+    fields += [('StoreLogo300x300', 'Relative path (or URL to file in Partner Center)')]
+    for n, (field, kind) in enumerate(fields, 1):
+        rows.append([field, str(n), kind, '', *([''] * len(langs))])
+    return rows
+
+
+def test_listing_folder_with_screenshots(tmp_path):
+    import csv
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import store_listing
+    from PIL import Image
+    images = tmp_path / 'bilder'
+    images.mkdir()
+    for i in range(1, 8):
+        Image.new('RGB', (1920, 1080)).save(images / f'store-{i:02d}-x.png')
+    export = tmp_path / 'export.csv'
+    with open(export, 'w', newline='', encoding='utf-8-sig') as handle:
+        csv.writer(handle).writerows(_export_template())
+    store_listing.main(export, tmp_path / 'import', images)
+    folder = tmp_path / 'import'
+    with open(folder / 'listing.csv', newline='', encoding='utf-8-sig') as handle:
+        rows = {r[0]: r for r in csv.reader(handle)}
+    header = rows['Field']
+    listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
+    for col in range(4, len(header)):
+        shots = [rows[f'DesktopScreenshot{i}'][col] for i in range(1, 11)]
+        assert shots[:7] == [f'import/store-{i:02d}-x.png' for i in range(1, 8)] and shots[7:] == ['', '', '']
+        assert all((folder.parent / s).is_file() for s in shots[:7])
+        assert rows['Description'][col] and rows['DevStudio'][col] == 'Marc Radler'
+        assert rows['StoreLogo300x300'][col] == ''   # andere Bildfelder bleiben, wie sie sind
+    assert rows['Description'][header.index('zh-tw')] == listing['zh']['description']
+    assert rows['SearchTerm1'][header.index('de-de')] == listing['de']['keywords'][0]
