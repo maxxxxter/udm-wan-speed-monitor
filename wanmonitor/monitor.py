@@ -7,6 +7,7 @@ import os
 import queue
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path
@@ -135,6 +136,9 @@ class Monitor:
         # Marke auf der Platte: wird VOR dem Einschalten geschrieben und erst nach dem bestaetigten Loesen geloescht.
         # So loest auch ein Neustart nach einem Absturz mitten im Einschalten die Regel wieder. None = ohne Marke.
         self.brake_marker: Path | None = None
+        # Kennung genau dieser Aktivierung, steht auch in der Marke: geloescht wird nur die eigene Marke, nie die
+        # eines neueren Tests (z. B. wenn ein verspaetetes Loesen nach dem Neuverbinden noch zurueckkommt)
+        self.brake_token = ''
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -323,6 +327,7 @@ class Monitor:
             self.active_rule = ''
             self.active_rule_id = ''
             self.brake_identity = {}
+            self.brake_token = ''
         self.results.put(('brake', self.active_rule if self.brake_owned else ''))
 
     def _switch_on(self, client, retry: float) -> None:
@@ -340,7 +345,7 @@ class Monitor:
                 self.brake_since = 0.0
                 return
             identity = {'host': str(getattr(client, 'host', '')), 'site': str(getattr(client, 'site', '')),
-                        'rule_id': str(rule['_id']), 'rule': name}
+                        'rule_id': str(rule['_id']), 'rule': name, 'token': uuid.uuid4().hex}
             try:
                 self._write_marker(identity)
             except OSError as exc:   # ohne Marke kein Einschalten: nach einem Absturz liesse sie sich nicht mehr loesen
@@ -348,8 +353,9 @@ class Monitor:
                 return
             self.brake_owned = True
             self.active_rule, self.active_rule_id, self.brake_identity = name, identity['rule_id'], identity
+            self.brake_token = identity['token']
         try:
-            client.set_traffic_rule_by_id(self.active_rule_id, True)
+            switched = client.set_traffic_rule_by_id(self.active_rule_id, True)
         except RuleLookupError as exc:
             # dieser Aufruf hat nichts geschrieben. Nur frisch erworbenes Eigentum faellt zurueck; stammt es aus
             # einem frueheren Einschalten, das noch nicht bestaetigt geloest ist, kann die Regel weiter aktiv sein.
@@ -361,6 +367,12 @@ class Monitor:
             # Zustand auf dem Router unklar: auch ein gescheitertes Einschalten kann gegriffen haben, Marke bleibt
             self._brake_failed(exc, retry)
         else:
+            if fresh and not switched:
+                # zwischen Lesen und Schalten hat jemand anderes die Regel eingeschaltet: nicht unsere, nie abschalten
+                self.brake_owned = False
+                self._remove_marker()
+                self.brake_since = 0.0
+                return
             self.brake_since = time.time()
 
     def _switch_off(self, client, retry: float) -> None:
@@ -418,6 +430,17 @@ class Monitor:
 
     def _remove_marker(self) -> None:
         if self.brake_marker is not None:
+            if self.brake_token:
+                try:
+                    data = json.loads(self.brake_marker.read_text(encoding='utf-8'))
+                    theirs = str(data.get('token', '')) if isinstance(data, dict) else '?'
+                except FileNotFoundError:
+                    return
+                except (OSError, ValueError) as exc:
+                    log.warning('Marke der Speedtest-Bremse unlesbar, bleibt liegen: %s', exc)
+                    return
+                if theirs != self.brake_token:
+                    return   # Marke eines neueren Tests: gehoert nicht uns
             try:
                 self.brake_marker.unlink(missing_ok=True)
             except OSError as exc:
@@ -429,12 +452,13 @@ class Monitor:
             return False
         try:
             data = json.loads(self.brake_marker.read_text(encoding='utf-8'))
-            identity = {k: str(data.get(k, '')) for k in ('host', 'site', 'rule_id', 'rule')}
+            identity = {k: str(data.get(k, '')) for k in ('host', 'site', 'rule_id', 'rule', 'token')}
         except (OSError, ValueError, AttributeError) as exc:
             log.warning('Marke der Speedtest-Bremse unlesbar: %s', exc)
-            identity = {'host': '', 'site': '', 'rule_id': '', 'rule': ''}
+            identity = {'host': '', 'site': '', 'rule_id': '', 'rule': '', 'token': ''}
         self.brake_owned = True
         self.brake_identity = identity
         self.active_rule = identity['rule'] or 'Speedtest-Bremse'
         self.active_rule_id = identity['rule_id']
+        self.brake_token = identity['token']   # leer bei alten oder unlesbaren Marken: dann gilt sie als unsere
         return True

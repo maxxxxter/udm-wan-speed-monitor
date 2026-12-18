@@ -304,3 +304,48 @@ def test_failed_classic_config_copy_leaves_migration_open(tmp_path, monkeypatch)
     monkeypatch.setattr(paths.shutil, 'copy2', real_copy)
     assert paths.migrate_classic(source, target) is True
     assert json.loads((target / 'config-classic.json').read_text(encoding='utf-8'))['host'] == '10.0.0.1'
+
+
+def test_late_release_never_deletes_the_marker_of_a_newer_test(tmp_path):
+    """Codex Runde 2: Nach dem Neuverbinden kommt das Loesen des alten Monitors verspaetet zurueck. Es darf die
+    Marke des neuen Tests nicht loeschen, sonst liesse sich die Regel nach einem Absturz nicht mehr loesen."""
+    marker = tmp_path / 'm.json'
+    client = Rules(rules={'r1': {'_id': 'r1', 'description': 'Bremse', 'enabled': False}})
+    old = _monitor(client, marker)
+    old._brake(client, True)
+    client.rules['r1']['enabled'] = False      # alter Test ist auf dem Router schon vorbei
+    new = _monitor(client, marker)
+    new._brake(client, True)                   # neuer Test schreibt eigene Marke
+    new_token = json.loads(marker.read_text(encoding='utf-8'))['token']
+    old._brake(client, False)                  # verspaetete Antwort des alten Monitors
+    assert marker.exists() and json.loads(marker.read_text(encoding='utf-8'))['token'] == new_token
+    new._brake(client, False)
+    assert not marker.exists()
+
+
+def test_rule_enabled_by_someone_else_between_read_and_switch_is_not_ours(tmp_path):
+    marker = tmp_path / 'm.json'
+    client = Rules()
+    real_find = client.find_traffic_rule
+
+    def racing(name):
+        rule = real_find(name)                 # liest "aus" ...
+        client.rules['r1']['enabled'] = True   # ... dann schaltet der Nutzer sie selbst ein
+        return rule
+    client.find_traffic_rule = racing
+    mon = _monitor(client, marker)
+    mon._brake(client, True)
+    assert not mon.brake_owned and not marker.exists()
+    mon._brake(client, False)
+    assert client.rules['r1']['enabled'] and ('r1', False) not in client.calls
+
+
+def test_adopted_legacy_marker_without_token_is_still_removed(tmp_path):
+    marker = tmp_path / 'm.json'
+    marker.write_text(json.dumps({'host': 'https://udm', 'site': 'default', 'rule_id': 'r1', 'rule': 'Bremse'}),
+                      encoding='utf-8')
+    client = Rules(rules={'r1': {'_id': 'r1', 'description': 'Bremse', 'enabled': True}})
+    mon = _monitor(client, marker)
+    assert mon.adopt_marker()
+    mon._brake(client, False)
+    assert not marker.exists() and not client.rules['r1']['enabled']
