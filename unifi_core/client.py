@@ -49,6 +49,21 @@ class CertificateMismatch(UdmError):
         self.actual = actual
 
 
+class CertificateUnknown(CertificateMismatch):
+    """Erstes Verbinden: noch kein Zertifikat gemerkt. Der Nutzer muss den Fingerabdruck bestaetigen, bevor
+    Zugangsdaten gesendet werden (die Pruefung laeuft direkt nach dem TLS-Handshake, vor der ersten Anfrage)."""
+
+    def __init__(self, actual: str) -> None:
+        UdmError.__init__(self, f'Neues Zertifikat, bitte bestaetigen ({short_fp(actual)}).')
+        self.expected = ''
+        self.actual = actual
+
+
+def full_fp(fingerprint: str) -> str:
+    """Ganzer SHA-256-Fingerabdruck in Zweiergruppen, wie ihn Browser anzeigen."""
+    return ':'.join(fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)).upper()
+
+
 def short_fp(fingerprint: str) -> str:
     return ':'.join(fingerprint[i:i + 2] for i in range(0, min(len(fingerprint), 16), 2)).upper() + ('…' if len(fingerprint) > 16 else '')
 
@@ -163,7 +178,8 @@ class UdmClient:
 
     def __init__(self, host: str, username: str, password: str, site: str = 'default',
                  verify_mode: str = 'pin', fingerprint: str = '', timeout: float = 6.0,
-                 on_new_fingerprint: Callable[[str], None] | None = None, api_key: str = '') -> None:
+                 on_new_fingerprint: Callable[[str], None] | None = None, api_key: str = '',
+                 trust_first: bool = False) -> None:
         self.host = normalize_host(host)
         self.username = username
         self.password = password
@@ -177,6 +193,7 @@ class UdmClient:
         self.fingerprint = (fingerprint or '').lower()
         self.timeout = timeout
         self.on_new_fingerprint = on_new_fingerprint
+        self.trust_first = trust_first   # True: erstes Zertifikat ohne Rueckfrage merken (nur fuer Tests/Werkzeuge)
         self.csrf = ''
         self.logged_in = False
         self._lock = threading.RLock()
@@ -192,6 +209,8 @@ class UdmClient:
     # --- Zertifikat -----------------------------------------------------------------------------
     def _check_fingerprint(self, actual: str) -> None:
         if not self.fingerprint:
+            if not self.trust_first:
+                raise CertificateUnknown(actual)
             self.fingerprint = actual
             if self.on_new_fingerprint:
                 self.on_new_fingerprint(actual)

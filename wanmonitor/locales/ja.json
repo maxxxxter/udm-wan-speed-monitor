@@ -447,5 +447,16 @@
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "測定値はすべてこのPCに保存されます。インターネットに送られるのは、測定先へのping、DNSチェック(開始したときのみ)、自分で有効にしたもの(Webhook、MQTT、Prometheus)だけです。アップデートはMicrosoft Store経由で届きます。テレメトリもアカウントもありません。",
  "Größe zurücksetzen": "サイズをリセット",
  "Hauptfenster am Desktop festpinnen": "メインウィンドウをデスクトップに固定",
- "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "スピードテスト制限: UniFi でルール「{r}」を確認し、必要ならオフにしてください。"
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "スピードテスト制限: UniFi でルール「{r}」を確認し、必要ならオフにしてください。",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "サンプルデータ。ルーター不要で、設定は変更されません。",
+ "Bitte das Zertifikat bestätigen.": "証明書を確認してください。",
+ "Bitte das Zertifikat der UDM bestätigen.": "UDM の証明書を確認してください。",
+ "Demo nicht gestartet: {e}": "デモを開始できませんでした: {e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "このファイルは次を有効化または転送先を変更します:\n\n{l}\n\n値が別の宛先に送られるか、アプリがルーターに書き込みます。信頼できるファイルの場合のみ適用してください。適用しますか？",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "このエディションには既に独自のデータがありました。そのため以前のバージョンの履歴や設定は統合せず、データフォルダーにコピーとして保存しました (history-classic.sqlite、config-classic.json)。元のデータは変更されていません。",
+ "Erst mal die Demo ansehen": "まずデモを見る",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "{r} への初回接続です。\n\n証明書のフィンガープリント (SHA-256):\n{fp}\n\nUniFi の Web 画面の証明書 (ブラウザーの鍵アイコン) と照合してください。確認後にのみアプリは認証情報を送信します。\n\nこの証明書を信頼しますか？",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "デモモードでは接続しません。",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "次回接続時に確認のため表示されます。",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "証明書が確認されなかったため、認証情報は送信していません。"
 }

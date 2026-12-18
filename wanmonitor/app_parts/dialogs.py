@@ -29,6 +29,15 @@ class DialogsMixin:
     """Methoden der App; Zustand liegt in ``App.__init__``."""
 
     # --- Dialoge -----------------------------------------------------------------------------
+    def start_demo(self) -> None:
+        """Demo als eigenen Prozess starten: eigener leerer Datenordner, die echten Daten bleiben unberuehrt."""
+        import subprocess
+        command = [sys.executable] if getattr(sys, 'frozen', False) else [sys.executable, '-m', 'wanmonitor']
+        try:
+            subprocess.Popen([*command, '--demo'], close_fds=True)   # eigene EXE, feste Argumente
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, _('Demo nicht gestartet: {e}').format(e=exc), parent=self.root)
+
     def open_settings(self, page: str = 'connection') -> None:
         from ..ui.settings import SettingsWindow
         if self.settings_window is not None and self.settings_window.winfo_exists():
@@ -86,12 +95,13 @@ class DialogsMixin:
         set_language(self.config['language'])
         set_default_units(self.config['units'])
         self.save_config()
-        set_autostart(bool(self.config['autostart']))
+        if not self.demo:
+            set_autostart(bool(self.config['autostart']))
         self.root.attributes('-topmost', bool(self.config['always_on_top']))
         self._apply_main_desktop()   # auch nach Import: Keeper und Taskleisten-Eintrag passend
         if self.history is None and self.config['history_enabled']:
             try:
-                self.history = open_history(paths.history_path(), self.config['history_days'])
+                self.history = open_history(':memory:' if self.demo else paths.history_path(), self.config['history_days'])
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         elif self.history is not None and not self.config['history_enabled']:

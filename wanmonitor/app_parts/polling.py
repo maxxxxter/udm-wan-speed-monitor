@@ -11,7 +11,7 @@ from tkinter import messagebox
 from typing import Any
 
 from unifi_core import CertificateMismatch, Snapshot, UdmClient
-from unifi_core.client import short_fp
+from unifi_core.client import full_fp, short_fp
 
 from .. import APP_NAME, config as cfg, paths
 from ..alerts import AlertEngine, Notification, send_webhook
@@ -30,11 +30,30 @@ LIVE_SECONDS = 330
 BRAKE_MARKER = 'brake-pending.json'   # Marke der Speedtest-Bremse (siehe Monitor.brake_marker)
 
 
+def tls_mode(entry: dict[str, Any]) -> str:
+    """Pruefart des Zertifikats. Die Store-Fassung prueft immer (kein "aus")."""
+    mode = entry.get('tls_mode', 'pin')
+    return 'pin' if mode == 'off' and is_packaged() else mode
+
+
+def trust_question(label: str, exc: CertificateMismatch) -> str:
+    """Text der Rueckfrage: erstes Verbinden (noch nichts gemerkt) oder geaendertes Zertifikat."""
+    if not exc.expected:
+        return _('Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\n'
+                 'Vergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). '
+                 'Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?').format(
+            r=label, fp=full_fp(exc.actual))
+    return _('Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\n'
+             'Bekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. '
+             'Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?').format(
+        r=label, old=short_fp(exc.expected), new=short_fp(exc.actual))
+
+
 def make_client(entry: dict[str, Any], on_new_fingerprint=None) -> UdmClient:
     """Client fuer einen Router-Eintrag (Hauptrouter oder Eintrag aus ``routers``)."""
     use_key = entry.get('auth_mode') == 'api_key'
     return UdmClient(entry.get('host', ''), '' if use_key else entry.get('username', ''), '' if use_key else entry.get('password', ''),
-                     entry.get('site') or 'default', entry.get('tls_mode', 'pin'), entry.get('tls_fingerprint', ''),
+                     entry.get('site') or 'default', tls_mode(entry), entry.get('tls_fingerprint', ''),
                      on_new_fingerprint=on_new_fingerprint, api_key=entry.get('api_key', '') if use_key else '')
 
 
@@ -233,13 +252,9 @@ class PollingMixin:
             self.status(_('{r}: Verbindung unterbrochen').format(r=label), 'warning')
         elif kind == 'certificate':
             self._push_offline(router)
-            self.status(_('{r}: Zertifikat hat sich geändert, bitte in den Einstellungen prüfen.').format(r=label), 'error', hold=30)
-            accept = messagebox.askyesno(
-                APP_NAME,
-                _('Das Zertifikat von {r} ist nicht mehr dasselbe wie beim ersten Verbinden.\n\n'
-                  'Bekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. '
-                  'Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?').format(
-                    r=label, old=short_fp(payload.expected), new=short_fp(payload.actual)), parent=self.root)
+            if payload.expected:
+                self.status(_('{r}: Zertifikat hat sich geändert, bitte in den Einstellungen prüfen.').format(r=label), 'error', hold=30)
+            accept = messagebox.askyesno(APP_NAME, trust_question(label, payload), parent=self.root)
             target = cfg.router_entry(self.config, router)
             if accept and target is not None:
                 target['tls_fingerprint'] = payload.actual
@@ -492,14 +507,12 @@ class PollingMixin:
         self._push_offline()
 
     def _on_certificate(self, exc: CertificateMismatch) -> None:
-        self.window.set_status(_('Zertifikat der UDM hat sich geändert. Verbindung gestoppt.'), 'error')
+        if exc.expected:
+            self.window.set_status(_('Zertifikat der UDM hat sich geändert. Verbindung gestoppt.'), 'error')
+        else:
+            self.window.set_status(_('Bitte das Zertifikat der UDM bestätigen.'), 'warning')
         self._push_offline()
-        accept = messagebox.askyesno(
-            APP_NAME,
-            _('Das Zertifikat der UDM ist nicht mehr dasselbe wie beim ersten Verbinden.\n\n'
-              'Bekannt: {old}\nJetzt: {new}\n\nDas passiert nach einem Firmware-Update oder einem neuen Zertifikat. '
-              'Es kann aber auch ein Angriff im Netz sein.\n\nNeues Zertifikat vertrauen?').format(
-                old=short_fp(exc.expected), new=short_fp(exc.actual)), parent=self.root)
+        accept = messagebox.askyesno(APP_NAME, trust_question(self._router_label(0), exc), parent=self.root)
         if accept:
             self.config['tls_fingerprint'] = exc.actual
             self.save_config()

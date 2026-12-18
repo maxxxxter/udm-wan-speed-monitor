@@ -153,6 +153,9 @@ class FlatButton(tk.Label):
         self.bind('<space>', self._click)
         self.bind('<Enter>', lambda _e: self._paint(hover=True))
         self.bind('<Leave>', lambda _e: self._paint())
+        # sichtbarer Tastaturfokus (Tab): Rahmen in der Akzentfarbe
+        self.bind('<FocusIn>', lambda _e: self._paint())
+        self.bind('<FocusOut>', lambda _e: self._paint())
 
     def apply_theme(self, theme: Theme) -> None:
         self.theme = theme
@@ -174,7 +177,14 @@ class FlatButton(tk.Label):
         if hover:
             bg = blend(self.theme.color('text'), bg, 0.12)
         try:
-            self.configure(bg=bg, fg=fg, highlightthickness=0)
+            focused = self.focus_displayof() is self
+        except (tk.TclError, KeyError):
+            focused = False
+        try:
+            self.configure(bg=bg, fg=fg, highlightthickness=2, highlightbackground=bg,
+                           highlightcolor=self.theme.color('accent'))
+            if not focused:
+                self.configure(highlightcolor=bg)
         except tk.TclError:
             pass
 

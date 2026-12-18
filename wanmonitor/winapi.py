@@ -317,3 +317,60 @@ def load_bundled_fonts() -> list[str]:
         if loaded:
             break
     return loaded
+
+
+_instance_handles: list[object] = []   # Mutex bzw. Sperrdatei leben so lange wie der Prozess
+
+
+def single_instance(data_folder: Path) -> bool:
+    """True, wenn diese Instanz die einzige fuer diesen Datenordner ist (Einstellungen und Verlauf darf nur ein
+    Prozess schreiben). Unter Windows ein benannter Mutex, sonst eine Sperrdatei."""
+    import hashlib
+    key = hashlib.sha256(str(Path(data_folder).resolve()).lower().encode('utf-8')).hexdigest()[:16]
+    if IS_WINDOWS:
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateMutexW.restype = ctypes.c_void_p
+        kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+        handle = kernel32.CreateMutexW(None, False, f'Local\\RadlerLabs.UDMWANSpeedMonitor.{key}')
+        if not handle:
+            return True   # Mutex nicht anlegbar: lieber starten als gar nicht
+        if ctypes.get_last_error() == 183:   # ERROR_ALREADY_EXISTS
+            kernel32.CloseHandle(ctypes.c_void_p(handle))
+            return False
+        _instance_handles.append(handle)
+        return True
+    import fcntl
+    lock = open(Path(data_folder) / '.instance.lock', 'w')   # noqa: SIM115 (bleibt offen, solange die App laeuft)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        return False
+    _instance_handles.append(lock)
+    return True
+
+
+def show_already_running(title: str) -> None:
+    """Hinweis fuer einen zweiten Start (ohne Tk, damit kein leeres Fenster aufblitzt)."""
+    text = (f'{title} läuft bereits. Du findest es im Infobereich neben der Uhr.\n\n'
+            f'{title} is already running. Look for it in the notification area next to the clock.')
+    if IS_WINDOWS:
+        ctypes.windll.user32.MessageBoxW(None, text, title, 0x40 | 0x10000)   # MB_ICONINFORMATION | MB_SETFOREGROUND
+    else:
+        print(text, file=sys.stderr)
+
+
+def on_screen(x: int, y: int, width: int, height: int) -> bool:
+    """Liegt das Fenster wenigstens teilweise auf einem angeschlossenen Bildschirm? (Nach dem Abstecken eines
+    zweiten Monitors stehen gespeicherte Positionen sonst ausserhalb jeder Anzeige.)"""
+    if not IS_WINDOWS:
+        return True
+
+    class _Rect(ctypes.Structure):
+        _fields_ = [('left', ctypes.c_long), ('top', ctypes.c_long), ('right', ctypes.c_long), ('bottom', ctypes.c_long)]
+
+    # Titelbereich (oben, 40 px) muss sichtbar sein, damit man das Fenster greifen kann
+    rect = _Rect(x, y, x + max(width, 1), y + min(max(height, 1), 40))
+    user32 = ctypes.windll.user32
+    user32.MonitorFromRect.restype = ctypes.c_void_p
+    return bool(user32.MonitorFromRect(ctypes.byref(rect), 0))   # MONITOR_DEFAULTTONULL

@@ -182,3 +182,68 @@ def test_stop_during_activation_releases_and_skips_test(tmp_path):
     mon._thread.join(5)
     assert 'test' not in order and order[0] is True and False in order and order[-1] == 'logout'
     assert not client.rules['r1']['enabled'] and mon.brake_since == 0.0
+
+
+def test_import_never_silently_enables_sharing(tmp_path):
+    """Eine fremde Einstellungsdatei schaltet MQTT, Prometheus oder die Bremse nur nach Bestaetigung ein."""
+    from wanmonitor import config as cfg
+    current = cfg.normalize({'host': '192.168.1.1'})
+    source = tmp_path / 's.json'
+    source.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_enabled': True, 'mqtt_host': 'evil',
+                                  'prometheus_enabled': True, 'prometheus_lan': True, 'brake_enabled': True,
+                                  'theme': 'Terminal'}), encoding='utf-8')
+    changes = cfg.sharing_changes(current, source)
+    assert len(changes) == 3 and any('evil' in c for c in changes)
+    quiet = cfg.import_settings(current, source)
+    assert not quiet['mqtt_enabled'] and not quiet['prometheus_enabled'] and not quiet['brake_enabled']
+    assert quiet['mqtt_host'] == current['mqtt_host'] and quiet['theme'] == 'Terminal'
+    loud = cfg.import_settings(current, source, allow_sharing=True)
+    assert loud['mqtt_enabled'] and loud['mqtt_host'] == 'evil' and loud['prometheus_lan']
+    assert cfg.DEFAULTS['mqtt_enabled'] is False and cfg.DEFAULTS['prometheus_enabled'] is False
+
+
+def test_single_instance_per_data_folder(tmp_path):
+    from wanmonitor import winapi
+    assert winapi.single_instance(tmp_path / 'a' if (tmp_path / 'a').mkdir() is None else tmp_path)
+    assert not winapi.single_instance(tmp_path / 'a')
+    (tmp_path / 'b').mkdir()
+    assert winapi.single_instance(tmp_path / 'b')
+
+
+def test_demo_sandbox_never_touches_real_data(tmp_path, monkeypatch):
+    import os
+    from wanmonitor import __main__ as entry, paths
+    monkeypatch.setenv('WANMON_DATA_DIR', str(tmp_path / 'echt'))
+    monkeypatch.delenv('WANMON_DEMO', raising=False)
+    entry.start_demo_sandbox()
+    folder = paths.data_dir()
+    assert folder != tmp_path / 'echt' and 'udm-wan-demo-' in folder.name and os.environ['WANMON_DEMO'] == '1'
+
+
+def test_migration_keeps_store_choices_and_copies_classic_beside(tmp_path):
+    """Store hat schon Sprache/Theme gewaehlt und Ping-Werte gesammelt: nichts davon wird ueberschrieben,
+    alter Verlauf und alte Einstellungen liegen als Kopie daneben, der Nutzer bekommt einen Hinweis."""
+    import sqlite3
+    from wanmonitor import paths
+    from wanmonitor.history import History
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{"host": "10.0.0.1", "language": "de"}', encoding='utf-8')
+    db = sqlite3.connect(source / 'history.sqlite')
+    db.execute('CREATE TABLE samples (wan INTEGER, ts INTEGER, down REAL)')
+    db.execute('INSERT INTO samples VALUES (1, 1, 1.0)')
+    db.commit()
+    db.close()
+    store = History(target / 'history.sqlite')
+    store.db.execute('INSERT INTO quality (ts, rtt, jitter, loss) VALUES (1, 10, 1, 0)')   # nur Ping-Werte
+    store.db.commit()
+    store.close()
+    (target / 'config.json').write_text(json.dumps({'language': 'en', 'window_width': 900}), encoding='utf-8')
+    assert paths.migrate_classic(source, target) is True
+    assert json.loads((target / 'config.json').read_text(encoding='utf-8'))['language'] == 'en'
+    assert (target / 'config-classic.json').exists()
+    assert (target / paths.MIGRATION_NOTE).exists()
+    copy = sqlite3.connect(target / paths.CLASSIC_HISTORY_COPY)
+    assert copy.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
+    copy.close()

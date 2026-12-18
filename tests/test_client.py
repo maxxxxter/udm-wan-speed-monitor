@@ -11,7 +11,7 @@ import pytest
 from conftest import load
 
 from unifi_core import CertificateMismatch, UdmAuthError, UdmClient
-from unifi_core.client import RuleLookupError
+from unifi_core.client import CertificateUnknown, RuleLookupError
 
 
 def make_cert(folder: Path, name: str) -> tuple[str, str]:
@@ -107,7 +107,13 @@ def server(tmp_path):
 
 def test_login_snapshot_and_pinning(server):
     seen = []
-    client = UdmClient(server['url'], 'monitor', 'richtig', on_new_fingerprint=seen.append)
+    first = UdmClient(server['url'], 'monitor', 'richtig', on_new_fingerprint=seen.append)
+    calls = len(FakeUdm.calls)
+    with pytest.raises(CertificateUnknown) as unknown:   # erstes Verbinden: erst bestaetigen, dann Zugangsdaten
+        first.snapshot()
+    assert seen == [] and len(unknown.value.actual) == 64
+    assert len(FakeUdm.calls) == calls   # kein Login gesendet
+    client = UdmClient(server['url'], 'monitor', 'richtig', on_new_fingerprint=seen.append, trust_first=True)
     snap = client.snapshot()
     assert snap.get(1).down_bps == 850e6 and len(snap.readings) == 3
     assert len(seen) == 1 and len(seen[0]) == 64                 # Fingerabdruck beim ersten Verbinden gemerkt
@@ -123,7 +129,7 @@ def test_login_snapshot_and_pinning(server):
 
 
 def test_wrong_password(server):
-    client = UdmClient(server['url'], 'monitor', 'falsch')
+    client = UdmClient(server['url'], 'monitor', 'falsch', trust_first=True)
     with pytest.raises(UdmAuthError):
         client.snapshot()
 
@@ -136,7 +142,7 @@ def test_ca_mode_rejects_self_signed(server):
 
 def test_api_key_uses_classic_endpoints_when_allowed(server):
     FakeUdm.calls.clear()
-    client = UdmClient(server['url'], '', '', api_key='voll')
+    client = UdmClient(server['url'], '', '', api_key='voll', trust_first=True)
     snap = client.snapshot()
     assert len(snap.readings) == 3 and not client.integration_only
     assert not any(c == '/api/auth/login' for c in FakeUdm.calls)
@@ -145,7 +151,7 @@ def test_api_key_uses_classic_endpoints_when_allowed(server):
 
 
 def test_api_key_falls_back_to_integration_api(server):
-    client = UdmClient(server['url'], '', '', api_key='integration')
+    client = UdmClient(server['url'], '', '', api_key='integration', trust_first=True)
     snap = client.snapshot()
     assert client.integration_only and snap.gateway == 'Keller'
     assert snap.readings[0].down_bps == 700_000_000 and snap.readings[0].up_bps == 40_000_000
@@ -153,13 +159,13 @@ def test_api_key_falls_back_to_integration_api(server):
 
 
 def test_wrong_api_key(server):
-    client = UdmClient(server['url'], '', '', api_key='falsch')
+    client = UdmClient(server['url'], '', '', api_key='falsch', trust_first=True)
     with pytest.raises(UdmAuthError):
         client.snapshot()
 
 
 def test_speedtest_brake_toggles_only_enabled(server):
-    client = UdmClient(server['url'], 'monitor', 'richtig')
+    client = UdmClient(server['url'], 'monitor', 'richtig', trust_first=True)
     assert client.set_traffic_rule('speedtest-bremse', True) is True
     path, body = FakeUdm.puts[-1]
     assert path.endswith('/trafficrules/r1') and body['enabled'] is True and body['extra'] == 1
@@ -171,7 +177,7 @@ def test_speedtest_brake_toggles_only_enabled(server):
 
 
 def test_traffic_rule_by_id_touches_only_that_rule(server):
-    client = UdmClient(server['url'], 'monitor', 'richtig')
+    client = UdmClient(server['url'], 'monitor', 'richtig', trust_first=True)
     rule = client.find_traffic_rule('speedtest-bremse')
     assert rule['_id'] == 'r1'
     client.set_traffic_rule_by_id('r1', not rule['enabled'])   # Zustand des Prueflings unabhaengig vom Vortest

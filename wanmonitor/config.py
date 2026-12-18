@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
+import threading
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -368,9 +370,14 @@ def _write(data: dict[str, Any]) -> None:
             return
         log.warning('Nicht lesbare Einstellungen vor dem Speichern gesichert als %s', backup.name)
     _unread_config = False
-    tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
-    tmp.replace(path)
+    # eindeutiger Name: zwei Prozesse (oder Threads) duerfen sich die halbfertige Datei nie teilen
+    tmp = path.with_name(f'{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp')
+    try:
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
+        tmp.replace(path)
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
 
 
 EXPORT_SKIP = {'tls_fingerprint', 'webhook_url', 'brake_active', 'brake_active_rule'}
@@ -383,10 +390,35 @@ def export_settings(config: dict[str, Any], target: Path) -> None:
     target.write_text(json.dumps({'udm_wan_speed_monitor_settings': 1, **data}, indent=2, ensure_ascii=False), encoding='utf-8')
 
 
-def import_settings(current: dict[str, Any], source: Path) -> dict[str, Any]:
+# Schalter, mit denen Werte den PC verlassen oder die App auf den Router schreibt: ein Import darf sie nicht still
+# einschalten oder ihr Ziel aendern, nur nach eigener Bestaetigung (``allow_sharing``)
+SHARING_KEYS = ('mqtt_enabled', 'mqtt_host', 'mqtt_port', 'mqtt_username', 'mqtt_tls', 'mqtt_prefix',
+                'prometheus_enabled', 'prometheus_port', 'prometheus_lan', 'brake_enabled', 'brake_rule')
+
+
+def sharing_changes(current: dict[str, Any], source: Path) -> list[str]:
+    """Welche Weitergabe die Datei neu einschalten oder umlenken wuerde (fuer die Rueckfrage vor dem Import)."""
+    loaded = json.loads(source.read_text(encoding='utf-8-sig'))
+    if not isinstance(loaded, dict):
+        return []
+    new, old = normalize({**current, **{k: v for k, v in loaded.items() if k in SHARING_KEYS}}), normalize(dict(current))
+    found = []
+    if new['mqtt_enabled'] and (not old['mqtt_enabled'] or any(new[k] != old[k] for k in SHARING_KEYS if k.startswith('mqtt_'))):
+        found.append(f"MQTT → {new['mqtt_host']}:{new['mqtt_port']}")
+    if new['prometheus_enabled'] and (not old['prometheus_enabled'] or new['prometheus_lan'] != old['prometheus_lan']
+                                      or new['prometheus_port'] != old['prometheus_port']):
+        found.append(f"Prometheus :{new['prometheus_port']}" + (' (LAN)' if new['prometheus_lan'] else ''))
+    if new['brake_enabled'] and (not old['brake_enabled'] or new['brake_rule'] != old['brake_rule']):
+        found.append(f"Speedtest-Bremse ({new['brake_rule']})")
+    return found
+
+
+def import_settings(current: dict[str, Any], source: Path, allow_sharing: bool = False) -> dict[str, Any]:
     loaded = json.loads(source.read_text(encoding='utf-8-sig'))
     if not isinstance(loaded, dict) or 'udm_wan_speed_monitor_settings' not in loaded:
         raise ValueError('Keine Einstellungsdatei des UDM WAN Speed Monitor.')
+    if not allow_sharing:
+        loaded = {k: v for k, v in loaded.items() if k not in SHARING_KEYS}
     merged = {**current, **{k: v for k, v in loaded.items() if k not in SECRET_KEYS and k not in EXPORT_SKIP}}
     result = normalize(merged)
     before = normalize(dict(current))   # nach der Normalisierung vergleichen, damit z. B. 1 statt true nichts umgeht

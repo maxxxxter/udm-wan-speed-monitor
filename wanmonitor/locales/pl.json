@@ -447,5 +447,16 @@
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Wszystkie pomiary zostają na tym komputerze. Do internetu trafia tylko: ping do celu, test DNS (tylko gdy go uruchomisz) i to, co sam włączysz (webhook, MQTT, Prometheus). Aktualizacje przychodzą przez Microsoft Store. Bez telemetrii i bez konta.",
  "Größe zurücksetzen": "Przywróć rozmiar",
  "Hauptfenster am Desktop festpinnen": "Przypnij okno główne do pulpitu",
- "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Hamulec speedtestu: sprawdź regułę „{r}” w UniFi i w razie potrzeby ją wyłącz."
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Hamulec speedtestu: sprawdź regułę „{r}” w UniFi i w razie potrzeby ją wyłącz.",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "Przykładowe dane, bez routera i bez zmiany Twoich ustawień.",
+ "Bitte das Zertifikat bestätigen.": "Potwierdź certyfikat.",
+ "Bitte das Zertifikat der UDM bestätigen.": "Potwierdź certyfikat UDM.",
+ "Demo nicht gestartet: {e}": "Nie uruchomiono demo: {e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "Plik włączyłby lub przekierował:\n\n{l}\n\nWartości trafiłyby do innego celu albo aplikacja zapisywałaby na routerze. Zastosuj tylko, jeśli ufasz plikowi. Zastosować?",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "Ta wersja miała już własne dane. Historia i/lub ustawienia wcześniej zainstalowanej wersji nie zostały więc scalone, lecz zapisane jako kopia w folderze danych (history-classic.sqlite, config-classic.json). Oryginał pozostaje bez zmian.",
+ "Erst mal die Demo ansehen": "Najpierw zobacz demo",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Pierwsze połączenie z {r}.\n\nOdcisk certyfikatu (SHA-256):\n{fp}\n\nPorównaj go z certyfikatem interfejsu UniFi (w przeglądarce przez ikonę kłódki). Aplikacja wyśle dane logowania dopiero po Twoim potwierdzeniu.\n\nUfać temu certyfikatowi?",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "W trybie demo nie jest nawiązywane żadne połączenie.",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Zostanie pokazany do potwierdzenia przy następnym połączeniu.",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certyfikat niepotwierdzony, nie wysłano danych logowania."
 }

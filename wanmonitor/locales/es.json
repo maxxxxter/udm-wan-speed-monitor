@@ -447,5 +447,16 @@
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Todas las mediciones se quedan en este PC. Solo salen a internet: el ping al destino, la comprobación DNS (solo si la inicias) y lo que tú mismo activas (webhook, MQTT, Prometheus). Las actualizaciones llegan a través de Microsoft Store. Sin telemetría ni cuenta.",
  "Größe zurücksetzen": "Restablecer tamaño",
  "Hauptfenster am Desktop festpinnen": "Fijar la ventana principal al escritorio",
- "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Freno del speedtest: revisa la regla «{r}» en UniFi y desactívala si hace falta."
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Freno del speedtest: revisa la regla «{r}» en UniFi y desactívala si hace falta.",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "Datos de ejemplo, sin router y sin cambiar tu configuración.",
+ "Bitte das Zertifikat bestätigen.": "Confirma el certificado.",
+ "Bitte das Zertifikat der UDM bestätigen.": "Confirma el certificado de la UDM.",
+ "Demo nicht gestartet: {e}": "No se pudo iniciar la demo: {e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "El archivo activaría o redirigiría lo siguiente:\n\n{l}\n\nLos valores irían a otro destino o la app escribiría en el router. Aplícalo solo si confías en el archivo. ¿Aplicar?",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "Esta edición ya tenía datos propios. El historial o la configuración de la versión instalada antes no se fusionaron, sino que se guardaron como copia en la carpeta de datos (history-classic.sqlite, config-classic.json). El original no cambia.",
+ "Erst mal die Demo ansehen": "Ver primero la demo",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Primera conexión con {r}.\n\nHuella del certificado (SHA-256):\n{fp}\n\nCompárala con el certificado de la interfaz de UniFi (en el navegador, con el icono del candado). La app solo envía las credenciales después de que confirmes.\n\n¿Confiar en este certificado?",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "En el modo demo no se establece ninguna conexión.",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Se mostrará para confirmarlo en la próxima conexión.",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificado no confirmado, no se enviaron credenciales."
 }

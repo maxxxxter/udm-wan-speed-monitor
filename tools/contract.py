@@ -47,7 +47,7 @@ def run_settings(data: dict[str, Any]) -> Any:
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'import.json'
             source.write_text(json.dumps(data['file']), encoding='utf-8')
-            result = cfg.import_settings(data['current'], source)
+            result = cfg.import_settings(data['current'], source, allow_sharing=data.get('allow_sharing', True))
             return {k: result[k] for k in data['keys']}
     raise ValueError(mode)
 

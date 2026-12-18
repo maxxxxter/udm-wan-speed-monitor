@@ -175,6 +175,13 @@ class SettingsWindow(tk.Toplevel):
         if not self.app.has_credentials():
             self._head(f, _('Willkommen!'), _('Trage die Adresse deiner UniFi Dream Machine und ein lokales Konto ein. '
                                              'Die Rolle „Nur Anzeigen“ genügt, 2FA muss für dieses Konto aus sein.'))
+            if not self.app.demo:
+                demo_row = ttk.Frame(f)
+                demo_row.pack(fill='x', pady=(0, 8))
+                FlatButton(demo_row, _('Erst mal die Demo ansehen'), self.app.start_demo, self.app.theme,
+                           padx=12, pady=5).pack(side='left')
+                ttk.Label(demo_row, text=_('Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.'),
+                          style='Hint.TLabel').pack(side='left', padx=10)
         else:
             self._head(f, _('Verbindung'))
         host = self._var('host')
@@ -212,6 +219,10 @@ class SettingsWindow(tk.Toplevel):
         tls = self._var('tls_mode')
         labels = {'pin': _('Zertifikat merken und prüfen (empfohlen)'), 'ca': _('Normale Prüfung (gültiges Zertifikat nötig)'),
                   'off': _('Nicht prüfen (unsicher, wie Version 1.x)')}
+        if winapi.is_packaged():   # Store-Fassung: immer pruefen
+            labels.pop('off')
+            if tls.get() == 'off':
+                tls.set('pin')
 
         def tls_widget(parent):
             box = ttk.Frame(parent)
@@ -242,13 +253,17 @@ class SettingsWindow(tk.Toplevel):
 
     def _forget_fp(self) -> None:
         self.working['tls_fingerprint'] = ''
-        self.fp_label.configure(text=_('Wird beim nächsten Verbinden neu gemerkt.'))
+        self.fp_label.configure(text=_('Wird beim nächsten Verbinden zur Bestätigung angezeigt.'))
 
     def _test(self) -> None:
+        if self.app.demo:
+            self.test_result.configure(text=_('Im Demo-Modus wird keine Verbindung aufgebaut.'))
+            return
         values = self._collect()
         self.test_result.configure(text=_('Teste …'))
 
         def run() -> None:
+            from unifi_core import CertificateMismatch
             try:
                 from ..app_parts.polling import make_client
                 client = make_client(values)
@@ -256,11 +271,24 @@ class SettingsWindow(tk.Toplevel):
                 client.logout()
                 parts = [f'{r.name}: ↓ {format_rate(r.down_bps)}' for r in snapshot.readings]
                 text = _('Verbunden mit {g}. Gefunden: {w}').format(g=snapshot.gateway or 'UDM', w=', '.join(parts))
+            except CertificateMismatch as exc:
+                self.app.ui_call(lambda e=exc: self.winfo_exists() and self._confirm_certificate(e))
+                text = _('Bitte das Zertifikat bestätigen.')
             except Exception as exc:
                 text = _('Fehler: {e}').format(e=exc)
             self.app.ui_call(lambda: self.test_result.winfo_exists() and self.test_result.configure(text=text))
 
         threading.Thread(target=run, daemon=True).start()
+
+    def _confirm_certificate(self, exc) -> None:
+        """Fingerabdruck beim Verbindungstest bestaetigen; erst danach werden Zugangsdaten gesendet."""
+        from ..app_parts.polling import trust_question
+        if not messagebox.askyesno(APP_NAME, trust_question(self.vars['host'].get() or 'UDM', exc), parent=self):
+            self.test_result.configure(text=_('Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.'))
+            return
+        self.working['tls_fingerprint'] = exc.actual
+        self.fp_label.configure(text=_('Gemerkt: {f}').format(f=short_fp(exc.actual)))
+        self._test()
 
     def _page_display(self, f) -> None:
         self._head(f, _('Anzeige'))
@@ -669,7 +697,13 @@ class SettingsWindow(tk.Toplevel):
         if not source:
             return
         try:
-            imported = cfg.import_settings(self.app.config, Path(source))
+            sharing = cfg.sharing_changes(self.app.config, Path(source))
+            allow = bool(sharing) and messagebox.askyesno(
+                APP_NAME, _('Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\n'
+                            'Damit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. '
+                            'Nur übernehmen, wenn du der Datei vertraust. Übernehmen?').format(l='\n'.join(sharing)),
+                default='no', parent=self)
+            imported = cfg.import_settings(self.app.config, Path(source), allow_sharing=allow)
         except (OSError, ValueError) as exc:
             messagebox.showerror(APP_NAME, str(exc), parent=self)
             return
