@@ -215,13 +215,20 @@ def migrate_classic(source: Path, target: Path) -> bool:
             return False
         if _store_config_in_use(target / 'config.json'):
             # eigene Einstellungen der Store-Fassung gewinnen; die alten liegen als Kopie daneben
+            # (atomar: liegt die Kopie da, ist sie vollständig; scheitert sie, bleibt die Übernahme offen)
             copy = target / 'config-classic.json'
             if not copy.exists():
+                tmp = _unique(target, 'config-classic.json')
                 try:
-                    shutil.copy2(source / 'config.json', copy)
-                    (target / MIGRATION_NOTE).write_text(str(copy), encoding='utf-8')
+                    shutil.copy2(source / 'config.json', tmp)
+                    tmp.replace(copy)
                 except OSError:
-                    pass
+                    _discard(tmp)
+                    return False
+            try:
+                (target / MIGRATION_NOTE).write_text(str(copy), encoding='utf-8')
+            except OSError:
+                return False
         else:
             tmp = _unique(target, 'config.json')
             try:

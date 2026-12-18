@@ -258,3 +258,49 @@ def test_exe_manifest_declares_per_monitor_dpi():
     xml.dom.minidom.parseString(text.encode('utf-8'))
     assert '>true/pm</dpiAware>' in text and '>PerMonitorV2, PerMonitor</dpiAwareness>' in text
     assert "--manifest 'packaging/app.manifest'" in (root / 'build_release.ps1').read_text(encoding='utf-8')
+
+
+def test_lookup_error_on_retest_keeps_ownership_from_failed_release(tmp_path):
+    """Codex-Nachpruefung: Loesen scheitert, beim naechsten Speedtest ist die Regel nicht lesbar. Das Eigentum
+    (und die Marke) darf dabei nicht verloren gehen, sonst bleibt die Drossel dauerhaft an."""
+    marker = tmp_path / 'm.json'
+    client = Rules(fail={'off'})
+    mon = _monitor(client, marker)
+    mon._brake(client, True)
+    mon._brake(client, False)            # scheitert, Regel bleibt an
+    real_set = client.set_traffic_rule_by_id
+
+    def unreadable(rule_id, enabled):
+        if enabled:
+            raise RuleLookupError('Antwort nicht lesbar')
+        return real_set(rule_id, enabled)
+    client.set_traffic_rule_by_id = unreadable
+    mon._brake(client, True)
+    assert mon.brake_owned and marker.exists()
+    client.fail.clear()
+    mon._brake(client, False)
+    assert not mon.brake_owned and not marker.exists() and not client.rules['r1']['enabled']
+
+
+def test_failed_classic_config_copy_leaves_migration_open(tmp_path, monkeypatch):
+    from wanmonitor import paths
+    source, target = tmp_path / 'alt', tmp_path / 'LocalState'
+    source.mkdir()
+    target.mkdir()
+    (source / 'config.json').write_text('{"host": "10.0.0.1"}', encoding='utf-8')
+    (target / 'config.json').write_text(json.dumps({'language': 'en'}), encoding='utf-8')
+    real_copy = paths.shutil.copy2
+
+    def broken(src, dst, *a, **k):
+        if 'config-classic.json' in str(dst):
+            Path(dst).write_text('{"ho', encoding='utf-8')   # halb geschrieben
+            raise OSError('Platte voll')
+        return real_copy(src, dst, *a, **k)
+    monkeypatch.setattr(paths.shutil, 'copy2', broken)
+    assert paths.migrate_classic(source, target) is False
+    assert not (target / paths.MIGRATED_MARK).exists()
+    assert not (target / 'config-classic.json').exists()
+    assert not list(target.glob('*.migrating'))
+    monkeypatch.setattr(paths.shutil, 'copy2', real_copy)
+    assert paths.migrate_classic(source, target) is True
+    assert json.loads((target / 'config-classic.json').read_text(encoding='utf-8'))['host'] == '10.0.0.1'
