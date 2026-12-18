@@ -24,11 +24,12 @@ Produktübersicht › **Einreichung starten** (Start your submission).
 - Märkte: **alle Märkte**
 - Sichtbarkeit: **Öffentlich im Store**
 - Preis: **Kostenlos** (Free), keine Testversion
-- Veröffentlichung: **Sobald die Zertifizierung bestanden ist** (oder „Manuell“, wenn du den Moment selbst wählen willst)
 
 ## 3. Eigenschaften (Properties)
 
 - Kategorie: **Hilfsprogramme und Tools** (Utilities & tools)
+- Frage „Greift dein Produkt auf personenbezogene Daten zu oder überträgt sie?“: **Ja** (Router-Zugangsdaten,
+  Gerätenamen im Netz, alles nur lokal)
 - Datenschutzrichtlinie: `https://radler-labs.de/datenschutz.html`
 - Website: `https://radler-labs.de`
 - Support-Kontakt: `https://github.com/maxxxxter/udm-wan-speed-monitor/issues`
@@ -54,14 +55,17 @@ Produktübersicht › **Einreichung starten** (Start your submission).
 
 - Sprachen hinzufügen: Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch,
   Portugiesisch, Japanisch, Koreanisch, Chinesisch (traditionell).
-- Am schnellsten: Store-Einträge › **Exportieren**, die CSV an Claude geben; Claude füllt sie mit
-  `tools/store_listing.py` aus, du lädst sie über **Importieren** wieder hoch.
-- Screenshots: 7 Bilder (1920 × 1080, ohne Text, für alle Sprachen gleich), Claude erzeugt sie mit `tools/store_screenshots.py` und legt dir den Ordner hin.
+- Am schnellsten mit Bildern: Store-Einträge › **Exportieren**, die CSV an Claude geben. Claude legt dir einen
+  Ordner hin mit der ausgefüllten CSV und den 7 Screenshots (1920 × 1080, ohne Text, für alle Sprachen gleich).
+  Diesen Ordner lädst du über **Importieren › Ordner importieren** hoch. Danach in jeder Sprache kurz nachsehen,
+  ob Text und mindestens ein Screenshot da sind (Pflicht je Sprache).
 
 ## 7. Einreichungsoptionen (Submission options)
 
 - **Notes for certification**: englischen Block aus `docs/store/certification-notes.md` einfügen.
 - Begründung für **runFullTrust**: nur den Absatz „Restricted capability runFullTrust“ daraus.
+- Veröffentlichung (Publishing hold options): **Sobald die Zertifizierung bestanden ist**. Wählst du „Manuell“,
+  musst du nach der Zertifizierung in der Einreichung selbst auf **Jetzt veröffentlichen** klicken.
 
 ## 8. Absenden
 
