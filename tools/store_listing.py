@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXED = {'devstudio': 'Radler Labs', 'copyrightandtrademark': '© Marc Radler · Radler Labs · GPL-3.0',
+FIXED = {'devstudio': 'Marc Radler', 'copyrightandtrademark': '© Marc Radler · Radler Labs · GPL-3.0',
          'copyrightandtrademarkinfo': '© Marc Radler · Radler Labs · GPL-3.0'}
 # Sprachcode der Texte -> passende Spalten der Vorlage (Präfix, klein)
 COLUMN_PREFIX = {'zh': ('zh-tw', 'zh-hant', 'zh-hk'), 'pt': ('pt-pt', 'pt-br', 'pt')}
