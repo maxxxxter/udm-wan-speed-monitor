@@ -193,6 +193,12 @@ def enable_dpi_awareness() -> None:
     if not IS_WINDOWS:
         return
     try:
+        # Per-Monitor V2 (-4), wie im EXE-Manifest; ab Windows 10 1703. Sonst Per-Monitor V1.
+        if ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+            return
+    except Exception:
+        pass
+    try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except Exception:
         try:
