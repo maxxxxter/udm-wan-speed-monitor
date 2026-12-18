@@ -328,8 +328,8 @@ def test_listing_folder_with_screenshots(tmp_path):
     listing = json.loads((ROOT / 'docs' / 'store' / 'listing.json').read_text(encoding='utf-8'))
     for col in range(4, len(header)):
         shots = [rows[f'DesktopScreenshot{i}'][col] for i in range(1, 11)]
-        assert shots[:7] == [f'store-{i:02d}-x.png' for i in range(1, 8)] and shots[7:] == ['', '', '']
-        assert all((folder / s).is_file() for s in shots[:7])
+        assert shots[:7] == [f'import/store-{i:02d}-x.png' for i in range(1, 8)] and shots[7:] == ['', '', '']
+        assert all((folder.parent / s).is_file() for s in shots[:7])
         assert rows['Description'][col] and rows['DevStudio'][col] == 'Marc Radler'
         assert rows['StoreLogo300x300'][col] == ''   # andere Bildfelder bleiben, wie sie sind
     assert rows['Description'][header.index('zh-tw')] == listing['zh']['description']

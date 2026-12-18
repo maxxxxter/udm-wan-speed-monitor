@@ -6,7 +6,8 @@ Zeile je Feld und einer Spalte je Sprache. Dieses Skript trägt die Texte aus do
 
 Mit einer CSV als Ziel werden nur die Texte eingetragen (Bilder bleiben, wie sie sind). Mit einem Ordner als Ziel
 entsteht dort ``listing.csv`` samt Kopie der Store-Bilder (store-01…png aus <bilderordner>, z. B. dist/store-bilder),
-und die Zeilen DesktopScreenshot1… verweisen in jeder Sprache auf diese Bilder. Den Ordner lädt man im Partner Center
+und die Zeilen DesktopScreenshot1… verweisen in jeder Sprache auf diese Bilder (Pfad mit Ordnername, wie Microsoft
+es verlangt; weitere Bildzeilen bleiben unverändert – ein schon hochgeladenes Bild entfernt man nur im Partner Center). Den Ordner lädt man im Partner Center
 über „Ordner importieren“ hoch. Unbekannte Zeilen und Sprachen ohne Text bleiben unverändert; was eingetragen wurde,
 steht am Ende in der Ausgabe.
 """
@@ -61,7 +62,7 @@ def screenshot_for(field: str, screenshots: list[str] | None) -> str | None:
     if not match:
         return None
     index = int(match.group(1)) - 1
-    return screenshots[index] if 0 <= index < len(screenshots) else ''
+    return screenshots[index] if 0 <= index < len(screenshots) else None   # weitere Zeilen unverändert
 
 
 def fill(rows: list[list[str]], listing: dict,
@@ -90,7 +91,8 @@ def copy_screenshots(images: Path, folder: Path) -> list[str]:
     folder.mkdir(parents=True, exist_ok=True)
     for name in names:
         shutil.copyfile(images / name, folder / name)
-    return names
+    # Microsoft verlangt den Pfad samt Name des importierten Ordners (z. B. store-import/store-01-unifi.png)
+    return [f'{folder.name}/{name}' for name in names]
 
 
 def main(source: Path, target: Path, images: Path | None = None) -> None:
