@@ -446,5 +446,17 @@
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "Na versão da Store, ativas o arranque automático em Definições › Aplicações › Arranque. As atualizações chegam pela Microsoft Store.",
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "Todas as medições ficam neste PC. Só vão para a internet: o ping para o destino, a verificação de DNS (apenas quando a inicia) e o que ativar por conta própria (webhook, MQTT, Prometheus). As atualizações chegam pela Microsoft Store. Sem telemetria, sem conta.",
  "Größe zurücksetzen": "Repor tamanho",
- "Hauptfenster am Desktop festpinnen": "Fixar a janela principal no ambiente de trabalho"
+ "Hauptfenster am Desktop festpinnen": "Fixar a janela principal no ambiente de trabalho",
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Travão do speedtest: verifique a regra “{r}” no UniFi e desative-a se necessário.",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "Dados de exemplo, sem router e sem alterar as suas definições.",
+ "Bitte das Zertifikat bestätigen.": "Confirme o certificado.",
+ "Bitte das Zertifikat der UDM bestätigen.": "Confirme o certificado da UDM.",
+ "Demo nicht gestartet: {e}": "Demo não iniciada: {e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "O ficheiro ativaria ou redirecionaria o seguinte:\n\n{l}\n\nOs valores iriam para outro destino ou a app escreveria no router. Aplique apenas se confiar no ficheiro. Aplicar?",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "Esta edição já tinha dados próprios. O histórico e/ou as definições da versão instalada antes não foram juntados, mas guardados como cópia na pasta de dados (history-classic.sqlite, config-classic.json). O original não foi alterado.",
+ "Erst mal die Demo ansehen": "Ver primeiro a demo",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Primeira ligação a {r}.\n\nImpressão digital do certificado (SHA-256):\n{fp}\n\nCompare-a com o certificado da interface UniFi (no navegador, pelo ícone do cadeado). A app só envia credenciais depois da sua confirmação.\n\nConfiar neste certificado?",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "No modo demo não é feita nenhuma ligação.",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Será mostrado para confirmação na próxima ligação.",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificado não confirmado, nenhuma credencial enviada."
 }

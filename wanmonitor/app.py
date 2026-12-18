@@ -7,6 +7,7 @@ import queue
 import threading
 import time
 import tkinter as tk
+from tkinter import messagebox
 from collections import deque
 from typing import Any
 
@@ -24,7 +25,7 @@ from .theme import Theme, ThemeLibrary
 from .ui.chart import Point
 from .ui.main_window import MainWindow
 from .ui.widgets import resolve_font, set_default_units
-from .winapi import is_packaged, pin_to_desktop, repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
+from .winapi import is_packaged, on_screen, pin_to_desktop, repair_autostart, show_in_taskbar, style_title_bar, windows_prefers_dark
 
 from .app_parts.dialogs import DialogsMixin
 from .app_parts.features import FeaturesMixin
@@ -37,7 +38,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
     def __init__(self, root: tk.Tk, demo: bool = False, start_minimized: bool = False) -> None:
         self.root = root
         self.demo = demo
-        self.config = cfg.load()
+        # Demo: immer Standardwerte, nie die echten Einstellungen (auch keine Uebernahme aelterer Dateien)
+        self.config = cfg.normalize({}) if demo else cfg.load()
         set_language(self.config['language'])
         set_default_units(self.config['units'])
         self.themes = ThemeLibrary(paths.themes_dir())
@@ -65,6 +67,7 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.pending_closes: dict[int, float] = {}    # Ereignis -> Ende, noch nicht geschrieben
         self.next_close_retry = 0.0
         self.monitors: dict[int, Monitor] = {}
+        self._brake_shown = False   # Hinweis "Bremse aktiv" schon gezeigt
         self.router_snaps: dict[int, Snapshot] = {}
         self.router_seen: dict[int, float] = {}
         self.trackers: dict[int, StateTracker] = {}
@@ -99,7 +102,10 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         root.title(APP_NAME)
         root.overrideredirect(True)
         root.minsize(260, 150)
-        root.geometry(f"{self.config['window_width']}x{self.config['window_height']}+{self.config['window_x']}+{self.config['window_y']}")
+        c = self.config
+        if not on_screen(c['window_x'], c['window_y'], c['window_width'], c['window_height']):
+            c['window_x'], c['window_y'] = cfg.DEFAULTS['window_x'], cfg.DEFAULTS['window_y']   # Monitor abgesteckt
+        root.geometry(f"{c['window_width']}x{c['window_height']}+{c['window_x']}+{c['window_y']}")
         root.attributes('-topmost', bool(self.config['always_on_top']))
         icon = paths.icon_path()
         if icon:
@@ -132,6 +138,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.start_exporters()
         root.after(5000, self._tick_fast)
         root.after(20000, self._tick_slow)
+        if not demo:
+            root.after(1500, self._show_migration_note)
         if self.has_credentials() or demo or self._extra_routers():
             self.start_monitoring()
         else:
@@ -146,6 +154,20 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
     # --- Hilfen ------------------------------------------------------------------------------
     def _names(self) -> dict[int, str]:
         return {int(k): v for k, v in self.config.get('wan_names', {}).items() if v}
+
+    def _show_migration_note(self) -> None:
+        """Einmaliger Hinweis, wenn bei der Uebernahme aus der EXE/MSI-Fassung etwas nur als Kopie abgelegt wurde."""
+        note = paths.data_dir() / paths.MIGRATION_NOTE
+        if not note.exists():
+            return
+        try:
+            note.unlink()
+        except OSError:
+            return
+        messagebox.showinfo(APP_NAME, _('Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher '
+                                        'installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie '
+                                        'im Datenordner abgelegt (history-classic.sqlite, config-classic.json). '
+                                        'Das Original ist unverändert.'), parent=self.root)
 
     def wan_label(self, wan: int) -> str:
         return cfg.wan_name(self.config, wan)
@@ -374,17 +396,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             pass
         # Einschalten und Loesen koennen je bis zum HTTP-Timeout dauern. Laenger warten wir nicht: Was dann noch
         # aktiv ist, merkt sich die Konfiguration, und der naechste Start loest es (brake_off).
-        main = self.monitors.get(0)
+        # Was dann noch aktiv ist, steht in der Marke der Bremse; der naechste Start loest es (brake_off).
         self.stop_monitoring(wait=13.0)
-        if main is not None:
-            # ein vom letzten Lauf geerbtes Nachloesen (brake_off), das noch nicht bestaetigt ist, bleibt vermerkt
-            pending = bool(self.config.get('brake_active')) and not main.brake_released
-            still_ours = bool(main.brake_owned or main._brake_busy or pending)
-            rule = (main.active_rule or self.config.get('brake_active_rule') or '') if still_ours else ''
-            if still_ours != bool(self.config.get('brake_active')) or rule != self.config.get('brake_active_rule', ''):
-                self.config['brake_active'] = still_ours
-                self.config['brake_active_rule'] = rule
-                self.save_config()
         if self.pinger is not None:
             self.pinger.stop()
         self.stop_exporters()

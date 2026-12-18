@@ -52,6 +52,8 @@ def store_data_dir() -> Path | None:
 
 
 MIGRATED_MARK = '.migrated'
+MIGRATION_NOTE = '.migration-note'   # Hinweis fuer den Nutzer: alter Verlauf liegt als Kopie daneben
+CLASSIC_HISTORY_COPY = 'history-classic.sqlite'
 MIGRATE_LOCK = 'migrate.lock'
 MIGRATE_LOCK_STALE = 600   # Sekunden; eine ältere Sperre stammt von einem abgestürzten Start
 
@@ -143,8 +145,11 @@ def _store_config_in_use(path: Path) -> bool:
         return True   # im Zweifel nichts überschreiben
     if not isinstance(data, dict):
         return True
-    routers = data.get('routers') if isinstance(data.get('routers'), list) else []
-    return bool(str(data.get('host') or '').strip()) or any(isinstance(r, dict) and r.get('host') for r in routers)
+    from .config import DEFAULTS   # hier, weil config.py dieses Modul importiert
+    # Fenster- und Verwaltungswerte schreibt die App von selbst; alles andere hat der Nutzer eingestellt
+    automatic = {'window_width', 'window_height', 'window_x', 'window_y', 'mini_x', 'mini_y', 'mini_width', 'mini_height',
+                 'router_next_id', 'udm_wan_speed_monitor_settings'}
+    return any(key not in automatic and key in DEFAULTS and value != DEFAULTS[key] for key, value in data.items())
 
 
 def _copy_history(source: Path, target: Path) -> bool:
@@ -152,8 +157,15 @@ def _copy_history(source: Path, target: Path) -> bool:
     auf Sperren begrenzt busy_timeout. True: kopiert oder alter Verlauf unbrauchbar. False: später erneut."""
     import sqlite3
     history = source / 'history.sqlite'
-    if not history.is_file() or _store_history_in_use(target / 'history.sqlite'):
-        return True   # nichts da, oder die Store-Fassung führt schon einen eigenen Verlauf
+    if not history.is_file():
+        return True   # nichts da
+    final = target / 'history.sqlite'
+    if _store_history_in_use(final):
+        # Die Store-Fassung fuehrt schon einen eigenen Verlauf (z. B. nur Ping-Werte von einem frueheren Versuch):
+        # nicht still verwerfen, sondern den alten Verlauf als Kopie daneben legen und den Nutzer informieren.
+        final = target / CLASSIC_HISTORY_COPY
+        if final.exists():
+            return True
     partial = _unique(target, 'history.sqlite')
     try:
         src = sqlite3.connect(f'{history.resolve().as_uri()}?mode=ro', uri=True, timeout=5)
@@ -161,9 +173,15 @@ def _copy_history(source: Path, target: Path) -> bool:
             src.execute('VACUUM INTO ?', (str(partial),))
         finally:
             src.close()
-        for leftover in ('history.sqlite-wal', 'history.sqlite-shm'):   # vom leeren Store-Verlauf
-            _discard(target / leftover)
-        partial.replace(target / 'history.sqlite')
+        if final.name == 'history.sqlite':
+            for leftover in ('history.sqlite-wal', 'history.sqlite-shm'):   # vom leeren Store-Verlauf
+                _discard(target / leftover)
+        partial.replace(final)
+        if final.name == CLASSIC_HISTORY_COPY:
+            try:
+                (target / MIGRATION_NOTE).write_text(str(final), encoding='utf-8')
+            except OSError:
+                pass
         return True
     except sqlite3.DatabaseError as exc:
         _discard(partial)
@@ -195,7 +213,23 @@ def migrate_classic(source: Path, target: Path) -> bool:
                     return False
         if not _copy_history(source, target):
             return False
-        if not _store_config_in_use(target / 'config.json'):
+        if _store_config_in_use(target / 'config.json'):
+            # eigene Einstellungen der Store-Fassung gewinnen; die alten liegen als Kopie daneben
+            # (atomar: liegt die Kopie da, ist sie vollständig; scheitert sie, bleibt die Übernahme offen)
+            copy = target / 'config-classic.json'
+            if not copy.exists():
+                tmp = _unique(target, 'config-classic.json')
+                try:
+                    shutil.copy2(source / 'config.json', tmp)
+                    tmp.replace(copy)
+                except OSError:
+                    _discard(tmp)
+                    return False
+            try:
+                (target / MIGRATION_NOTE).write_text(str(copy), encoding='utf-8')
+            except OSError:
+                return False
+        else:
             tmp = _unique(target, 'config.json')
             try:
                 shutil.copy2(source / 'config.json', tmp)

@@ -49,6 +49,21 @@ class CertificateMismatch(UdmError):
         self.actual = actual
 
 
+class CertificateUnknown(CertificateMismatch):
+    """Erstes Verbinden: noch kein Zertifikat gemerkt. Der Nutzer muss den Fingerabdruck bestaetigen, bevor
+    Zugangsdaten gesendet werden (die Pruefung laeuft direkt nach dem TLS-Handshake, vor der ersten Anfrage)."""
+
+    def __init__(self, actual: str) -> None:
+        UdmError.__init__(self, f'Neues Zertifikat, bitte bestaetigen ({short_fp(actual)}).')
+        self.expected = ''
+        self.actual = actual
+
+
+def full_fp(fingerprint: str) -> str:
+    """Ganzer SHA-256-Fingerabdruck in Zweiergruppen, wie ihn Browser anzeigen."""
+    return ':'.join(fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)).upper()
+
+
 def short_fp(fingerprint: str) -> str:
     return ':'.join(fingerprint[i:i + 2] for i in range(0, min(len(fingerprint), 16), 2)).upper() + ('…' if len(fingerprint) > 16 else '')
 
@@ -163,7 +178,8 @@ class UdmClient:
 
     def __init__(self, host: str, username: str, password: str, site: str = 'default',
                  verify_mode: str = 'pin', fingerprint: str = '', timeout: float = 6.0,
-                 on_new_fingerprint: Callable[[str], None] | None = None, api_key: str = '') -> None:
+                 on_new_fingerprint: Callable[[str], None] | None = None, api_key: str = '',
+                 trust_first: bool = False) -> None:
         self.host = normalize_host(host)
         self.username = username
         self.password = password
@@ -177,6 +193,7 @@ class UdmClient:
         self.fingerprint = (fingerprint or '').lower()
         self.timeout = timeout
         self.on_new_fingerprint = on_new_fingerprint
+        self.trust_first = trust_first   # True: erstes Zertifikat ohne Rueckfrage merken (nur fuer Tests/Werkzeuge)
         self.csrf = ''
         self.logged_in = False
         self._lock = threading.RLock()
@@ -192,6 +209,8 @@ class UdmClient:
     # --- Zertifikat -----------------------------------------------------------------------------
     def _check_fingerprint(self, actual: str) -> None:
         if not self.fingerprint:
+            if not self.trust_first:
+                raise CertificateUnknown(actual)
             self.fingerprint = actual
             if self.on_new_fingerprint:
                 self.on_new_fingerprint(actual)
@@ -335,6 +354,44 @@ class UdmClient:
                 self.login()
             site = urlparse.quote(self.site, safe='')
             return _items(self._open(f'/proxy/network/v2/api/site/{site}/trafficrules'))
+
+    def find_traffic_rule(self, name: str) -> dict[str, Any]:
+        """Die vom Nutzer angelegte Regel mit dieser Beschreibung (oder diesem Namen). Nur lesend.
+
+        Scheitert das Lesen oder fehlt die Regel, kommt ``RuleLookupError``."""
+        wanted = name.strip().lower()
+        try:
+            rules = self.traffic_rules()
+        except CertificateMismatch:
+            raise
+        except (UdmError, OSError, ValueError) as exc:
+            raise RuleLookupError(str(exc)) from exc
+        rule = next((r for r in rules if str(r.get('description') or r.get('name') or '').strip().lower() == wanted), None)
+        if rule is None or not rule.get('_id'):
+            raise RuleLookupError(f'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.')
+        return rule
+
+    def set_traffic_rule_by_id(self, rule_id: str, enabled: bool) -> bool:
+        """Schaltet genau die Regel mit dieser Kennung (nie eine gleichnamige andere).
+
+        Gibt zurueck, ob tatsaechlich geschaltet wurde. Fehlt die Regel, kommt ``RuleLookupError``."""
+        try:
+            rules = self.traffic_rules()
+        except CertificateMismatch:
+            raise
+        except (UdmError, OSError, ValueError) as exc:
+            raise RuleLookupError(str(exc)) from exc
+        rule = next((r for r in rules if str(r.get('_id') or '') == rule_id), None)
+        if rule is None:
+            raise RuleLookupError(f'Regel {rule_id} gibt es auf diesem Router nicht (mehr).')
+        if bool(rule.get('enabled')) == enabled:
+            return False
+        rule = dict(rule, enabled=enabled)
+        site = urlparse.quote(self.site, safe='')
+        with self._lock:
+            self._open(f"/proxy/network/v2/api/site/{site}/trafficrules/{urlparse.quote(rule_id, safe='')}",
+                       rule, method='PUT')
+        return True
 
     def set_traffic_rule(self, name: str, enabled: bool) -> bool:
         """Schaltet eine vom Nutzer angelegte Regel ein oder aus. Sucht sie ueber Beschreibung oder Namen.

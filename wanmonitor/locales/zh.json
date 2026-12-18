@@ -446,5 +446,17 @@
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "在 Store 版本中，請到「設定 › 應用程式 › 啟動」開啟開機自動啟動。更新會透過 Microsoft Store 提供。",
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "所有測量值都保留在這台電腦上。只有以下內容會連上網路:對測量目標的 ping、DNS 檢查(僅在你啟動時)以及你自己開啟的功能(Webhook、MQTT、Prometheus)。更新透過 Microsoft Store 提供。沒有遙測,也沒有帳號。",
  "Größe zurücksetzen": "重設大小",
- "Hauptfenster am Desktop festpinnen": "將主視窗固定在桌面"
+ "Hauptfenster am Desktop festpinnen": "將主視窗固定在桌面",
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "測速限速：請在 UniFi 中檢查規則「{r}」，必要時將其關閉。",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "範例資料，不需要路由器，也不會變更你的設定。",
+ "Bitte das Zertifikat bestätigen.": "請確認憑證。",
+ "Bitte das Zertifikat der UDM bestätigen.": "請確認 UDM 的憑證。",
+ "Demo nicht gestartet: {e}": "無法啟動示範：{e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "此檔案會開啟或轉向以下項目：\n\n{l}\n\n數值會送到其他目的地，或 App 會寫入路由器。只有在信任此檔案時才套用。要套用嗎？",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "此版本已有自己的資料，因此先前安裝版本的歷史記錄或設定沒有合併，而是以副本存放在資料夾中（history-classic.sqlite、config-classic.json）。原始資料未變更。",
+ "Erst mal die Demo ansehen": "先看看示範",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "首次連線到 {r}。\n\n憑證指紋（SHA-256）：\n{fp}\n\n請與 UniFi 網頁介面的憑證比對（在瀏覽器中點鎖頭圖示）。只有在你確認後，App 才會送出登入資料。\n\n要信任此憑證嗎？",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "示範模式不會建立連線。",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "下次連線時會顯示以供確認。",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "未確認憑證，未送出登入資料。"
 }
