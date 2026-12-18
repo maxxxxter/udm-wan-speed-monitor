@@ -3,6 +3,7 @@ Demo-Modus abgeschottet, Schutz vor Mehrfachstart."""
 import json
 import threading
 import time
+from pathlib import Path
 
 from unifi_core.client import RuleLookupError
 from wanmonitor.monitor import Monitor
@@ -247,3 +248,13 @@ def test_migration_keeps_store_choices_and_copies_classic_beside(tmp_path):
     copy = sqlite3.connect(target / paths.CLASSIC_HISTORY_COPY)
     assert copy.execute('SELECT COUNT(*) FROM samples').fetchone()[0] == 1
     copy.close()
+
+
+def test_exe_manifest_declares_per_monitor_dpi():
+    # WACK (DPIAwarenessValidation) liest die DPI-Angabe aus dem Manifest der EXE, nicht aus dem Laufzeitaufruf.
+    import xml.dom.minidom
+    root = Path(__file__).resolve().parents[1]
+    text = (root / 'packaging' / 'app.manifest').read_text(encoding='utf-8')
+    xml.dom.minidom.parseString(text.encode('utf-8'))
+    assert '>true/pm</dpiAware>' in text and '>PerMonitor</dpiAwareness>' in text
+    assert "--manifest 'packaging/app.manifest'" in (root / 'build_release.ps1').read_text(encoding='utf-8')
