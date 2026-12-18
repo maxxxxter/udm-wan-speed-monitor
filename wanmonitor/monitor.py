@@ -17,6 +17,9 @@ from unifi_core.client import RuleLookupError
 from unifi_core.parser import parse
 
 log = logging.getLogger('wanmon')
+# eine Sperre fuer die Marke der Speedtest-Bremse ueber alle Monitore (es gibt eine Marke je Datenordner,
+# und die Einzelinstanz-Sperre sorgt fuer einen Prozess je Datenordner)
+_MARKER_LOCK = threading.Lock()
 
 
 @dataclass(slots=True)
@@ -417,6 +420,11 @@ class Monitor:
     def _write_marker(self, identity: dict[str, str]) -> None:
         if self.brake_marker is None:
             return
+        with _MARKER_LOCK:   # gemeinsam mit _remove_marker aller Monitore: Pruefen+Loeschen ist sonst nicht atomar
+            self._write_marker_locked(identity)
+
+    def _write_marker_locked(self, identity: dict[str, str]) -> None:
+        assert self.brake_marker is not None
         tmp = self.brake_marker.with_name(f'{self.brake_marker.name}.{os.getpid()}.{threading.get_ident()}.tmp')
         try:
             with open(tmp, 'w', encoding='utf-8') as handle:
@@ -429,6 +437,12 @@ class Monitor:
                 tmp.unlink(missing_ok=True)
 
     def _remove_marker(self) -> None:
+        if self.brake_marker is None:
+            return
+        with _MARKER_LOCK:
+            self._remove_marker_locked()
+
+    def _remove_marker_locked(self) -> None:
         if self.brake_marker is not None:
             if self.brake_token:
                 try:
