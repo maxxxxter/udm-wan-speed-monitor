@@ -1,4 +1,27 @@
-# UDM WAN Speed Monitor 2.0.8
+# UDM WAN Speed Monitor 2.0.9
+
+Härtung für den Microsoft Store, nach unabhängiger Prüfung und dem Zertifizierungstest von Microsoft. Diese Fassung kommt auch in den Store. Wer 2.0.4 oder neuer nutzt, bekommt sie über die eingebaute Update-Funktion, mit Signaturprüfung.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.9.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.9-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.9.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+
+**Sicherer**
+- Erste Verbindung zu einem Router: Der Fingerabdruck seines Zertifikats wird angezeigt und muss bestätigt werden, bevor Zugangsdaten gesendet werden
+- Speedtest-Bremse: schaltet nur noch genau die Regel, die sie selbst eingeschaltet hat (über ihre Kennung, auf demselben Router und derselben Site), und löst sie auch nach einem Absturz beim nächsten Start. Eine Regel, die du selbst eingeschaltet hast, bleibt unangetastet
+- Einstellungen importieren: MQTT, Prometheus und Speedtest-Bremse werden nur nach eigener Rückfrage übernommen
+- Die App startet nur einmal; ein zweiter Start meldet „läuft bereits“
+
+**Neu**
+- „Erst mal die Demo ansehen“ im Willkommen-Fenster: Die Demo läuft abgeschottet mit Beispieldaten, ohne deine Einstellungen, deinen Verlauf oder Netzverbindungen anzufassen
+- Sichtbarer Tastaturfokus auf allen Knöpfen; scharfe Darstellung bei hoher Bildschirmskalierung (Per-Monitor V2)
+- Fenster, die nach einem Monitorwechsel außerhalb des Bildschirms lägen, kommen an ihren Standardplatz zurück
+
+---
+
+## Version 2.0.8
 
 Das Desktop-Widget lässt sich jetzt frei in der Größe anpassen, und das Hauptfenster kann am Desktop festgepinnt werden. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung.
 

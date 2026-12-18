@@ -311,15 +311,16 @@ def test_codex_review_fixes(tmp_path, monkeypatch):
     assert result['password'] == '' and result['api_key'] == '' and result['mqtt_password'] == 'mq'
     assert result['webhook_url'] == 'https://ntfy.sh/geheim'
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'host': 'https://192.168.1.1', 'mqtt_host': 'evil'}))
-    result = cfg.import_settings(current, source)
+    assert cfg.import_settings(current, source)['mqtt_host'] == 'ha.local'   # ohne Bestaetigung kein neues Ziel
+    result = cfg.import_settings(current, source, allow_sharing=True)
     assert result['password'] == 'pw' and result['mqtt_password'] == ''
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_port': 1884}))
-    assert cfg.import_settings(current, source)['mqtt_password'] == ''
+    assert cfg.import_settings(current, source, allow_sharing=True)['mqtt_password'] == ''
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_host': 'ha.local'}))
     assert cfg.import_settings(current, source)['mqtt_password'] == 'mq'
     tls = dict(current, mqtt_tls=True)
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'mqtt_tls': 1}))
-    assert cfg.import_settings(tls, source)['mqtt_password'] == ''
+    assert cfg.import_settings(tls, source, allow_sharing=True)['mqtt_password'] == ''
     source.write_text(_json.dumps({'udm_wan_speed_monitor_settings': 1, 'tls_mode': 'off'}))
     weak = cfg.import_settings(current, source)
     assert weak['tls_mode'] == current['tls_mode'] and weak['password'] == 'pw'

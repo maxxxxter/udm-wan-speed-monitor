@@ -234,7 +234,7 @@ class FeaturesMixin:
         from ..exporters import MqttPublisher, PrometheusServer
         self.stop_exporters()
         c = self.config
-        if c['prometheus_enabled']:
+        if c['prometheus_enabled'] and not self.demo:
             try:
                 self.exporters['prometheus'] = PrometheusServer(c['prometheus_port'], self.export_state,
                                                                 '0.0.0.0' if c['prometheus_lan'] else '127.0.0.1')  # noqa: S104 (nur mit Schalter „im LAN“)

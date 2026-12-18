@@ -34,6 +34,8 @@ class MiniWindow(tk.Toplevel):
         self._keeper = None
         self.build()
         x, y = app.config.get('mini_x', -1), app.config.get('mini_y', -1)
+        if x >= 0 and y >= 0 and not winapi.on_screen(x, y, 260, 80):
+            x = y = -1   # Monitor abgesteckt: an die Standardstelle
         # Position setzen, bevor Tk das Fenster zum Ausmessen zeichnet; sonst bleibt es oben links kleben
         self.geometry(f'+{x}+{y}' if x >= 0 and y >= 0 else
                       f'+{self.winfo_screenwidth() - 300}+{self.winfo_screenheight() - 160}')

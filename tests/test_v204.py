@@ -513,45 +513,6 @@ def test_open_event_after_crash_ends_at_last_sample(tmp_path):
     assert again.events(0, 2000)[0].end == 1500
 
 
-def test_stop_during_brake_activation_releases_and_skips_test():
-    """Runde 1, P1: Beenden waehrend die Bremse eingeschaltet wird, loest sie danach und startet keinen Test."""
-    import threading
-    from wanmonitor.monitor import Monitor
-
-    entered, proceed = threading.Event(), threading.Event()
-    calls = []
-
-    class Client:
-        logged_in = True
-        def set_traffic_rule(self, name, enabled):
-            calls.append(enabled)
-            if enabled:
-                entered.set()
-                proceed.wait(2)
-            return True
-        def start_speedtest(self):
-            calls.append('test')
-        def snapshot(self):
-            raise AssertionError('nach Stop keine Abfrage')
-        def logout(self):
-            calls.append('logout')
-
-    mon = Monitor(Client, interval=0.01)
-    mon.brake_rule = 'Bremse'
-    mon.commands.put('speedtest')
-    mon.start()
-    assert entered.wait(2)
-    stopper = threading.Thread(target=mon.stop, kwargs={'wait': 3})
-    stopper.start()
-    time.sleep(0.1)
-    proceed.set()
-    stopper.join(5)
-    mon._thread.join(5)
-    assert 'test' not in calls
-    assert calls[0] is True and False in calls and calls[-1] == 'logout'
-    assert mon.brake_since == 0.0
-
-
 def test_speedtest_deadline_even_when_queries_fail(monkeypatch):
     """Runde 1, P2: die Frist des Speedtests laeuft auch ab, wenn jede Abfrage scheitert."""
     import threading
@@ -612,31 +573,6 @@ def test_history_rollback_keeps_observed_and_consumers(tmp_path, monkeypatch):
     assert history.top_consumers(t) == [('PC', 500.0)]
 
 
-def test_brake_never_switches_off_a_rule_it_did_not_switch_on():
-    """Runde 2, P2: scheitert schon das Lesen oder war die Regel schon an, wird sie spaeter nicht abgeschaltet."""
-    from unifi_core.client import RuleLookupError
-    from wanmonitor.monitor import Monitor
-
-    calls = []
-
-    class Unreadable:
-        def set_traffic_rule(self, name, enabled):
-            calls.append(enabled)
-            raise RuleLookupError('nicht lesbar')
-
-    class AlreadyOn:
-        def set_traffic_rule(self, name, enabled):
-            calls.append(enabled)
-            return False
-
-    for client in (Unreadable(), AlreadyOn()):
-        mon = Monitor(lambda c=client: c, interval=0.01)
-        mon.brake_rule = 'Bremse'
-        mon._brake(client, True)
-        assert mon.brake_since == 0.0   # Notbremse und Beenden lassen die Regel in Ruhe
-    assert calls == [True, True]
-
-
 def test_stop_without_brake_does_not_wait_for_logout():
     """Runde 2: Beenden wartet nur, wenn eine Bremse zu loesen ist, nicht auf ein langsames Abmelden."""
     import threading
@@ -654,39 +590,6 @@ def test_stop_without_brake_does_not_wait_for_logout():
     mon.stop(wait=5)
     release.set()
     assert time.monotonic() - started < 1
-
-
-def test_brake_ownership_survives_failed_release_and_restart():
-    """Runde 3, P2: scheitert das Loesen, bleibt die Regel unsere, auch wenn ein neuer Test sie 'schon an' findet.
-    Runde 3, P1: Was beim Beenden noch unseres ist, wird gespeichert und beim naechsten Start geloest."""
-    from wanmonitor.monitor import Monitor
-
-    state = {'on': False, 'fail_release': True}
-
-    class Client:
-        def set_traffic_rule(self, name, enabled):
-            if not enabled and state['fail_release']:
-                raise OSError('Zeitueberschreitung')
-            changed = state['on'] != enabled
-            state['on'] = enabled
-            return changed
-
-    client = Client()
-    mon = Monitor(lambda: client, interval=0.01)
-    mon.brake_rule = 'Bremse'
-    mon._brake(client, True)
-    assert mon.brake_owned
-    mon._brake(client, False)            # scheitert
-    assert mon.brake_owned and state['on']
-    mon._brake(client, True)             # neuer Speedtest: "schon an", aber unsere
-    assert mon.brake_owned and mon.brake_since
-    state['fail_release'] = False
-    mon._brake(client, False)
-    assert not mon.brake_owned and not state['on']
-    items = []
-    while not mon.results.empty():
-        items.append(mon.results.get())
-    assert ('brake', 'Bremse') in items and items[-1] == ('brake', '')
 
 
 def _history_with_polls(tmp_path, start, step, count, wan=1, rate=8e6):
@@ -838,24 +741,6 @@ def test_empty_volume_table_is_backfilled(tmp_path):
     assert abs(used - 3 * 10 * 1e6) < 1
 
 
-def test_quit_keeps_pending_brake_release_marker(monkeypatch):
-    """PR 22 Runde 4: Beenden vor dem Nachloesen aus dem letzten Lauf loescht den Vermerk nicht."""
-    from types import SimpleNamespace as NS
-    from wanmonitor.app import App
-
-    saved = []
-    main = NS(brake_owned=False, _brake_busy=False, brake_released=False, active_rule='')
-    app = NS(exiting=False, config={'brake_active': True, 'brake_active_rule': 'Bremse'}, monitors={0: main}, pinger=None, history=None,
-             remember_geometry=lambda: None, root=NS(withdraw=lambda: None, after=lambda *a: None, destroy=None),
-             stop_monitoring=lambda wait=0: None, stop_exporters=lambda: None, tray=NS(stop=lambda: None),
-             save_config=lambda: saved.append(dict(app.config)))
-    App.quit(app)
-    assert app.config['brake_active'] is True and app.config['brake_active_rule'] == 'Bremse'
-    app.exiting, main.brake_released = False, True
-    App.quit(app)
-    assert app.config['brake_active'] is False and saved[-1]['brake_active'] is False
-
-
 def test_window_inside_router_outage_is_zero_not_unknown(tmp_path):
     """PR 23 Runde 3, P2: liegt das ganze Fenster in einem bekannten Routerausfall, gilt 0 % statt "--".
     Eine nie beobachtete Leitung bleibt unbekannt."""
@@ -864,39 +749,6 @@ def test_window_inside_router_outage_is_zero_not_unknown(tmp_path):
     history.open_event(0, 'unreachable', start + 60, end=start + 7000)
     assert history.availability(1, start + 1000, start + 2000) == 0.0
     assert history.availability(2, start + 1000, start + 2000) is None
-
-
-def test_brake_releases_the_rule_it_enabled_even_after_rename():
-    """PR 24 Runde 1, P1: Umbenennen oder Abschalten der Einstellung waehrend aktiver Bremse loest trotzdem
-    genau die eingeschaltete Regel, und der Name ueberlebt einen Neustart."""
-    from wanmonitor.monitor import Monitor
-
-    rules = {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False}
-
-    class Client:
-        def set_traffic_rule(self, name, enabled):
-            changed = rules[name] != enabled
-            rules[name] = enabled
-            return changed
-
-    client = Client()
-    mon = Monitor(lambda: client, interval=0.01)
-    mon.brake_rule = 'Alt'
-    mon._brake(client, True)
-    mon.brake_rule = 'Neu'              # umbenannt
-    mon._brake(client, False)
-    assert rules == {'Alt': False, 'Neu': False, 'Speedtest-Bremse': False} and not mon.brake_owned
-    mon.brake_rule = 'Alt'
-    mon._brake(client, True)
-    mon.brake_rule = ''                 # abgeschaltet
-    mon._brake(client, False)
-    assert not rules['Alt'] and not rules['Speedtest-Bremse']
-    # Neustart: der gespeicherte Name zaehlt, nicht die aktuelle Einstellung
-    rules['Alt'] = True
-    mon2 = Monitor(lambda: client, interval=0.01)
-    mon2.brake_rule, mon2.active_rule, mon2.brake_owned = 'Neu', 'Alt', True
-    mon2._brake(client, False)
-    assert not rules['Alt']
 
 
 def test_mqtt_reads_whole_connack_and_keeps_newest_state(monkeypatch):

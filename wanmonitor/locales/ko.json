@@ -446,5 +446,17 @@
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "스토어 버전에서는 설정 › 앱 › 시작 프로그램에서 자동 시작을 켭니다. 업데이트는 Microsoft Store를 통해 제공됩니다.",
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "모든 측정값은 이 PC에 남습니다. 인터넷으로 나가는 것은 측정 대상으로의 ping, DNS 검사(직접 시작할 때만), 직접 켠 기능(Webhook, MQTT, Prometheus)뿐입니다. 업데이트는 Microsoft Store를 통해 제공됩니다. 텔레메트리도 계정도 없습니다.",
  "Größe zurücksetzen": "크기 초기화",
- "Hauptfenster am Desktop festpinnen": "기본 창을 바탕 화면에 고정"
+ "Hauptfenster am Desktop festpinnen": "기본 창을 바탕 화면에 고정",
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "속도 측정 제한: UniFi에서 규칙 “{r}”을 확인하고 필요하면 끄세요.",
+ "Beispieldaten, ohne Router und ohne deine Einstellungen zu ändern.": "샘플 데이터입니다. 라우터가 필요 없고 설정은 바뀌지 않습니다.",
+ "Bitte das Zertifikat bestätigen.": "인증서를 확인해 주세요.",
+ "Bitte das Zertifikat der UDM bestätigen.": "UDM 인증서를 확인해 주세요.",
+ "Demo nicht gestartet: {e}": "데모를 시작하지 못했습니다: {e}",
+ "Die Datei würde Folgendes einschalten oder umlenken:\n\n{l}\n\nDamit gehen Werte an ein anderes Ziel oder die App schreibt auf den Router. Nur übernehmen, wenn du der Datei vertraust. Übernehmen?": "이 파일은 다음을 켜거나 대상을 바꿉니다:\n\n{l}\n\n값이 다른 곳으로 전송되거나 앱이 라우터에 기록합니다. 파일을 신뢰할 때만 적용하세요. 적용할까요?",
+ "Diese Fassung hatte schon eigene Daten. Verlauf bzw. Einstellungen der vorher installierten Version wurden deshalb nicht zusammengeführt, sondern als Kopie im Datenordner abgelegt (history-classic.sqlite, config-classic.json). Das Original ist unverändert.": "이 에디션에는 이미 자체 데이터가 있었습니다. 그래서 이전에 설치한 버전의 기록/설정은 합치지 않고 데이터 폴더에 사본으로 저장했습니다 (history-classic.sqlite, config-classic.json). 원본은 그대로입니다.",
+ "Erst mal die Demo ansehen": "먼저 데모 보기",
+ "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "{r}에 처음 연결합니다.\n\n인증서 지문 (SHA-256):\n{fp}\n\nUniFi 웹 화면의 인증서(브라우저의 자물쇠 아이콘)와 비교하세요. 확인한 뒤에만 앱이 로그인 정보를 보냅니다.\n\n이 인증서를 신뢰할까요?",
+ "Im Demo-Modus wird keine Verbindung aufgebaut.": "데모 모드에서는 연결하지 않습니다.",
+ "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "다음 연결 때 확인용으로 표시됩니다.",
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "인증서가 확인되지 않아 로그인 정보를 보내지 않았습니다."
 }
