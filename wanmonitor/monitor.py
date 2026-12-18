@@ -327,7 +327,8 @@ class Monitor:
 
     def _switch_on(self, client, retry: float) -> None:
         self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
-        if not self.brake_owned:
+        fresh = not self.brake_owned   # Eigentum aus einem frueheren, nicht bestaetigten Loesen bleibt immer
+        if fresh:
             name = self.brake_rule or 'Speedtest-Bremse'
             try:
                 rule = client.find_traffic_rule(name)
@@ -350,9 +351,11 @@ class Monitor:
         try:
             client.set_traffic_rule_by_id(self.active_rule_id, True)
         except RuleLookupError as exc:
-            # nichts geschrieben (Regel weg oder nicht lesbar): sie gehoert uns nicht
-            self.brake_owned = False
-            self._remove_marker()
+            # dieser Aufruf hat nichts geschrieben. Nur frisch erworbenes Eigentum faellt zurueck; stammt es aus
+            # einem frueheren Einschalten, das noch nicht bestaetigt geloest ist, kann die Regel weiter aktiv sein.
+            if fresh:
+                self.brake_owned = False
+                self._remove_marker()
             self._brake_failed(exc, retry)
         except Exception as exc:
             # Zustand auf dem Router unklar: auch ein gescheitertes Einschalten kann gegriffen haben, Marke bleibt
