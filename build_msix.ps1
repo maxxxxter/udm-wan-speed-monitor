@@ -24,6 +24,7 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 Copy-Item $exe (Join-Path $stage 'udm-wan-speed-monitor.exe')
 Copy-Item (Join-Path $scriptDir 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 Copy-Item (Join-Path $scriptDir 'THIRD_PARTY_NOTICES.md') (Join-Path $stage 'THIRD_PARTY_NOTICES.txt')
+Copy-Item (Join-Path $scriptDir 'packaging\licenses') (Join-Path $stage 'licenses') -Recurse
 & $python tools/msix_assets.py (Join-Path $stage 'Assets')
 if ($LASTEXITCODE -ne 0) { throw 'Bilder fuer das Paket konnten nicht erzeugt werden.' }
 
