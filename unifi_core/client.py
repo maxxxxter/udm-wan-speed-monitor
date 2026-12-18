@@ -336,6 +336,44 @@ class UdmClient:
             site = urlparse.quote(self.site, safe='')
             return _items(self._open(f'/proxy/network/v2/api/site/{site}/trafficrules'))
 
+    def find_traffic_rule(self, name: str) -> dict[str, Any]:
+        """Die vom Nutzer angelegte Regel mit dieser Beschreibung (oder diesem Namen). Nur lesend.
+
+        Scheitert das Lesen oder fehlt die Regel, kommt ``RuleLookupError``."""
+        wanted = name.strip().lower()
+        try:
+            rules = self.traffic_rules()
+        except CertificateMismatch:
+            raise
+        except (UdmError, OSError, ValueError) as exc:
+            raise RuleLookupError(str(exc)) from exc
+        rule = next((r for r in rules if str(r.get('description') or r.get('name') or '').strip().lower() == wanted), None)
+        if rule is None or not rule.get('_id'):
+            raise RuleLookupError(f'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.')
+        return rule
+
+    def set_traffic_rule_by_id(self, rule_id: str, enabled: bool) -> bool:
+        """Schaltet genau die Regel mit dieser Kennung (nie eine gleichnamige andere).
+
+        Gibt zurueck, ob tatsaechlich geschaltet wurde. Fehlt die Regel, kommt ``RuleLookupError``."""
+        try:
+            rules = self.traffic_rules()
+        except CertificateMismatch:
+            raise
+        except (UdmError, OSError, ValueError) as exc:
+            raise RuleLookupError(str(exc)) from exc
+        rule = next((r for r in rules if str(r.get('_id') or '') == rule_id), None)
+        if rule is None:
+            raise RuleLookupError(f'Regel {rule_id} gibt es auf diesem Router nicht (mehr).')
+        if bool(rule.get('enabled')) == enabled:
+            return False
+        rule = dict(rule, enabled=enabled)
+        site = urlparse.quote(self.site, safe='')
+        with self._lock:
+            self._open(f"/proxy/network/v2/api/site/{site}/trafficrules/{urlparse.quote(rule_id, safe='')}",
+                       rule, method='PUT')
+        return True
+
     def set_traffic_rule(self, name: str, enabled: bool) -> bool:
         """Schaltet eine vom Nutzer angelegte Regel ein oder aus. Sucht sie ueber Beschreibung oder Namen.
 

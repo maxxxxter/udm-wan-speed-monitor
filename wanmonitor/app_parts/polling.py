@@ -13,7 +13,7 @@ from typing import Any
 from unifi_core import CertificateMismatch, Snapshot, UdmClient
 from unifi_core.client import short_fp
 
-from .. import APP_NAME, config as cfg
+from .. import APP_NAME, config as cfg, paths
 from ..alerts import AlertEngine, Notification, send_webhook
 from ..quality import bufferbloat_grade, summarize
 from ..shaping import BAD_GRADES
@@ -22,10 +22,12 @@ from ..i18n import _
 from ..monitor import Monitor, StateTracker
 from ..ui.chart import Point
 from ..ui.widgets import format_bytes, format_rate
+from ..winapi import is_packaged
 
 
 log = logging.getLogger('wanmon')
 LIVE_SECONDS = 330
+BRAKE_MARKER = 'brake-pending.json'   # Marke der Speedtest-Bremse (siehe Monitor.brake_marker)
 
 
 def make_client(entry: dict[str, Any], on_new_fingerprint=None) -> UdmClient:
@@ -88,10 +90,20 @@ class PollingMixin:
             monitor.start()
         main = self.monitors.get(0)
         self._apply_brake_setting()
-        if main is not None and self.config['brake_active'] and not self.demo:
-            # genau die Regel loesen, die der letzte Lauf eingeschaltet hat (auch wenn sie inzwischen umbenannt ist)
-            main.active_rule = self.config.get('brake_active_rule') or self.config['brake_rule']
-            main.request('brake_off')   # letzte Sitzung endete mit aktiver Bremse: sofort loesen
+        if main is not None and not self.demo:
+            main.brake_marker = paths.data_dir() / BRAKE_MARKER
+            if main.adopt_marker():
+                # letzte Sitzung endete mit (vielleicht) aktiver Bremse: genau diese Regel auf genau diesem Router loesen
+                main.request('brake_off')
+            elif self.config.get('brake_active'):
+                # Zustand aus 2.0.8 oder aelter: nur der Name ist bekannt, nicht Router und Regel-Kennung. Eine
+                # gleichnamige Regel auf einem anderen Router darf nie abgeschaltet werden, also nur ein Hinweis.
+                rule = self.config.get('brake_active_rule') or self.config['brake_rule']
+                self.status(_('Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.').format(r=rule),
+                            'warning', hold=60)
+                self.config['brake_active'] = False
+                self.config['brake_active_rule'] = ''
+                self.save_config()
         if self.monitors:
             self.window.set_status(_('Verbinde …'), 'muted')
         else:
@@ -295,7 +307,8 @@ class PollingMixin:
         """Regel der Speedtest-Bremse an die laufende Abfrage geben (auch nach Aenderung ohne Neuverbindung)."""
         main = self.monitors.get(0)
         if main is not None:
-            main.brake_rule = self.config['brake_rule'] if self.config['brake_enabled'] and not self.demo else ''
+            allowed = self.config['brake_enabled'] and not self.demo and not is_packaged()   # Store-Fassung: nie
+            main.brake_rule = self.config['brake_rule'] if allowed else ''
 
     def _close_open_events(self, now: float) -> None:
         if self.history is None:
@@ -349,11 +362,9 @@ class PollingMixin:
 
     def _on_brake(self, kind: str, payload) -> None:
         if kind == 'brake':
-            was = bool(self.config.get('brake_active'))
-            if was != bool(payload) or (payload and payload != self.config.get('brake_active_rule')):
-                self.config['brake_active'] = bool(payload)
-                self.config['brake_active_rule'] = payload or ''
-                self.save_config()
+            # Den Zustand fuer einen Neustart haelt die Marke auf der Platte, nicht die Einstellungen
+            was = self._brake_shown
+            self._brake_shown = bool(payload)
             if payload and not was:
                 self.status(_('Speedtest-Bremse aktiv: andere Geräte sind kurz gedrosselt.'), 'warning', hold=30)
         else:

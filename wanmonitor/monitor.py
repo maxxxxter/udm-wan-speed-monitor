@@ -1,12 +1,15 @@
 """Abfrage-Thread und Zustandserkennung (Ausfall, Umschaltung, Wiederkehr)."""
 from __future__ import annotations
 
+import json
 import logging
+import os
 import queue
 import threading
 import time
 from dataclasses import dataclass
 from collections.abc import Callable
+from pathlib import Path
 
 from unifi_core import CertificateMismatch, Snapshot, UdmAuthError, UdmClient, UdmError
 from unifi_core.client import RuleLookupError
@@ -127,6 +130,11 @@ class Monitor:
         self.brake_released = False   # in diesem Lauf wurde die Regel nachweislich geloest
         self.active_rule = ''      # Name der Regel, die uns gehoert; gilt bis zum bestaetigten Loesen, auch wenn
                                    # der Nutzer die Einstellung inzwischen umbenannt oder abgeschaltet hat
+        self.active_rule_id = ''   # Kennung genau dieser Regel: geloest wird nur sie, nie eine gleichnamige andere
+        self.brake_identity: dict[str, str] = {}   # Router und Site, auf denen die Regel liegt
+        # Marke auf der Platte: wird VOR dem Einschalten geschrieben und erst nach dem bestaetigten Loesen geloescht.
+        # So loest auch ein Neustart nach einem Absturz mitten im Einschalten die Regel wieder. None = ohne Marke.
+        self.brake_marker: Path | None = None
         self._thread: threading.Thread | None = None
         self.client: UdmClient | None = None
 
@@ -303,41 +311,127 @@ class Monitor:
             self._switch_brake(client, enabled)
 
     def _switch_brake(self, client, enabled: bool) -> None:
-        """Eigentum zaehlt: Wir loesen nur eine Regel, die wir selbst eingeschaltet haben (oder vielleicht haben).
-        Das Eigentum endet erst mit einem erfolgreichen Loesen; die App speichert es, damit ein Neustart nachloest."""
+        """Eigentum zaehlt: Wir loesen nur die Regel, die wir selbst eingeschaltet haben (oder vielleicht haben),
+        und nur ueber ihre Kennung auf genau dem Router und der Site, auf denen wir sie eingeschaltet haben.
+        Das Eigentum endet erst mit einem bestaetigten Loesen; bis dahin liegt die Marke auf der Platte."""
         retry = time.time() - self.BRAKE_LIMIT + 30   # die Notbremse versucht es dann in 30 s erneut
         if enabled:
-            self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
-            if not self.brake_owned:
-                self.active_rule = self.brake_rule or 'Speedtest-Bremse'
-            rule = self.active_rule
+            self._switch_on(client, retry)
         else:
-            rule = self.active_rule or self.brake_rule or 'Speedtest-Bremse'
+            self._switch_off(client, retry)
+        if not self.brake_owned:
+            self.active_rule = ''
+            self.active_rule_id = ''
+            self.brake_identity = {}
+        self.results.put(('brake', self.active_rule if self.brake_owned else ''))
+
+    def _switch_on(self, client, retry: float) -> None:
+        self.brake_since = time.time()   # vor dem Aufruf: ein gleichzeitiges Beenden muss wissen, dass sie gleich aktiv ist
+        if not self.brake_owned:
+            name = self.brake_rule or 'Speedtest-Bremse'
+            try:
+                rule = client.find_traffic_rule(name)
+            except RuleLookupError as exc:   # nichts geschrieben
+                self._brake_failed(exc, retry)
+                return
+            if rule.get('enabled'):
+                # schon an und nicht von uns: Wunsch des Nutzers, nie abschalten
+                self.brake_since = 0.0
+                return
+            identity = {'host': str(getattr(client, 'host', '')), 'site': str(getattr(client, 'site', '')),
+                        'rule_id': str(rule['_id']), 'rule': name}
+            try:
+                self._write_marker(identity)
+            except OSError as exc:   # ohne Marke kein Einschalten: nach einem Absturz liesse sie sich nicht mehr loesen
+                self._brake_failed(exc, retry)
+                return
+            self.brake_owned = True
+            self.active_rule, self.active_rule_id, self.brake_identity = name, identity['rule_id'], identity
         try:
-            changed = client.set_traffic_rule(rule, enabled)
+            client.set_traffic_rule_by_id(self.active_rule_id, True)
         except RuleLookupError as exc:
-            # nichts geschrieben: an der Regel hat sich durch diesen Aufruf nichts geaendert
-            log.warning('Speedtest-Bremse: %s', exc)
-            self.brake_since = retry if self.brake_owned else 0.0
-            self.results.put(('brake_error', str(exc)))
+            # nichts geschrieben (Regel weg oder nicht lesbar): sie gehoert uns nicht
+            self.brake_owned = False
+            self._remove_marker()
+            self._brake_failed(exc, retry)
         except Exception as exc:
-            # Zustand auf dem Router unklar: auch ein gescheitertes Einschalten kann gegriffen haben
-            log.warning('Speedtest-Bremse: %s', exc)
-            if enabled:
-                self.brake_owned = True
-            self.brake_since = retry if self.brake_owned else 0.0
-            self.results.put(('brake_error', str(exc)))
+            # Zustand auf dem Router unklar: auch ein gescheitertes Einschalten kann gegriffen haben, Marke bleibt
+            self._brake_failed(exc, retry)
         else:
-            if enabled:
-                # schon an und nicht von uns: Wunsch des Nutzers, nie abschalten. Schon an und von uns
-                # (Loesen war gescheitert): bleibt unsere und wird weiter geloest.
-                self.brake_owned = self.brake_owned or bool(changed)
-                self.brake_since = time.time() if self.brake_owned else 0.0
-            else:
+            self.brake_since = time.time()
+
+    def _switch_off(self, client, retry: float) -> None:
+        if not self.brake_owned:
+            self.brake_since = 0.0
+            return
+        here = {'host': str(getattr(client, 'host', '')), 'site': str(getattr(client, 'site', ''))}
+        if not self.active_rule_id or any(self.brake_identity.get(k, '') != v for k, v in here.items()):
+            # Router oder Site gewechselt (oder alter Zustand ohne Kennung): eine fremde gleichnamige Regel nie
+            # anfassen. Der Nutzer bekommt den Hinweis, die Regel selbst zu pruefen.
+            where = self.brake_identity.get('host') or '?'
+            self.results.put(('brake_error', f'Regel "{self.active_rule}" auf {where} bitte in UniFi selbst prüfen '
+                                             '(Router oder Site wurde gewechselt).'))
+            self.brake_owned = False
+            self.brake_released = True
+            self.brake_since = 0.0
+            self._remove_marker()
+            return
+        try:
+            client.set_traffic_rule_by_id(self.active_rule_id, False)
+        except RuleLookupError as exc:
+            if 'gibt es auf diesem Router nicht' in str(exc):   # Regel geloescht: nichts mehr zu loesen
                 self.brake_owned = False
                 self.brake_released = True
                 self.brake_since = 0.0
-        if not self.brake_owned:
-            self.active_rule = ''
-        # Name der eigenen Regel (leer = keine): die App merkt ihn sich fuer ein Nachloesen nach dem Neustart
-        self.results.put(('brake', self.active_rule if self.brake_owned else ''))
+                self._remove_marker()
+            else:
+                self._brake_failed(exc, retry)
+        except Exception as exc:
+            self._brake_failed(exc, retry)
+        else:
+            self.brake_owned = False
+            self.brake_released = True
+            self.brake_since = 0.0
+            self._remove_marker()
+
+    def _brake_failed(self, exc: Exception, retry: float) -> None:
+        log.warning('Speedtest-Bremse: %s', exc)
+        self.brake_since = retry if self.brake_owned else 0.0
+        self.results.put(('brake_error', str(exc)))
+
+    def _write_marker(self, identity: dict[str, str]) -> None:
+        if self.brake_marker is None:
+            return
+        tmp = self.brake_marker.with_name(f'{self.brake_marker.name}.{os.getpid()}.{threading.get_ident()}.tmp')
+        try:
+            with open(tmp, 'w', encoding='utf-8') as handle:
+                json.dump(dict(identity, since=time.time()), handle)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp, self.brake_marker)
+        finally:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
+
+    def _remove_marker(self) -> None:
+        if self.brake_marker is not None:
+            try:
+                self.brake_marker.unlink(missing_ok=True)
+            except OSError as exc:
+                log.warning('Marke der Speedtest-Bremse nicht entfernt: %s', exc)
+
+    def adopt_marker(self) -> bool:
+        """Beim Start: eine Marke vom letzten Lauf uebernehmen (die Regel gehoert uns noch). True, wenn eine da war."""
+        if self.brake_marker is None or not self.brake_marker.exists():
+            return False
+        try:
+            data = json.loads(self.brake_marker.read_text(encoding='utf-8'))
+            identity = {k: str(data.get(k, '')) for k in ('host', 'site', 'rule_id', 'rule')}
+        except (OSError, ValueError, AttributeError) as exc:
+            log.warning('Marke der Speedtest-Bremse unlesbar: %s', exc)
+            identity = {'host': '', 'site': '', 'rule_id': '', 'rule': ''}
+        self.brake_owned = True
+        self.brake_identity = identity
+        self.active_rule = identity['rule'] or 'Speedtest-Bremse'
+        self.active_rule_id = identity['rule_id']
+        return True

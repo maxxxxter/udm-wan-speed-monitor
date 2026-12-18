@@ -65,6 +65,7 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         self.pending_closes: dict[int, float] = {}    # Ereignis -> Ende, noch nicht geschrieben
         self.next_close_retry = 0.0
         self.monitors: dict[int, Monitor] = {}
+        self._brake_shown = False   # Hinweis "Bremse aktiv" schon gezeigt
         self.router_snaps: dict[int, Snapshot] = {}
         self.router_seen: dict[int, float] = {}
         self.trackers: dict[int, StateTracker] = {}
@@ -374,17 +375,8 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
             pass
         # Einschalten und Loesen koennen je bis zum HTTP-Timeout dauern. Laenger warten wir nicht: Was dann noch
         # aktiv ist, merkt sich die Konfiguration, und der naechste Start loest es (brake_off).
-        main = self.monitors.get(0)
+        # Was dann noch aktiv ist, steht in der Marke der Bremse; der naechste Start loest es (brake_off).
         self.stop_monitoring(wait=13.0)
-        if main is not None:
-            # ein vom letzten Lauf geerbtes Nachloesen (brake_off), das noch nicht bestaetigt ist, bleibt vermerkt
-            pending = bool(self.config.get('brake_active')) and not main.brake_released
-            still_ours = bool(main.brake_owned or main._brake_busy or pending)
-            rule = (main.active_rule or self.config.get('brake_active_rule') or '') if still_ours else ''
-            if still_ours != bool(self.config.get('brake_active')) or rule != self.config.get('brake_active_rule', ''):
-                self.config['brake_active'] = still_ours
-                self.config['brake_active_rule'] = rule
-                self.save_config()
         if self.pinger is not None:
             self.pinger.stop()
         self.stop_exporters()

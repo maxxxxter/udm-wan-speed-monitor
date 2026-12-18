@@ -446,5 +446,6 @@
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "ストア版では、設定 › アプリ › スタートアップ で自動起動をオンにします。更新は Microsoft Store から届きます。",
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "測定値はすべてこのPCに保存されます。インターネットに送られるのは、測定先へのping、DNSチェック(開始したときのみ)、自分で有効にしたもの(Webhook、MQTT、Prometheus)だけです。アップデートはMicrosoft Store経由で届きます。テレメトリもアカウントもありません。",
  "Größe zurücksetzen": "サイズをリセット",
- "Hauptfenster am Desktop festpinnen": "メインウィンドウをデスクトップに固定"
+ "Hauptfenster am Desktop festpinnen": "メインウィンドウをデスクトップに固定",
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "スピードテスト制限: UniFi でルール「{r}」を確認し、必要ならオフにしてください。"
 }

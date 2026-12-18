@@ -388,15 +388,16 @@ class SettingsWindow(tk.Toplevel):
                                                                                    state='readonly', width=18),
                   _('Empfohlen. Startet erst, wenn höchstens 5 % des Tarifs auf der Leitung los sind (wartet bis zu 30 Minuten). '
                     'War trotzdem viel los, rechnet die App den fremden Verkehr heraus.'))
-        ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
-        ttk.Label(f, text=_('Nicht nötig für genaue Werte, das erledigt der bereinigte Speedtest. Wer andere Geräte trotzdem bremsen will: '
-                            'In UniFi eine Traffic-Regel anlegen, die alle Geräte stark drosselt, ausgeschaltet lassen und hier ihren Namen '
-                            'eintragen. Die App schaltet sie nur während des Tests ein und spätestens nach 3 Minuten wieder aus. '
-                            'Braucht ein Konto mit Schreibrechten für das Netzwerk.'),
-                  style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
-        self._check(f, 'brake_enabled', _('Speedtest-Bremse benutzen'))
-        rule = self._var('brake_rule')
-        self._row(f, _('Name der Regel'), lambda p: ttk.Entry(p, textvariable=rule, width=24))
+        if not winapi.is_packaged():   # Store-Fassung: keine Schreibzugriffe auf den Router
+            ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
+            ttk.Label(f, text=_('Nicht nötig für genaue Werte, das erledigt der bereinigte Speedtest. Wer andere Geräte trotzdem bremsen will: '
+                                'In UniFi eine Traffic-Regel anlegen, die alle Geräte stark drosselt, ausgeschaltet lassen und hier ihren Namen '
+                                'eintragen. Die App schaltet sie nur während des Tests ein und spätestens nach 3 Minuten wieder aus. '
+                                'Braucht ein Konto mit Schreibrechten für das Netzwerk.'),
+                      style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+            self._check(f, 'brake_enabled', _('Speedtest-Bremse benutzen'))
+            rule = self._var('brake_rule')
+            self._row(f, _('Name der Regel'), lambda p: ttk.Entry(p, textvariable=rule, width=24))
         row = ttk.Frame(f)
         row.pack(anchor='w', pady=(10, 0))
         FlatButton(row, _('Tarif-Bericht erstellen …'), self.app.save_report, self.app.theme, padx=12, pady=5).pack(side='left')

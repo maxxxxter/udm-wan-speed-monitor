@@ -446,5 +446,6 @@
  "In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. Updates kommen über den Microsoft Store.": "In the Store version, turn on autostart under Settings › Apps › Startup. Updates come through the Microsoft Store.",
  "Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, Prometheus). Updates kommen über den Microsoft Store. Es gibt keine Telemetrie und kein Konto.": "All measurements stay on this PC. Only these go to the internet: the ping to the target, the DNS check (only when you start it) and whatever you switch on yourself (webhook, MQTT, Prometheus). Updates come through the Microsoft Store. No telemetry, no account.",
  "Größe zurücksetzen": "Reset size",
- "Hauptfenster am Desktop festpinnen": "Pin main window to desktop"
+ "Hauptfenster am Desktop festpinnen": "Pin main window to desktop",
+ "Speedtest-Bremse: Regel „{r}“ bitte in UniFi prüfen und ggf. ausschalten.": "Speedtest brake: please check rule “{r}” in UniFi and switch it off if needed."
 }

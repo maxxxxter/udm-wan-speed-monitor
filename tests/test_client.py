@@ -11,6 +11,7 @@ import pytest
 from conftest import load
 
 from unifi_core import CertificateMismatch, UdmAuthError, UdmClient
+from unifi_core.client import RuleLookupError
 
 
 def make_cert(folder: Path, name: str) -> tuple[str, str]:
@@ -167,3 +168,16 @@ def test_speedtest_brake_toggles_only_enabled(server):
     assert len(FakeUdm.puts) == count
     with pytest.raises(Exception):
         client.set_traffic_rule('gibt es nicht', True)
+
+
+def test_traffic_rule_by_id_touches_only_that_rule(server):
+    client = UdmClient(server['url'], 'monitor', 'richtig')
+    rule = client.find_traffic_rule('speedtest-bremse')
+    assert rule['_id'] == 'r1'
+    client.set_traffic_rule_by_id('r1', not rule['enabled'])   # Zustand des Prueflings unabhaengig vom Vortest
+    count = len(FakeUdm.puts)
+    path, body = FakeUdm.puts[-1]
+    assert path.endswith('/trafficrules/r1') and body['enabled'] is (not rule['enabled'])
+    with pytest.raises(RuleLookupError):
+        client.set_traffic_rule_by_id('gibt-es-nicht', False)
+    assert len(FakeUdm.puts) == count
