@@ -349,3 +349,28 @@ def test_adopted_legacy_marker_without_token_is_still_removed(tmp_path):
     assert mon.adopt_marker()
     mon._brake(client, False)
     assert not marker.exists() and not client.rules['r1']['enabled']
+
+
+def test_marker_check_and_delete_is_atomic_across_monitors(tmp_path, monkeypatch):
+    """Codex Runde 3: Zwischen Tokenpruefung und Loeschen darf kein neuer Monitor seine Marke schreiben."""
+    marker = tmp_path / 'm.json'
+    client = Rules()
+    old = _monitor(client, marker)
+    old._brake(client, True)
+    new = _monitor(client, marker)
+    real_read = Path.read_text
+    writer: list[threading.Thread] = []
+
+    def read_then_race(self, *a, **k):
+        text = real_read(self, *a, **k)
+        if self == marker and not writer:
+            t = threading.Thread(target=new._write_marker, args=({'rule_id': 'r1', 'token': 'neu'},))
+            writer.append(t)
+            t.start()
+            t.join(0.2)          # ohne gemeinsame Sperre schreibt der neue Monitor genau jetzt
+        return text
+    monkeypatch.setattr(Path, 'read_text', read_then_race)
+    old._remove_marker()
+    writer[0].join()
+    monkeypatch.setattr(Path, 'read_text', real_read)
+    assert marker.exists() and json.loads(marker.read_text(encoding='utf-8'))['token'] == 'neu'
