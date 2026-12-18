@@ -7,7 +7,8 @@ Zeile je Feld und einer Spalte je Sprache. Dieses Skript trägt die Texte aus do
 Mit einer CSV als Ziel werden nur die Texte eingetragen (Bilder bleiben, wie sie sind). Mit einem Ordner als Ziel
 entsteht dort ``listing.csv`` samt Kopie der Store-Bilder (store-01…png aus <bilderordner>, z. B. dist/store-bilder),
 und die Zeilen DesktopScreenshot1… verweisen in jeder Sprache auf diese Bilder (Pfad mit Ordnername, wie Microsoft
-es verlangt; weitere Bildzeilen bleiben unverändert – ein schon hochgeladenes Bild entfernt man nur im Partner Center). Den Ordner lädt man im Partner Center
+es verlangt; weitere Bildzeilen bleiben unverändert – ein schon hochgeladenes Bild entfernt man nur im Partner Center).
+Den Ordner lädt man im Partner Center
 über „Ordner importieren“ hoch. Unbekannte Zeilen und Sprachen ohne Text bleiben unverändert; was eingetragen wurde,
 steht am Ende in der Ausgabe.
 """
