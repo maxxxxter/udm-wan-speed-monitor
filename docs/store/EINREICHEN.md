@@ -55,9 +55,12 @@ Produktübersicht › **Einreichung starten** (Start your submission).
 
 - Sprachen hinzufügen: Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch,
   Portugiesisch, Japanisch, Koreanisch, Chinesisch (traditionell).
-- Am schnellsten mit Bildern: Store-Einträge › **Exportieren**, die CSV an Claude geben. Claude legt dir einen
-  Ordner hin mit der ausgefüllten CSV und den 7 Screenshots (1920 × 1080, ohne Text, für alle Sprachen gleich).
-  Diesen Ordner lädst du über **Importieren › Ordner importieren** hoch. Danach in jeder Sprache kurz nachsehen,
+- Store-Einträge › **Exportieren**: die CSV auf maxx speichern und Claude Bescheid geben. Claude macht daraus auf
+  maxx den Ordner `store-import` mit der ausgefüllten CSV und den 7 Screenshots (1920 × 1080, ohne Text, für alle
+  Sprachen gleich):
+  `python tools/store_listing.py export.csv store-import <store-bilder>` (Bilder aus dem CI-Artefakt
+  „store-paket“, Ordner `store-bilder`, oder lokal `dist/store-bilder`). Im Ordner liegt nur diese eine CSV.
+- Im Partner Center **Importieren › Ordner importieren** und den Ordner `store-import` wählen. Danach in jeder Sprache kurz nachsehen,
   ob Text und mindestens ein Screenshot da sind (Pflicht je Sprache).
 
 ## 7. Einreichungsoptionen (Submission options)
