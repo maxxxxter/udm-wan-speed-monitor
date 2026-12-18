@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)
-# assets/store/: Aufnahmen im Demo-Modus (2.0.8, nur Beispieldaten); dazu die Heatmap aus assets/ (Demo-Daten, ohne Versionsangabe)
+# assets/store/: Aufnahmen im Demo-Modus (2.0.9, nur Beispieldaten); dazu die Heatmap aus assets/ (Demo-Daten, ohne Versionsangabe)
 SHOTS = ['store/unifi.png', 'store/widget.png', 'store/radler-labs.png', 'screenshot-2.0-heatmap.png',
          'store/theme-editor.png', 'store/silberpfeil.png', 'store/hell.png']
 
