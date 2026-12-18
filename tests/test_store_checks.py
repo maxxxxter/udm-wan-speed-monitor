@@ -256,5 +256,5 @@ def test_exe_manifest_declares_per_monitor_dpi():
     root = Path(__file__).resolve().parents[1]
     text = (root / 'packaging' / 'app.manifest').read_text(encoding='utf-8')
     xml.dom.minidom.parseString(text.encode('utf-8'))
-    assert '>true/pm</dpiAware>' in text and '>PerMonitor</dpiAwareness>' in text
+    assert '>true/pm</dpiAware>' in text and '>PerMonitorV2, PerMonitor</dpiAwareness>' in text
     assert "--manifest 'packaging/app.manifest'" in (root / 'build_release.ps1').read_text(encoding='utf-8')
