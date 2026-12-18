@@ -280,3 +280,12 @@ def test_migrate_keeps_store_history_with_only_quality_rows(tmp_path):
     db = sqlite3.connect(target / 'history.sqlite')
     assert db.execute('SELECT COUNT(*) FROM quality').fetchone()[0] == 1   # eigene Daten bleiben
     db.close()
+
+
+def test_third_party_license_texts_ship():
+    import re
+    notices = (ROOT / 'THIRD_PARTY_NOTICES.md').read_text(encoding='utf-8')
+    named = set(re.findall(r'`([A-Za-z0-9.-]+\.(?:txt|terms\.txt))`', notices)) - {'LICENSE.txt'}
+    folder = ROOT / 'packaging' / 'licenses'
+    assert named and all((folder / name).is_file() for name in named), named
+    assert "packaging\\licenses" in (ROOT / 'build_msix.ps1').read_text(encoding='utf-8')
