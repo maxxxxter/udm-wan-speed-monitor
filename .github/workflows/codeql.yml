@@ -48,7 +48,3 @@ jobs:
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
-
-      - name: tmp Diagnosen zeigen
-        if: always()
-        run: find "$RUNNER_TEMP/codeql_databases" -path '*diagnostic*' -name '*.json*' -print -exec cat {} \; ; ls -R "$RUNNER_TEMP/codeql_databases" | grep -i diag
