@@ -1,0 +1,49 @@
+name: Fehler melden · Bug report
+description: Etwas funktioniert nicht wie erwartet · Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! Bitte keine Passwörter, API-Schlüssel oder öffentlichen IP-Adressen posten.
+        Thanks for reporting! Please do not post passwords, API keys or public IP addresses.
+        Sicherheitslücken bitte vertraulich melden · Report security issues privately: [SECURITY.md](https://github.com/maxxxxter/udm-wan-speed-monitor/blob/main/SECURITY.md)
+  - type: input
+    id: version
+    attributes:
+      label: App-Version · App version
+      description: Menü → Über · Menu → About
+      placeholder: "2.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Variante · Variant
+      options: [Installer (MSI), Portabel · Portable (ZIP), Einzelne EXE · Single EXE, Quellcode · Source]
+    validations:
+      required: true
+  - type: input
+    id: router
+    attributes:
+      label: Router und UniFi-Network-Version · Router and UniFi Network version
+      placeholder: "UDM Pro, Network 9.x"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-Version
+      placeholder: "Windows 11 24H2"
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? · What happened?
+      description: Schritte zum Nachstellen, erwartet und tatsächlich · Steps to reproduce, expected and actual
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnose und Bildschirmfotos · Diagnostics and screenshots
+      description: Diagnose-Export (Menü → Diagnose speichern) hier hineinziehen. Er enthält keine Passwörter. · Drag the diagnostics export here. It contains no passwords.
