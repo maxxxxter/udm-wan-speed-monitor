@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-最新版本-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![從 Microsoft Store 取得](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@
 
 ## 下載
 
-**[⬇ 最新版本](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ 最新版本](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[從 Microsoft Store 取得](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **安裝程式 (MSI)**: 只為目前的使用者安裝，不需要系統管理員權限，含開始功能表項目與乾淨的解除安裝。
 - **可攜版 (ZIP)**: 解壓縮即可執行。設定與歷史記錄存在 EXE 旁的「Daten」資料夾，適合放在隨身碟。

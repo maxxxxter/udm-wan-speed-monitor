@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-最新版-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Microsoft Store で入手](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ UniFi Dream Machine のインターネット回線を流れるデータをリア
 
 ## ダウンロード
 
-**[⬇ 最新版](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ 最新版](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Microsoft Store で入手](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **インストーラー (MSI)**: 現在のユーザーだけにインストール。管理者権限は不要で、スタートメニュー登録ときれいなアンインストールに対応。
 - **ポータブル (ZIP)**: 展開して起動するだけ。設定と履歴は EXE の隣の「Daten」フォルダーに保存され、USB メモリに最適。
