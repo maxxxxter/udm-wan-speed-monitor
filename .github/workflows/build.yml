@@ -172,3 +172,51 @@ jobs:
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sig
           body_path: RELEASE_NOTES.md
+
+  # Store-Update automatisch einreichen. Laeuft nur bei Tag v* und nur, wenn alle vier
+  # Partner-Center-Secrets gesetzt sind (Einrichtung: docs/store/AUTOMATIK.md).
+  # Ohne Secrets wird der Job uebersprungen und alles bleibt wie bisher (Einreichung von Hand).
+  store:
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      STORE_READY: ${{ secrets.PARTNER_CENTER_TENANT_ID != '' && secrets.PARTNER_CENTER_SELLER_ID != '' && secrets.PARTNER_CENTER_CLIENT_ID != '' && secrets.PARTNER_CENTER_CLIENT_SECRET != '' }}
+      STORE_PRODUCT_ID: 9NK6ZGQM899R
+    steps:
+      - name: Hinweis, wenn der Store-Zugang fehlt
+        if: env.STORE_READY != 'true'
+        run: echo "::notice::Partner-Center-Secrets fehlen, Store-Update bitte von Hand einreichen (docs/store/EINREICHEN.md)."
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: env.STORE_READY == 'true'
+        with:
+          name: store-paket
+          path: store-paket
+      - name: Microsoft Store Developer CLI einrichten
+        if: env.STORE_READY == 'true'
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+      - name: Store-Zugang konfigurieren
+        if: env.STORE_READY == 'true'
+        shell: pwsh
+        env:
+          PC_TENANT: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          PC_SELLER: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+          PC_CLIENT: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          PC_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+        run: msstore reconfigure --tenantId $env:PC_TENANT --sellerId $env:PC_SELLER --clientId $env:PC_CLIENT --clientSecret $env:PC_SECRET
+      - name: Paket im Store einreichen
+        if: env.STORE_READY == 'true'
+        shell: pwsh
+        env:
+          # Variable STORE_NO_COMMIT=true: Einreichung nur als Entwurf anlegen, Marc schickt sie im Partner Center ab
+          STORE_NO_COMMIT: ${{ vars.STORE_NO_COMMIT }}
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $msix = Get-ChildItem store-paket -Filter "UDM-WAN-Speed-Monitor-$tag.msix" -Recurse | Select-Object -First 1
+          if (-not $msix) { throw "MSIX fuer $tag nicht gefunden" }
+          $args = @('publish', $msix.DirectoryName, '--inputFile', $msix.FullName, '--appId', $env:STORE_PRODUCT_ID, '--replacePackages')
+          if ($env:STORE_NO_COMMIT -eq 'true') { $args += '--noCommit' }
+          msstore @args
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish fehlgeschlagen ($LASTEXITCODE)" }
