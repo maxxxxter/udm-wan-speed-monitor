@@ -172,3 +172,53 @@ jobs:
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sig
           body_path: RELEASE_NOTES.md
+
+  # Store-Update automatisch einreichen (nur bei Tag v*, nur wenn die Variable STORE_AUTO_SUBMIT=true gesetzt ist).
+  # Microsoft prueft das Paket wie bei einer Einreichung von Hand; Texte, Bilder und Altersfreigabe uebernimmt der
+  # Store aus der letzten veroeffentlichten Fassung. Einrichtung: docs/store/AUTOMATIK.md
+  store:
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.STORE_AUTO_SUBMIT == 'true'
+    runs-on: windows-latest
+    environment: store
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: store-paket
+          path: store-paket
+      - name: Microsoft Store Developer CLI einrichten
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: 'v0.4.5'
+      - name: Paket pruefen und einreichen
+        shell: pwsh
+        env:
+          STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+          STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+          STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+          STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($n in 'STORE_TENANT_ID','STORE_SELLER_ID','STORE_CLIENT_ID','STORE_CLIENT_SECRET','STORE_PRODUCT_ID') {
+            if (-not (Get-Item "env:$n" -ErrorAction SilentlyContinue).Value) { throw "$n fehlt (Secret bzw. Variable, siehe docs/store/AUTOMATIK.md)." }
+          }
+          $msix = @(Get-ChildItem store-paket -Filter '*.msix')
+          if ($msix.Count -ne 1) { throw "Genau ein MSIX erwartet, gefunden: $($msix.Count)" }
+          $msix = $msix[0]
+          # Version im Paket muss zum Tag passen (v2.0.10 -> 2.0.10.0), sonst nicht einreichen
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try { $xml = [xml](New-Object IO.StreamReader(($zip.Entries | Where-Object FullName -eq 'AppxManifest.xml').Open())).ReadToEnd() } finally { $zip.Dispose() }
+          $version = $xml.Package.Identity.Version
+          $expected = ($env:TAG -replace '^v', '') + '.0'
+          if ($version -ne $expected) { throw "Paketversion $version passt nicht zum Tag $env:TAG ($expected)." }
+          "Paket $($msix.Name), Version $version, Identitaet $($xml.Package.Identity.Name)"
+          msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure fehlgeschlagen ($LASTEXITCODE)" }
+          msstore publish $msix.FullName -id $env:STORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish fehlgeschlagen ($LASTEXITCODE)" }
+          msstore submission status $env:STORE_PRODUCT_ID
