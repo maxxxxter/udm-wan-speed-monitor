@@ -49,7 +49,8 @@ dann hier einen neuen erzeugen und das Secret ersetzen.
 github.com/maxxxxter/udm-wan-speed-monitor › **Settings** › **Secrets and variables** › **Actions** ›
 **New repository secret**: die vier Werte aus der Tabelle, Name genau so.
 
-Alternativ: die Werte Claude auf maxx geben, dann trägt die Sitzung dort sie ein, ohne sie anzuzeigen.
+Den **Schlüssel** bitte immer selbst hier eintragen und nie in einen Chat kopieren. Die drei IDs sind nicht geheim;
+die kann auch Claude eintragen, wenn du sie schickst.
 
 ## 5. Optional: erst als Entwurf
 
