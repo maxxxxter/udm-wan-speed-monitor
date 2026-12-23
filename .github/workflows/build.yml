@@ -173,25 +173,47 @@ jobs:
             dist/SHA256SUMS.txt.sig
           body_path: RELEASE_NOTES.md
 
-  # Store-Update automatisch einreichen (nur bei Tag v*, nur wenn die Variable STORE_AUTO_SUBMIT=true gesetzt ist).
-  # Microsoft prueft das Paket wie bei einer Einreichung von Hand; Texte, Bilder und Altersfreigabe uebernimmt der
-  # Store aus der letzten veroeffentlichten Fassung. Einrichtung: docs/store/AUTOMATIK.md
+  # Store-Update automatisch einreichen (nur bei Push eines Tags v*, nur wenn die Variable STORE_AUTO_SUBMIT=true
+  # gesetzt ist und der Tag auf einem Commit von main liegt). Microsoft prueft das Paket wie eine Einreichung von
+  # Hand; Texte, Bilder und Altersfreigabe uebernimmt der Store aus der letzten veroeffentlichten Fassung.
+  # Die Secrets STORE_* liegen nur in der Umgebung store (Bereitstellung nur fuer Tags v*). Einrichtung: docs/store/AUTOMATIK.md
   store:
     needs: [build]
-    if: startsWith(github.ref, 'refs/tags/v') && vars.STORE_AUTO_SUBMIT == 'true'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.STORE_AUTO_SUBMIT == 'true'
     runs-on: windows-latest
     environment: store
     permissions:
-      contents: read
+      contents: read   # nur fuer die Pruefung, ob der Tag auf main liegt
+    env:
+      MSSTORE_VERSION: v0.4.5
+      MSSTORE_SHA256: a47aac4fc8e48ea7a46d9ac6e99988a881000eb9750ecdc9632b90cd05389060
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag liegt auf main?
+        shell: pwsh
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Tag $env:GITHUB_REF_NAME zeigt nicht auf einen Commit von main. Keine Einreichung." }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: store-paket
           path: store-paket
-      - name: Microsoft Store Developer CLI einrichten
-        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
-        with:
-          version: 'v0.4.5'
+      - name: Microsoft Store Developer CLI laden und Pruefsumme pruefen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'msstore.zip'
+          Invoke-WebRequest "https://github.com/microsoft/msstore-cli/releases/download/$env:MSSTORE_VERSION/MSStoreCLI-win-x64.zip" -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:MSSTORE_SHA256) { throw "msstore-Archiv hat die Pruefsumme $hash statt $env:MSSTORE_SHA256." }
+          $dir = Join-Path $env:RUNNER_TEMP 'msstore'
+          Expand-Archive $zip $dir -Force
+          if (-not (Test-Path (Join-Path $dir 'msstore.exe'))) { throw 'msstore.exe fehlt im Archiv.' }
+          $dir | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Paket pruefen und einreichen
         shell: pwsh
         env:
@@ -200,23 +222,31 @@ jobs:
           STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
           STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
           STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
           TAG: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($n in 'STORE_TENANT_ID','STORE_SELLER_ID','STORE_CLIENT_ID','STORE_CLIENT_SECRET','STORE_PRODUCT_ID') {
+          foreach ($n in 'STORE_TENANT_ID','STORE_SELLER_ID','STORE_CLIENT_ID','STORE_CLIENT_SECRET','STORE_PRODUCT_ID','MSIX_IDENTITY_NAME','MSIX_PUBLISHER') {
             if (-not (Get-Item "env:$n" -ErrorAction SilentlyContinue).Value) { throw "$n fehlt (Secret bzw. Variable, siehe docs/store/AUTOMATIK.md)." }
           }
           $msix = @(Get-ChildItem store-paket -Filter '*.msix')
           if ($msix.Count -ne 1) { throw "Genau ein MSIX erwartet, gefunden: $($msix.Count)" }
           $msix = $msix[0]
-          # Version im Paket muss zum Tag passen (v2.0.10 -> 2.0.10.0), sonst nicht einreichen
+          # Identitaet und Version muessen zum Store-Produkt und zum Tag passen (v2.0.10 -> 2.0.10.0)
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead($msix.FullName)
-          try { $xml = [xml](New-Object IO.StreamReader(($zip.Entries | Where-Object FullName -eq 'AppxManifest.xml').Open())).ReadToEnd() } finally { $zip.Dispose() }
-          $version = $xml.Package.Identity.Version
+          try {
+            $entry = $zip.Entries | Where-Object FullName -eq 'AppxManifest.xml'
+            $reader = New-Object IO.StreamReader($entry.Open())
+            try { $xml = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $id = $xml.Package.Identity
           $expected = ($env:TAG -replace '^v', '') + '.0'
-          if ($version -ne $expected) { throw "Paketversion $version passt nicht zum Tag $env:TAG ($expected)." }
-          "Paket $($msix.Name), Version $version, Identitaet $($xml.Package.Identity.Name)"
+          if ($id.Name -ne $env:MSIX_IDENTITY_NAME) { throw "Paketname $($id.Name) ist nicht $env:MSIX_IDENTITY_NAME." }
+          if ($id.Publisher -ne $env:MSIX_PUBLISHER) { throw "Herausgeber $($id.Publisher) ist nicht $env:MSIX_PUBLISHER." }
+          if ($id.Version -ne $expected) { throw "Paketversion $($id.Version) passt nicht zum Tag $env:TAG ($expected)." }
+          "Paket $($msix.Name), $($id.Name) $($id.Version)"
           msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
           if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure fehlgeschlagen ($LASTEXITCODE)" }
           msstore publish $msix.FullName -id $env:STORE_PRODUCT_ID
