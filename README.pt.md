@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Última%20versão-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Na Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ App de desktop para Windows que mostra ao vivo o que passa pelas linhas de inter
 
 ## Download
 
-**[⬇ Última versão](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Última versão](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Na Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Instalador (MSI)**: instala só para o teu utilizador, sem direitos de administrador, com entrada no menu Iniciar e desinstalação limpa.
 - **Portátil (ZIP)**: descompactar e executar. Definições e histórico ficam na pasta "Daten" ao lado do EXE, ideal para uma pen USB.

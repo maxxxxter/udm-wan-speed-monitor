@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Neueste%20Version-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Im Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Test und Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -16,7 +17,7 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 
 ## Download
 
-**[⬇ Neueste Version](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Neueste Version](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Im Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Installer (MSI)**: installiert nur für deinen Benutzer, ohne Administratorrechte, mit Startmenü-Eintrag und sauberer Deinstallation.
 - **Portabel (ZIP)**: entpacken und starten. Einstellungen und Verlauf bleiben im Ordner „Daten“ neben der EXE, ideal für den USB-Stick.

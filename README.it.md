@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Ultima%20versione-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Su Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ App desktop per Windows che mostra dal vivo cosa passa sulle linee internet dell
 
 ## Download
 
-**[⬇ Ultima versione](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Ultima versione](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Su Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Installer (MSI)**: installa solo per il tuo utente, senza diritti di amministratore, con voce nel menu Start e disinstallazione pulita.
 - **Portatile (ZIP)**: estrai e avvia. Impostazioni e cronologia restano nella cartella "Daten" accanto all’EXE, ideale per una chiavetta USB.

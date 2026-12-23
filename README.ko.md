@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-최신%20버전-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Microsoft Store에서 받기](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ UniFi Dream Machine의 인터넷 회선으로 오가는 트래픽을 실시간�
 
 ## 다운로드
 
-**[⬇ 최신 버전](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ 최신 버전](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Microsoft Store에서 받기](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **설치 프로그램 (MSI)**: 현재 사용자에게만 설치하며 관리자 권한이 필요 없습니다. 시작 메뉴 항목과 깔끔한 제거를 지원합니다.
 - **포터블 (ZIP)**: 압축을 풀고 실행하면 끝. 설정과 기록은 EXE 옆 "Daten" 폴더에 저장되어 USB 메모리에 적합합니다.
