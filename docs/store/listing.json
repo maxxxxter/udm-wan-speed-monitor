@@ -25,7 +25,7 @@
    "Netzwerk",
    "Monitor"
   ],
-  "whats_new": "Erste Fassung im Microsoft Store. Updates kommen ab jetzt automatisch über den Store."
+  "whats_new": "Neues App-Symbol: ein Tacho im Radler-Labs-Blau, in Taskleiste, Startmenü, Infobereich und Kacheln."
  },
  "en": {
   "title": "UDM WAN Speed Monitor",
@@ -51,7 +51,7 @@
    "network",
    "monitor"
   ],
-  "whats_new": "First release in the Microsoft Store. From now on, updates arrive automatically through the Store."
+  "whats_new": "New app icon: a speedometer in Radler Labs blue, in the taskbar, Start menu, notification area and tiles."
  },
  "es": {
   "title": "UDM WAN Speed Monitor",
@@ -77,7 +77,7 @@
    "red",
    "monitor"
   ],
-  "whats_new": "Primera versión en Microsoft Store. A partir de ahora, las actualizaciones llegan automáticamente por la Store."
+  "whats_new": "Nuevo icono de la app: un velocímetro en azul Radler Labs, en la barra de tareas, el menú Inicio, el área de notificación y los iconos."
  },
  "fr": {
   "title": "UDM WAN Speed Monitor",
@@ -103,7 +103,7 @@
    "réseau",
    "moniteur"
   ],
-  "whats_new": "Première version dans le Microsoft Store. Désormais, les mises à jour arrivent automatiquement par le Store."
+  "whats_new": "Nouvelle icône : un compteur de vitesse bleu Radler Labs, dans la barre des tâches, le menu Démarrer, la zone de notification et les vignettes."
  },
  "it": {
   "title": "UDM WAN Speed Monitor",
@@ -129,7 +129,7 @@
    "rete",
    "monitor"
   ],
-  "whats_new": "Prima versione nel Microsoft Store. D'ora in poi gli aggiornamenti arrivano automaticamente tramite lo Store."
+  "whats_new": "Nuova icona dell’app: un tachimetro blu Radler Labs, nella barra delle applicazioni, nel menu Start, nell’area di notifica e nei riquadri."
  },
  "nl": {
   "title": "UDM WAN Speed Monitor",
@@ -155,7 +155,7 @@
    "netwerk",
    "monitor"
   ],
-  "whats_new": "Eerste versie in de Microsoft Store. Updates komen vanaf nu automatisch via de Store."
+  "whats_new": "Nieuw app-pictogram: een snelheidsmeter in Radler Labs-blauw, in de taakbalk, het startmenu, het systeemvak en de tegels."
  },
  "pl": {
   "title": "UDM WAN Speed Monitor",
@@ -181,7 +181,7 @@
    "sieć",
    "monitor"
   ],
-  "whats_new": "Pierwsza wersja w Microsoft Store. Od teraz aktualizacje przychodzą automatycznie przez Sklep."
+  "whats_new": "Nowa ikona aplikacji: prędkościomierz w kolorze Radler Labs, na pasku zadań, w menu Start, w obszarze powiadomień i na kafelkach."
  },
  "pt": {
   "title": "UDM WAN Speed Monitor",
@@ -207,7 +207,7 @@
    "rede",
    "monitor"
   ],
-  "whats_new": "Primeira versão na Microsoft Store. A partir de agora, as atualizações chegam automaticamente pela Store."
+  "whats_new": "Novo ícone da app: um velocímetro em azul Radler Labs, na barra de tarefas, no menu Iniciar, na área de notificação e nos mosaicos."
  },
  "ja": {
   "title": "UDM WAN Speed Monitor",
@@ -233,7 +233,7 @@
    "ネットワーク",
    "モニター"
   ],
-  "whats_new": "Microsoft Store での最初のリリースです。今後の更新は Store から自動で届きます。"
+  "whats_new": "新しいアプリアイコン:Radler Labs ブルーのスピードメーター。タスクバー、スタートメニュー、通知領域、タイルに表示されます。"
  },
  "ko": {
   "title": "UDM WAN Speed Monitor",
@@ -259,7 +259,7 @@
    "네트워크",
    "모니터"
   ],
-  "whats_new": "Microsoft Store 첫 출시입니다. 이제부터 업데이트는 Store를 통해 자동으로 제공됩니다."
+  "whats_new": "새 앱 아이콘: Radler Labs 블루 속도계. 작업 표시줄, 시작 메뉴, 알림 영역, 타일에 표시됩니다."
  },
  "zh": {
   "title": "UDM WAN Speed Monitor",
@@ -285,6 +285,6 @@
    "網路",
    "監控"
   ],
-  "whats_new": "首次在 Microsoft Store 上架。今後的更新會透過 Store 自動提供。"
+  "whats_new": "全新 App 圖示：Radler Labs 藍色的速度表，顯示在工作列、開始功能表、通知區域與動態磚。"
  }
 }
