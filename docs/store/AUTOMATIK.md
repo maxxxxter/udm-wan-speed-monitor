@@ -65,4 +65,4 @@ anlegen. Dann legt GitHub die Einreichung nur als Entwurf an, und du klickst im 
 4. Microsoft prüft (meist Stunden bis 1 Tag), danach bekommen die Nutzer das Update automatisch.
 
 Texte, Bilder und „Neuigkeiten“ im Store bleiben dabei, wie sie sind. Sollen die „Neuigkeiten“ für eine Version neu
-lauten, ändert Claude sie vorher im Partner Center oder du trägst sie im Entwurf ein (Schritt 5).
+lauten, die Variable aus Schritt 5 setzen und sie im Entwurf eintragen.
