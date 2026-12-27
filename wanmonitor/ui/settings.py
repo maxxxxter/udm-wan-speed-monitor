@@ -143,7 +143,14 @@ class SettingsWindow(tk.Toplevel):
     def _head(self, frame, text: str, hint: str = '') -> None:
         ttk.Label(frame, text=text, style='Head.TLabel').pack(anchor='w', pady=(0, 2))
         if hint:
-            ttk.Label(frame, text=hint, style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w', pady=(0, 10))
+            self._wrapped(frame, hint, style='Hint.TLabel').pack(fill='x', pady=(0, 10))
+
+    @staticmethod
+    def _wrapped(parent, text: str, **options) -> ttk.Label:
+        """Text, der an der tatsaechlichen Breite umbricht (mit fill='x' oder sticky='ew' einsetzen)."""
+        label = ttk.Label(parent, text=text, justify='left', wraplength=300, **options)
+        label.bind('<Configure>', lambda e: label.configure(wraplength=max(80, e.width - 6)))   # 6: Innenrand des Labels
+        return label
 
     def _row(self, frame, label: str, widget_factory, hint: str = ''):
         row = ttk.Frame(frame)
@@ -614,7 +621,7 @@ class SettingsWindow(tk.Toplevel):
             ttk.Label(title, text=_(module.title), style='Head.TLabel').pack(side='left')
             count = ttk.Label(title, style='Hint.TLabel')
             count.pack(side='left', padx=10)
-            ttk.Label(f, text=_(module.text), style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w', pady=(0, 2))
+            self._wrapped(f, _(module.text), style='Hint.TLabel').pack(fill='x', pady=(0, 2))
             switches = [self._feature_row(f, feature) for feature in module.features]
 
             def refresh(*_a, label=count, switches=switches) -> None:
@@ -628,12 +635,17 @@ class SettingsWindow(tk.Toplevel):
         var = self._var(feature.key, tk.BooleanVar, bool(self.working.get(feature.key)))
         row = ttk.Frame(f)
         row.pack(fill='x', pady=(4, 0))
-        FlatButton(row, _('Einstellen …'), lambda: self.show_page(feature.page), self.app.theme, padx=10, pady=2).pack(side='right', anchor='n')
-        text = ttk.Frame(row)
-        text.pack(side='left', fill='x', expand=True)
-        ttk.Checkbutton(text, text=_(feature.label), variable=var, command=lambda: self._feature_toggled(feature)).pack(anchor='w')
-        if feature.hint:
-            ttk.Label(text, text=_(feature.hint), style='Hint.TLabel', wraplength=400, justify='left').pack(anchor='w', padx=(24, 0))
+        row.columnconfigure(1, weight=1)
+        # Beschriftung als eigener Text, weil ein ttk.Checkbutton nicht umbrechen kann
+        box = ttk.Checkbutton(row, variable=var, command=lambda: self._feature_toggled(feature))
+        box.grid(row=0, column=0, sticky='n')
+        label = self._wrapped(row, _(feature.label))
+        label.grid(row=0, column=1, sticky='ew')
+        label.bind('<Button-1>', lambda _e: box.invoke())
+        FlatButton(row, _('Einstellen …'), lambda: self.show_page(feature.page), self.app.theme, padx=10, pady=2).grid(
+            row=0, column=2, sticky='ne', padx=(8, 0))
+        if feature.hint:   # unter dem Knopf durchlaufen lassen, damit in schmalen Fenstern mehr Platz bleibt
+            self._wrapped(row, _(feature.hint), style='Hint.TLabel').grid(row=1, column=1, columnspan=2, sticky='ew')
         return var
 
     def _feature_toggled(self, feature: Feature) -> None:
