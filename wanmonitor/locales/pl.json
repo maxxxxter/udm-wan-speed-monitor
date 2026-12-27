@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Pierwsze połączenie z {r}.\n\nOdcisk certyfikatu (SHA-256):\n{fp}\n\nPorównaj go z certyfikatem interfejsu UniFi (w przeglądarce przez ikonę kłódki). Aplikacja wyśle dane logowania dopiero po Twoim potwierdzeniu.\n\nUfać temu certyfikatowi?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "W trybie demo nie jest nawiązywane żadne połączenie.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Zostanie pokazany do potwierdzenia przy następnym połączeniu.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certyfikat niepotwierdzony, nie wysłano danych logowania."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certyfikat niepotwierdzony, nie wysłano danych logowania.",
+ "Module": "Moduły",
+ "Leitung Plus": "Łącze Plus",
+ "Heimnetz": "Sieć domowa",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Jakość, historia i raporty dla Twojego łącza internetowego.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Pokazuje, które urządzenia w Twojej sieci się wyróżniają.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "Wszystkie dodatkowe funkcje w jednym miejscu. Włącz to, czego potrzebujesz.",
+ "{n} von {m} an": "Włączone: {n} z {m}",
+ "Einstellen …": "Ustaw …",
+ "Mit eingeschaltet: {l}": "Włączono również: {l}",
+ "Mit ausgeschaltet: {l}": "Wyłączono również: {l}",
+ "Trage noch die Adresse des Brokers ein.": "Podaj jeszcze adres brokera."
 }

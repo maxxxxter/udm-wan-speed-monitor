@@ -48,3 +48,24 @@ def test_background_threads_reach_tk_only_through_the_queue(demo_app):
         assert demo_app.ui_calls.empty()
     finally:
         demo_app.exiting = False
+
+
+def test_module_page_shares_switches_and_requirements(demo_app):
+    """Seite „Module“: gleiche Variable wie die Detailseite, Voraussetzungen schalten mit, Speichern uebernimmt."""
+    from wanmonitor.modules import FEATURES
+    demo_app.open_settings('modules')
+    window = demo_app.settings_window
+    window.vars['quality_enabled'].set(False)
+    window.vars['call_light'].set(True)
+    window._feature_toggled(FEATURES['call_light'])
+    assert window.vars['quality_enabled'].get() is True
+    window.vars['mqtt_enabled'].set(True)   # ohne Broker: auf die Seite mit dem Feld
+    window._feature_toggled(FEATURES['mqtt_enabled'])
+    assert window.pages['export'].winfo_manager() == 'pack'
+    window.vars['mqtt_enabled'].set(False)
+    window.vars['quality_enabled'].set(False)
+    window._feature_toggled(FEATURES['quality_enabled'])
+    window.save()
+    assert demo_app.config['quality_enabled'] is False
+    assert demo_app.config['call_light'] is False
+    assert demo_app.pinger is None

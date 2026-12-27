@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Eerste verbinding met {r}.\n\nVingerafdruk van het certificaat (SHA-256):\n{fp}\n\nVergelijk hem met het certificaat van de UniFi-webinterface (in de browser via het slotje). De app stuurt pas inloggegevens na jouw bevestiging.\n\nDit certificaat vertrouwen?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "In de demomodus wordt geen verbinding gemaakt.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Wordt bij de volgende verbinding ter bevestiging getoond.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificaat niet bevestigd, geen inloggegevens verstuurd."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificaat niet bevestigd, geen inloggegevens verstuurd.",
+ "Module": "Modules",
+ "Leitung Plus": "Lijn Plus",
+ "Heimnetz": "Thuisnetwerk",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Kwaliteit, geschiedenis en rapporten voor je internetlijn.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Laat zien welke apparaten in je netwerk opvallen.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "Alle extra functies in één oogopslag. Zet aan wat je nodig hebt.",
+ "{n} von {m} an": "{n} van {m} aan",
+ "Einstellen …": "Instellen …",
+ "Mit eingeschaltet: {l}": "Ook ingeschakeld: {l}",
+ "Mit ausgeschaltet: {l}": "Ook uitgeschakeld: {l}",
+ "Trage noch die Adresse des Brokers ein.": "Vul ook het adres van de broker in."
 }

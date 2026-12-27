@@ -13,6 +13,7 @@ from unifi_core.client import short_fp
 from .. import APP_NAME, AUTHOR, PUBLISHER, __version__, config as cfg, paths, winapi
 from ..alerts import Notification, send_webhook
 from .. import i18n
+from ..modules import FEATURES, MODULES, Feature, linked_changes
 from ..quality import valid_target
 from ..i18n import _
 from ..theme import blend
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
 
 PAGES = [('connection', 'Verbindung'), ('routers', 'Weitere Router'), ('display', 'Anzeige'), ('plans', 'Tarif und Volumen'),
          ('quality', 'Qualität und Speedtest'), ('alerts', 'Benachrichtigungen'), ('history', 'Verlauf'),
-         ('export', 'Weitergabe'), ('system', 'System')]
+         ('export', 'Weitergabe'), ('modules', 'Module'), ('system', 'System')]
 MAX_WANS = 4
 
 
@@ -133,6 +134,8 @@ class SettingsWindow(tk.Toplevel):
         return outer, inner
 
     def _var(self, key: str, kind=tk.StringVar, value: Any = None) -> tk.Variable:
+        if key in self.vars:   # derselbe Schalter auf zwei Seiten (Module) teilt sich eine Variable
+            return self.vars[key]
         var = kind(value=self.working.get(key) if value is None else value)
         self.vars[key] = var
         return var
@@ -602,6 +605,51 @@ class SettingsWindow(tk.Toplevel):
             self.app.history.flush()
             count = (self.app.history.export_samples_csv if what == 'samples' else self.app.history.export_events_csv)(Path(target))
             self.message.configure(text=_('{n} Zeilen exportiert.').format(n=count))
+
+    def _page_modules(self, f) -> None:
+        self._head(f, _('Module'), _('Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.'))
+        for module in MODULES:
+            title = ttk.Frame(f)
+            title.pack(fill='x', pady=(12, 0))
+            ttk.Label(title, text=_(module.title), style='Head.TLabel').pack(side='left')
+            count = ttk.Label(title, style='Hint.TLabel')
+            count.pack(side='left', padx=10)
+            ttk.Label(f, text=_(module.text), style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w', pady=(0, 2))
+            switches = [self._feature_row(f, feature) for feature in module.features]
+
+            def refresh(*_a, label=count, switches=switches) -> None:
+                label.configure(text=_('{n} von {m} an').format(n=sum(bool(v.get()) for v in switches), m=len(switches)))
+
+            for var in switches:
+                var.trace_add('write', refresh)
+            refresh()
+
+    def _feature_row(self, f, feature: Feature) -> tk.Variable:
+        var = self._var(feature.key, tk.BooleanVar, bool(self.working.get(feature.key)))
+        row = ttk.Frame(f)
+        row.pack(fill='x', pady=(4, 0))
+        FlatButton(row, _('Einstellen …'), lambda: self.show_page(feature.page), self.app.theme, padx=10, pady=2).pack(side='right', anchor='n')
+        text = ttk.Frame(row)
+        text.pack(side='left', fill='x', expand=True)
+        ttk.Checkbutton(text, text=_(feature.label), variable=var, command=lambda: self._feature_toggled(feature)).pack(anchor='w')
+        if feature.hint:
+            ttk.Label(text, text=_(feature.hint), style='Hint.TLabel', wraplength=400, justify='left').pack(anchor='w', padx=(24, 0))
+        return var
+
+    def _feature_toggled(self, feature: Feature) -> None:
+        """Voraussetzungen mitschalten und sagen, was sich dadurch geaendert hat."""
+        on = bool(self.vars[feature.key].get())
+        changes = linked_changes(feature.key, on, {key: bool(self.vars[key].get()) for key in FEATURES})
+        for key, value in changes.items():
+            self.vars[key].set(value)
+        names = ', '.join(_(FEATURES[key].label) for key in changes)
+        message = ''
+        if names:
+            message = (_('Mit eingeschaltet: {l}') if on else _('Mit ausgeschaltet: {l}')).format(l=names)
+        if on and feature.setup and not str(self.vars[feature.setup].get()).strip():
+            self.show_page(feature.page)
+            message = _(feature.setup_hint)
+        self.message.configure(text=message)
 
     def _page_system(self, f) -> None:
         self._head(f, _('System'))

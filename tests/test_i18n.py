@@ -19,7 +19,7 @@ EN = load(ROOT / 'locales' / 'en.json')
 DYNAMIC = ['Neues Gerät', 'Neue IP-Adresse', 'Verbindung', 'Anzeige', 'Tarif', 'Benachrichtigungen', 'Verlauf', 'System', 'Ausfall',
            'UDM nicht erreichbar',
            'Umschaltung', 'Alarm', 'Speedtest', 'Fläche', 'Linie', 'Säulen', 'Standard', 'Kompakt', 'Eine Zeile', 'Nur Zahlen',
-           'Weitere Router', 'Tarif und Volumen', 'Qualität und Speedtest', 'Weitergabe', 'Flach', 'Metallisch',
+           'Module', 'Weitere Router', 'Tarif und Volumen', 'Qualität und Speedtest', 'Weitergabe', 'Flach', 'Metallisch',
            'Automatisch: kbit/s, Mbit/s, Gbit/s', 'Automatisch: kbps, Mbps, Gbps', 'Immer Mbit/s', 'Immer Gbit/s',
            'Automatisch: kB/s, MB/s, GB/s', 'Immer MB/s', 'Binär: KiB/s, MiB/s, GiB/s']
 SAME_IN_BOTH = {'Ping', 'Theme', 'Site', 'System', 'Layout', 'Name', 'Details', 'Download Mbit/s', 'Upload Mbit/s', 'Themes',
@@ -27,7 +27,8 @@ SAME_IN_BOTH = {'Ping', 'Theme', 'Site', 'System', 'Layout', 'Name', 'Details', 
 
 
 def strings():
-    found = set(DYNAMIC)
+    from wanmonitor import modules
+    found = set(DYNAMIC) | modules.texts()
     for file in ROOT.rglob('*.py'):
         for node in ast.walk(ast.parse(file.read_text(encoding='utf-8'))):
             if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == '_' and node.args \

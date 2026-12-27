@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "{r}에 처음 연결합니다.\n\n인증서 지문 (SHA-256):\n{fp}\n\nUniFi 웹 화면의 인증서(브라우저의 자물쇠 아이콘)와 비교하세요. 확인한 뒤에만 앱이 로그인 정보를 보냅니다.\n\n이 인증서를 신뢰할까요?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "데모 모드에서는 연결하지 않습니다.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "다음 연결 때 확인용으로 표시됩니다.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "인증서가 확인되지 않아 로그인 정보를 보내지 않았습니다."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "인증서가 확인되지 않아 로그인 정보를 보내지 않았습니다.",
+ "Module": "모듈",
+ "Leitung Plus": "회선 플러스",
+ "Heimnetz": "홈 네트워크",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "인터넷 회선의 품질, 기록, 보고서.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "네트워크에서 눈에 띄는 기기를 보여 줍니다.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "모든 추가 기능을 한눈에 봅니다. 필요한 기능을 켜세요.",
+ "{n} von {m} an": "{m}개 중 {n}개 켜짐",
+ "Einstellen …": "설정 …",
+ "Mit eingeschaltet: {l}": "함께 켜짐: {l}",
+ "Mit ausgeschaltet: {l}": "함께 꺼짐: {l}",
+ "Trage noch die Adresse des Brokers ein.": "브로커 주소도 입력하세요."
 }
