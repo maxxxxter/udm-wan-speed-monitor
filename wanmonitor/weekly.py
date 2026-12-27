@@ -89,12 +89,12 @@ def build(history, config: dict, wans: list[int], label, now: float | None = Non
         week.wans.append(WanWeek(label(wan), history.availability(wan, since, until), len(outages),
                                  max((e.duration or 0 for e in outages), default=0.0), volume, len(mine),
                                  statistics.fmean(down) if down else None, plan))
-    quality = history.quality_series(since)
+    quality = history.quality_series(since, until)
     rtts = [r[1] for r in quality if r[1] is not None]
     jit = [r[2] for r in quality if r[2] is not None]
     if rtts:
         week.rtt, week.jitter, week.loss = statistics.fmean(rtts), (statistics.fmean(jit) if jit else None), statistics.fmean(r[3] for r in quality)
-    week.consumers = history.top_consumers(since)
+    week.consumers = history.top_consumers(since, until=until)
     week.busy = worst_hours(weekly_profile([(r[0], r[1]) for r in quality]))
     return week
 

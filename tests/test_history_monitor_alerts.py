@@ -132,3 +132,38 @@ def test_weekly_auto_reports_join_without_gap(tmp_path):
     assert a.wans[0].volume == 7e6 and b.wans[0].volume == 9e6     # 1.–7. und 8.–16.12., kein Tag doppelt oder fehlend
     assert '01.12.2026 bis 07.12.2026' in weekly.render_html(a)
     history.close()
+
+
+def test_weekly_auto_report_stops_at_its_end(tmp_path):
+    """Codex Runde 2: Qualitaet und Verbraucher nach 0 Uhr gehoeren erst in den naechsten Bericht."""
+    from datetime import datetime
+
+    from wanmonitor import weekly
+    history = History(tmp_path / 'h.sqlite')
+    since, until = datetime(2026, 12, 1).timestamp(), datetime(2026, 12, 8).timestamp()
+    history.add_quality(until - 3600, 10.0, 1.0, 0.0)      # 7.12. 23 Uhr: zaehlt
+    history.add_quality(until + 3600, 99.0, 9.0, 5.0)      # 8.12. 1 Uhr: naechster Bericht
+    history.add_consumers(until - 3600, {'PC': 100.0})
+    history.add_consumers(until + 3600, {'PC': 900.0, 'TV': 50.0})
+    week = weekly.build(history, normalize({}), [1], lambda w: f'WAN{w}', period=(since, until))
+    assert week.rtt == 10.0 and week.loss == 0.0
+    assert week.consumers == [('PC', 100.0)]
+    history.close()
+
+
+def test_weekly_auto_file_and_future_marker(tmp_path, monkeypatch):
+    """Codex Runde 2: der automatische Bericht hat einen eigenen Dateinamen, und ein weekly_last in der Zukunft
+    (vorgestellte Uhr) wird auf heute 0 Uhr zurueckgesetzt statt den Bericht tagelang zu blockieren."""
+    from datetime import datetime
+    from types import SimpleNamespace
+
+    from wanmonitor.app_parts.features import FeaturesMixin
+    monkeypatch.setenv('WANMON_DATA_DIR', str(tmp_path))
+    app = SimpleNamespace(config={'weekly_report': True, 'weekly_last': 0.0}, history=object(), demo=False,
+                          save_config=lambda: None)
+    assert FeaturesMixin.weekly_path(app, auto=True).name.startswith('woche-auto-')
+    assert not FeaturesMixin.weekly_path(app).name.startswith('woche-auto-')
+    now = datetime(2026, 12, 27, 15, 0).timestamp()
+    app.config['weekly_last'] = now + 30 * 86400
+    FeaturesMixin._weekly(app, now)
+    assert app.config['weekly_last'] == datetime(2026, 12, 27).timestamp()
