@@ -561,3 +561,11 @@ def test_routers_beyond_non_objects_are_kept():
     from wanmonitor import config as cfg
     raw = {'router_next_id': 10, 'routers': ['kaputt', 7, {'id': 1}, {'id': 2}, {'id': 3}, {'id': 4}, {'id': 5}]}
     assert [r['id'] for r in cfg.normalize(raw)['routers']] == [1, 2, 3, 4]
+
+
+def test_sum_by_name_keeps_devices_with_the_same_name():
+    """Audit 40: zwei Geraete mit gleichem Namen ueberschreiben sich nicht."""
+    from wanmonitor.extras import sum_by_name
+    clients = [{'name': 'iPhone', 'mac': 'aa', 'v': 3.0}, {'name': 'iPhone', 'mac': 'bb', 'v': 4.0},
+               {'name': '', 'mac': 'cc', 'v': 1.0}]
+    assert sum_by_name(clients, lambda c: c['v']) == {'iPhone': 7.0, 'cc': 1.0}

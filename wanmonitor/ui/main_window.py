@@ -14,7 +14,7 @@ from ..theme import Theme, blend
 from ..winapi import IS_WINDOWS
 from .chart import Chart, Point
 from .top_clients import TopPanel, draw_padlock
-from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, PinButton, format_rate, paint_metal_edge, round_rect
+from .widgets import ARROW_DOWN, ARROW_UP, FlatButton, PinButton, format_rate, paint_metal_edge, popup_menu, round_rect
 
 if TYPE_CHECKING:
     from ..app import App
@@ -416,16 +416,23 @@ class MainWindow:
 
     def _open_menu(self) -> None:
         t = self.theme
-        menu = tk.Menu(self.root, tearoff=False, bg=t.color('card'), fg=t.color('text'),
-                       activebackground=blend(t.color('accent'), t.color('card'), 0.35), activeforeground=t.color('text'),
-                       font=(t.font, 10))
+        menu = popup_menu(self, self.root, bg=t.color('card'), fg=t.color('text'),
+                          activebackground=blend(t.color('accent'), t.color('card'), 0.35), activeforeground=t.color('text'),
+                          font=(t.font, 10))
+
+        def flag(value) -> tk.BooleanVar:
+            var = tk.BooleanVar(self.root, value=bool(value))
+            menu.vars.append(var)
+            return var
+
         app = self.app
         menu.add_command(label=_('Einstellungen …'), command=app.open_settings)
         menu.add_command(label=_('Theme-Editor …'), command=app.open_theme_editor)
         themes = tk.Menu(menu, tearoff=False, bg=t.color('card'), fg=t.color('text'), font=(t.font, 10))
+        current = tk.StringVar(self.root, value=app.theme.name)
+        menu.vars.append(current)
         for name in app.themes.names():
-            themes.add_radiobutton(label=name, command=lambda n=name: app.select_theme(n),
-                                   variable=tk.StringVar(value=app.theme.name), value=name)
+            themes.add_radiobutton(label=name, command=lambda n=name: app.select_theme(n), variable=current, value=name)
         menu.add_cascade(label=_('Theme'), menu=themes)
         menu.add_separator()
         menu.add_command(label=_('Statistik und Ausfälle …'), command=app.open_stats)
@@ -437,14 +444,14 @@ class MainWindow:
         menu.add_command(label=_('DNS-Check …'), command=app.dns_check)
         menu.add_separator()
         menu.add_checkbutton(label=_('Großverbraucher anzeigen'), command=app.toggle_top_clients,
-                             variable=tk.BooleanVar(value=app.config.get('top_clients')))
+                             variable=flag(app.config.get('top_clients')))
         menu.add_command(label=_('Mini-Fenster ein/aus'), command=app.toggle_mini)
         menu.add_command(label=_('Desktop-Widget ein/aus'), command=app.toggle_desktop_widget)
         menu.add_checkbutton(label=_('Hauptfenster am Desktop festpinnen'), command=app.toggle_main_desktop,
-                             variable=tk.BooleanVar(value=app.config.get('main_desktop')))
+                             variable=flag(app.config.get('main_desktop')))
         menu.add_command(label=_('Taskleisten-Anzeige ein/aus'), command=app.toggle_taskbar)
         menu.add_checkbutton(label=_('Immer im Vordergrund'), command=app.toggle_topmost,
-                             variable=tk.BooleanVar(value=app.config.get('always_on_top')))
+                             variable=flag(app.config.get('always_on_top')))
         menu.add_separator()
         if getattr(app, 'pending_release', None) is not None:
             menu.add_command(label=_('Jetzt aktualisieren auf {v}').format(v=app.pending_release.version), command=app.install_update)

@@ -54,3 +54,28 @@ def test_units():
     assert to_bps('x', 'rx_rate') is None
     assert to_bps(True, 'rx_rate') is None
     assert to_bps(10, 'rx_bytes') is None
+
+
+def test_uplink_zero_is_a_value_not_missing():
+    """Audit 34: eine gemeldete 0 im Uplink darf nicht durch den Health-Wert ersetzt werden."""
+    device = load('udm_pro_max_device.json')
+    gateway = device['data'][1]
+    for key in ('rx_bytes-r', 'tx_bytes-r', 'latency'):
+        del gateway['wan1'][key]
+    gateway['uplink'].update({'rx_bytes-r': 0, 'tx_bytes-r': 0, 'latency': 0})
+    del gateway['uptime_stats']   # Latenz sonst schon aus der Uptime-Statistik
+    health = load('udm_health.json')
+    del health['data'][1]['uptime_stats']
+    wan1 = parse(device, health).get(1)
+    assert wan1.down_bps == 0 and wan1.up_bps == 0
+    assert wan1.latency_ms == 0
+
+
+def test_uplink_missing_falls_back_to_health():
+    device = load('udm_pro_max_device.json')
+    gateway = device['data'][1]
+    for key in ('rx_bytes-r', 'tx_bytes-r', 'latency'):
+        del gateway['wan1'][key]
+        del gateway['uplink'][key]
+    wan1 = parse(device, load('udm_health.json')).get(1)
+    assert wan1.down_bps == 850_000_000 and wan1.latency_ms == 9

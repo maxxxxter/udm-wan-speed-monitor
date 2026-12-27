@@ -14,7 +14,7 @@ from unifi_core import Snapshot
 from .. import winapi
 from ..i18n import _
 from .chart import Chart, Point
-from .widgets import ARROW_DOWN, ARROW_UP, format_rate
+from .widgets import ARROW_DOWN, ARROW_UP, format_rate, popup_menu
 
 BASE_VALUE_SIZE = 12   # Schriftgroesse der Zahlen bei automatischer Groesse
 BASE_INFO_SIZE = 8
@@ -218,11 +218,13 @@ class MiniWindow(tk.Toplevel):
         self.resize()
 
     def _menu(self, event) -> None:
-        menu = tk.Menu(self, tearoff=False)
+        menu = popup_menu(self, self)
+        on_desktop = tk.BooleanVar(self, value=self.on_desktop)
+        menu.vars.append(on_desktop)
         menu.add_command(label=_('Fenster anzeigen'), command=self.app.restore)
         menu.add_command(label=_('Statistik und Ausfälle …'), command=self.app.open_stats)
         menu.add_checkbutton(label=_('Als Desktop-Widget (hinter allen Fenstern)'), command=self.toggle_desktop,
-                             variable=tk.BooleanVar(self, value=self.on_desktop))
+                             variable=on_desktop)
         menu.add_command(label=_('Größe zurücksetzen'), command=self.reset_size)
         menu.add_command(label=_('Mini-Fenster schließen'), command=self.app.toggle_mini)
         menu.add_command(label=_('Beenden'), command=self.app.quit)

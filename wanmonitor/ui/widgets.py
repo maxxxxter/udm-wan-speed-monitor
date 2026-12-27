@@ -116,6 +116,22 @@ def format_duration(seconds: float | None) -> str:
     return f'{seconds // 86400} d {seconds % 86400 // 3600} h'
 
 
+def popup_menu(owner, master: tk.Misc, **options) -> tk.Menu:
+    """Neues Kontextmenue fuer `owner`. Das vorige Menue desselben Besitzers wird dabei zerstoert, sonst sammeln
+    sich bei jedem Rechtsklick Menues samt Befehlen an, bis das Fenster geschlossen wird. Variablen fuer Haken
+    gehoeren in `menu.vars`, damit sie so lange leben wie das Menue."""
+    old = getattr(owner, '_popup_menu', None)
+    if old is not None:
+        try:
+            old.destroy()
+        except tk.TclError:
+            pass
+    menu = tk.Menu(master, tearoff=False, **options)
+    menu.vars = []
+    owner._popup_menu = menu
+    return menu
+
+
 def round_rect(canvas: tk.Canvas, x1: float, y1: float, x2: float, y2: float, r: float, **kw) -> int:
     r = max(0.0, min(r, (x2 - x1) / 2, (y2 - y1) / 2))
     if r < 1:
