@@ -15,6 +15,7 @@ from unifi_core.client import full_fp, short_fp
 
 from .. import APP_NAME, config as cfg, paths
 from ..alerts import AlertEngine, Notification, send_webhook
+from ..extras import sum_by_name
 from ..quality import bufferbloat_grade, summarize
 from ..shaping import BAD_GRADES
 from unifi_core.plaintext import names_missing, plaintext_usage
@@ -447,7 +448,7 @@ class PollingMixin:
         now = time.time()
         if self.history is not None and self.clients_seen and now - self.clients_seen < 60:
             dt = now - self.clients_seen
-            self.history.add_consumers(now, {c['name']: (c['down_bps'] + c['up_bps']) / 8 * dt for c in clients[:20]})
+            self.history.add_consumers(now, sum_by_name(clients[:20], lambda c: (c['down_bps'] + c['up_bps']) / 8 * dt))
         self.clients_seen = now
         # nur vollstaendige Listen auswerten (kleine Netze eingeschlossen); eine gekuerzte Top-Liste
         # wuerde sonst spaeter Geraete als neu melden, die nur nicht unter den Top 6 waren
@@ -470,8 +471,8 @@ class PollingMixin:
             # Geraete-Verkehr zaehlt den Speedtest der UDM nicht mit: alles hier ist fremde Last
             others = sum(c['down_bps'] for c in clients)
             self.speedtest_load['others'] = max(self.speedtest_load.get('others', 0.0), others)
-            for c in clients:
-                self.speedtest_others[c['name']] = max(self.speedtest_others.get(c['name'], 0.0), c['down_bps'] + c['up_bps'])
+            for name, load in sum_by_name(clients, lambda c: c['down_bps'] + c['up_bps']).items():
+                self.speedtest_others[name] = max(self.speedtest_others.get(name, 0.0), load)
         top = getattr(self.window, 'top', None)
         if top is not None:
             top.set_clients(clients, top.reference_bps())

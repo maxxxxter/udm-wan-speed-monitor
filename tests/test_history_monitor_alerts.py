@@ -87,3 +87,22 @@ def test_dangling_events_closed_on_start(tmp_path):
     reopened = History(tmp_path / 'h.sqlite')
     event = reopened.events(0)[0]
     assert event.end == 100.0 and 'Ende unbekannt' in event.detail
+
+
+def test_weekly_period_matches_volume_days(tmp_path):
+    """Audit 35: Berichtszeitraum und Volumen umfassen dieselben sieben Kalendertage."""
+    from datetime import datetime, timedelta
+
+    from wanmonitor import weekly
+    history = History(tmp_path / 'h.sqlite')
+    now = datetime(2026, 12, 27, 15, 30).timestamp()
+    today = datetime.fromtimestamp(now).date()
+    for back in range(8):   # heute bis acht Tage zurueck, je 1 MB
+        day = (today - timedelta(days=back)).isoformat()
+        history.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?)', (day, 1, 1e6, 0.0))
+    history.commit()
+    week = weekly.build(history, normalize({}), [1], lambda w: f'WAN{w}', now=now)
+    assert datetime.fromtimestamp(week.since) == datetime(2026, 12, 21, 0, 0)
+    assert week.until == now
+    assert week.wans[0].volume == 7e6          # 21. bis 27.12., der 20. und 19. zaehlen nicht
+    history.close()

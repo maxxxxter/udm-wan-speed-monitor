@@ -56,6 +56,9 @@ def style_ttk(root: tk.Misc, theme) -> ttk.Style:
     return style
 
 
+WHEEL_EVENTS = ('<MouseWheel>', '<Button-4>', '<Button-5>')
+
+
 class SettingsWindow(tk.Toplevel):
     def __init__(self, app: App, page: str = 'connection') -> None:
         super().__init__(app.root)
@@ -94,12 +97,38 @@ class SettingsWindow(tk.Toplevel):
         # Lange Meldungen umbrechen statt neben den Knoepfen abzuschneiden
         self.message.bind('<Configure>', lambda e: self.message.configure(wraplength=max(120, e.width)))
         self.pages: dict[str, tk.Widget] = {}
+        self._wheels: dict[tk.Widget, Any] = {}
         for key, _label in PAGES:
             outer, inner = self._scrollable(self.page_host)
             getattr(self, f'_page_{key}')(inner)
             self.pages[key] = outer
         self.show_page(page)
         self.bind('<Escape>', lambda _e: self.destroy())
+        # Mausrad global abfangen, aber nur fuer dieses Fenster auswerten und beim Schliessen wieder abmelden:
+        # sonst bleiben geschlossene Fenster referenziert und spaetere Ereignisse treffen zerstoerte Widgets.
+        for sequence in WHEEL_EVENTS:
+            self.bind_all(sequence, self._on_wheel)
+        self.bind('<Destroy>', self._on_destroy, add='+')
+
+    def _on_wheel(self, event) -> None:
+        try:
+            if event.widget.winfo_toplevel() is not self:
+                return
+        except (AttributeError, KeyError, tk.TclError):   # Menues liefern teils nur einen Namen
+            return
+        for outer, wheel in self._wheels.items():
+            if outer.winfo_ismapped():
+                wheel(event)
+                return
+
+    def _on_destroy(self, event) -> None:
+        if event.widget is not self:
+            return
+        for sequence in WHEEL_EVENTS:
+            try:
+                self.unbind_all(sequence)
+            except tk.TclError:
+                pass
 
     # --- Bausteine -----------------------------------------------------------------------------
     def _scrollable(self, parent) -> tuple[tk.Frame, ttk.Frame]:
@@ -127,8 +156,7 @@ class SettingsWindow(tk.Toplevel):
             if inner.winfo_reqheight() > canvas.winfo_height():
                 canvas.yview_scroll(-1 if (event.delta > 0 or event.num == 4) else 1, 'units')
 
-        for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
-            outer.bind_all(sequence, lambda e, c=canvas: wheel(e) if str(c) in str(e.widget) or c.winfo_ismapped() else None, add='+')
+        self._wheels[outer] = wheel
         canvas.pack(side='left', fill='both', expand=True)
         return outer, inner
 

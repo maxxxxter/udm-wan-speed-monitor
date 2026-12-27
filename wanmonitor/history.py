@@ -252,11 +252,11 @@ class History:
                               (wan, int(since))).fetchone()
         return tuple(v or 0.0 for v in row)  # type: ignore[return-value]
 
-    def daily_volume(self, wan: int, days: int) -> list[tuple[str, float, float]]:
-        """Datenmenge in Byte je Tag: (Tag, Download, Upload). Aus der Volumentabelle, damit sie zum Tarif-Zaehler
-        passt und nicht mit dem kuerzeren Messwert-Verlauf endet."""
+    def daily_volume(self, wan: int, days: int, today: date | None = None) -> list[tuple[str, float, float]]:
+        """Datenmenge in Byte je Tag: (Tag, Download, Upload) fuer `today` und die Tage davor. Aus der Volumentabelle,
+        damit sie zum Tarif-Zaehler passt und nicht mit dem kuerzeren Messwert-Verlauf endet."""
         self._sync()
-        first = (date.today() - timedelta(days=days - 1))
+        first = ((today or date.today()) - timedelta(days=days - 1))
         totals: dict[str, list[float]] = {(first + timedelta(days=i)).isoformat(): [0.0, 0.0] for i in range(days)}
         rows = self.db.execute('SELECT day, down, up FROM volume WHERE wan = ? AND day >= ?', (wan, first.isoformat())).fetchall()
         for day, down, up in rows:

@@ -5,7 +5,8 @@ import html
 import statistics
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
+from datetime import time as dtime
 
 from . import APP_NAME, __version__
 from .extras import weekly_profile, worst_hours
@@ -50,7 +51,11 @@ class Week:
 
 def build(history, config: dict, wans: list[int], label, now: float | None = None) -> Week:
     until = now or time.time()
-    since = until - 7 * 86400
+    # Das Volumen gibt es nur je Kalendertag, darum umfasst der ganze Bericht heute und die sechs Tage davor
+    # ab Mitternacht; so passen Zeitraum, Ausfaelle und Datenmenge zusammen.
+    today = datetime.fromtimestamp(until).date()
+    first_day = today - timedelta(days=6)
+    since = datetime.combine(first_day, dtime.min).timestamp()
     week = Week(since, until)
     events = history.events(since, until)
     tests = history.speedtests(since, until)
@@ -58,7 +63,7 @@ def build(history, config: dict, wans: list[int], label, now: float | None = Non
         outages = [e for e in events if e.wan == wan and e.kind == 'offline']
         mine = [t for t in tests if t['wan'] == wan]
         down = [max(float(t['down']), float(t.get('line_down') or 0)) for t in mine]
-        volume = sum(d + u for _day, d, u in history.daily_volume(wan, 7))
+        volume = sum(d + u for _day, d, u in history.daily_volume(wan, 7, today))
         plan = float(config.get('plans', {}).get(str(wan), {}).get('down') or 0)
         week.wans.append(WanWeek(label(wan), history.availability(wan, since, until), len(outages),
                                  max((e.duration or 0 for e in outages), default=0.0), volume, len(mine),

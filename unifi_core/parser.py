@@ -77,6 +77,11 @@ def extract_latency(item: dict[str, Any] | None) -> float | None:
     return None
 
 
+def _first_known(*values: float | None) -> float | None:
+    """Erster vorhandener Wert; anders als `or` zaehlt 0 als vorhanden."""
+    return next((v for v in values if v is not None), None)
+
+
 def _status_online(value: Any) -> bool | None:
     if isinstance(value, bool):
         return value
@@ -159,8 +164,9 @@ def parse_structured(device_payload: Any, health_payload: Any, now: float | None
         down = extract_rate(wan, 'down')
         up = extract_rate(wan, 'up')
         if index == active and (down is None or up is None):
-            down = down if down is not None else extract_rate(uplink, 'down') or extract_rate(health, 'down')
-            up = up if up is not None else extract_rate(uplink, 'up') or extract_rate(health, 'up')
+            # nur fehlende Werte ergaenzen: eine gemeldete 0 ist ein echter Messwert
+            down = _first_known(down, extract_rate(uplink, 'down'), extract_rate(health, 'down'))
+            up = _first_known(up, extract_rate(uplink, 'up'), extract_rate(health, 'up'))
         online = _status_online(status.get(label))
         if online is None:
             online = _status_online(interfaces.get(label))
@@ -170,7 +176,7 @@ def parse_structured(device_payload: Any, health_payload: Any, now: float | None
         if latency is None and isinstance(uptime, dict):
             latency = extract_latency(uptime.get(label))
         if latency is None and index == active:
-            latency = extract_latency(uplink) or extract_latency(health)
+            latency = _first_known(extract_latency(uplink), extract_latency(health))
         geo_entry = geo.get(label) if isinstance(geo.get(label), dict) else {}
         isp = str(geo_entry.get('isp_name') or wan.get('isp_name') or (health.get('isp_name') if index == active else '') or '')
         readings.append(WanReading(

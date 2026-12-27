@@ -48,3 +48,46 @@ def test_background_threads_reach_tk_only_through_the_queue(demo_app):
         assert demo_app.ui_calls.empty()
     finally:
         demo_app.exiting = False
+
+
+def test_settings_wheel_binding_is_removed_on_close(demo_app):
+    """Audit 27: das globale Mausrad gehoert nur zum offenen Einstellungsfenster."""
+    root = demo_app.root
+    demo_app.open_settings()
+    root.update()
+    assert root.bind_all('<MouseWheel>')
+    demo_app.settings_window.destroy()
+    root.update()
+    assert not root.bind_all('<MouseWheel>')
+    demo_app.open_settings()          # zweites Fenster bekommt wieder genau eine Bindung
+    root.update()
+    assert root.bind_all('<MouseWheel>').count('_on_wheel') == 1
+    demo_app.settings_window.destroy()
+
+
+def test_taskbar_checkbox_applies_without_restart(demo_app):
+    """Audit 37: der Haken fuer die Taskleisten-Anzeige wirkt beim Speichern sofort."""
+    from copy import deepcopy
+    assert demo_app.taskbar is None
+    config = deepcopy(demo_app.config)
+    config['taskbar_widget'] = True
+    demo_app.apply_settings(config, reconnect=False)
+    assert demo_app.taskbar is not None
+    config = deepcopy(demo_app.config)
+    config['taskbar_widget'] = False
+    demo_app.apply_settings(config, reconnect=False)
+    assert demo_app.taskbar is None and demo_app.config['taskbar_widget'] is False
+
+
+def test_context_menus_do_not_pile_up(demo_app):
+    """Audit 38: jedes neue Kontextmenue ersetzt das vorige desselben Fensters."""
+    import tkinter as tk
+
+    from wanmonitor.ui.widgets import popup_menu
+    root = demo_app.root
+    owner = type('Owner', (), {})()
+    before = len([w for w in root.winfo_children() if isinstance(w, tk.Menu)])
+    first = popup_menu(owner, root)
+    second = popup_menu(owner, root)
+    assert not first.winfo_exists() and second.winfo_exists()
+    assert len([w for w in root.winfo_children() if isinstance(w, tk.Menu)]) == before + 1
