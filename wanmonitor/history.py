@@ -252,11 +252,11 @@ class History:
                               (wan, int(since))).fetchone()
         return tuple(v or 0.0 for v in row)  # type: ignore[return-value]
 
-    def daily_volume(self, wan: int, days: int) -> list[tuple[str, float, float]]:
-        """Datenmenge in Byte je Tag: (Tag, Download, Upload). Aus der Volumentabelle, damit sie zum Tarif-Zaehler
-        passt und nicht mit dem kuerzeren Messwert-Verlauf endet."""
+    def daily_volume(self, wan: int, days: int, today: date | None = None) -> list[tuple[str, float, float]]:
+        """Datenmenge in Byte je Tag: (Tag, Download, Upload) fuer `today` und die Tage davor. Aus der Volumentabelle,
+        damit sie zum Tarif-Zaehler passt und nicht mit dem kuerzeren Messwert-Verlauf endet."""
         self._sync()
-        first = (date.today() - timedelta(days=days - 1))
+        first = ((today or date.today()) - timedelta(days=days - 1))
         totals: dict[str, list[float]] = {(first + timedelta(days=i)).isoformat(): [0.0, 0.0] for i in range(days)}
         rows = self.db.execute('SELECT day, down, up FROM volume WHERE wan = ? AND day >= ?', (wan, first.isoformat())).fetchall()
         for day, down, up in rows:
@@ -276,8 +276,11 @@ class History:
         self.db.execute('INSERT OR REPLACE INTO quality VALUES (?, ?, ?, ?)', (int(ts // 60 * 60), rtt, jitter, loss))
         self.commit()
 
-    def quality_series(self, since: float) -> list[tuple[float, float | None, float | None, float]]:
-        return [tuple(r) for r in self.db.execute('SELECT ts, rtt, jitter, loss FROM quality WHERE ts >= ? ORDER BY ts', (int(since),))]
+    def quality_series(self, since: float, until: float | None = None) -> list[tuple[float, float | None, float | None, float]]:
+        """Minutenwerte der Leitungsqualitaet in [since, until)."""
+        end = float('inf') if until is None else until
+        return [tuple(r) for r in self.db.execute('SELECT ts, rtt, jitter, loss FROM quality WHERE ts >= ? AND ts < ? ORDER BY ts',
+                                                  (int(since), end))]
 
     def add_consumers(self, ts: float, amounts: dict[str, float]) -> None:
         """Geschaetzte Bytes je Geraet aufaddieren (aus den Raten der Grossverbraucher-Liste)."""
@@ -286,11 +289,13 @@ class History:
             if value > 0:
                 self._consumers[(day, name)] = self._consumers.get((day, name), 0.0) + value
 
-    def top_consumers(self, since: float, limit: int = 5) -> list[tuple[str, float]]:
+    def top_consumers(self, since: float, limit: int = 5, until: float | None = None) -> list[tuple[str, float]]:
+        """Groesste Verbraucher der Kalendertage von `since` bis zum Tag vor `until` (exklusiv, z. B. 0 Uhr)."""
         self.commit()
         day = datetime.fromtimestamp(since).date().isoformat()
-        return [tuple(r) for r in self.db.execute('SELECT name, SUM(bytes) AS b FROM consumers WHERE day >= ? GROUP BY name '
-                                                  'ORDER BY b DESC LIMIT ?', (day, limit))]
+        last = '9999-12-31' if until is None else datetime.fromtimestamp(until - 1).date().isoformat()
+        return [tuple(r) for r in self.db.execute('SELECT name, SUM(bytes) AS b FROM consumers WHERE day >= ? AND day <= ? '
+                                                  'GROUP BY name ORDER BY b DESC LIMIT ?', (day, last, limit))]
 
     def set_detail(self, event_id: int, detail: str) -> None:
         self.db.execute('UPDATE events SET detail = ? WHERE id = ?', (detail, event_id))

@@ -1,5 +1,5 @@
 {
-  "description": "Aktive Leitung ohne eigene Raten: Rueckfall auf uplink und dann stat/health, wobei auch der Wert 0 als fehlend gilt (Rate 0 und Ping 0 im uplink werden durch stat/health ersetzt).",
+  "description": "Aktive Leitung ohne eigene Raten: Rueckfall auf uplink und erst dann auf stat/health, wenn der Wert auch dort fehlt. Rate 0 und Ping 0 im uplink sind Messwerte und bleiben 0.",
   "input": {
     "kind": "classic",
     "now": 1773136800.0,
@@ -39,9 +39,9 @@
     "readings": [
       {
         "index": 1,
-        "down_bps": 336.0,
+        "down_bps": 0.0,
         "up_bps": 0.0,
-        "latency_ms": 9.0,
+        "latency_ms": 0.0,
         "online": null,
         "active": true,
         "ip": "",
