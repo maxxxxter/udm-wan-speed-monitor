@@ -30,6 +30,127 @@ def test_language_switch_in_settings(demo_app):
     assert window.vars['language'].get() == 'en'
 
 
+def test_module_page_shares_switches_and_requirements(demo_app):
+    """Seite „Module“: gleiche Variable wie die Detailseite, Voraussetzungen schalten mit, Speichern uebernimmt."""
+    from wanmonitor.modules import FEATURES
+    demo_app.open_settings('modules')
+    window = demo_app.settings_window
+    window.vars['quality_enabled'].set(False)
+    window.vars['call_light'].set(True)
+    window._feature_toggled(FEATURES['call_light'])
+    assert window.vars['quality_enabled'].get() is True
+    window.vars['mqtt_enabled'].set(True)   # ohne Broker: auf die Seite mit dem Feld
+    window._feature_toggled(FEATURES['mqtt_enabled'])
+    assert window.pages['export'].winfo_manager() == 'pack'
+    window.vars['mqtt_enabled'].set(False)
+    window.vars['quality_enabled'].set(False)
+    window._feature_toggled(FEATURES['quality_enabled'])
+    window.save()
+    assert demo_app.config['quality_enabled'] is False
+    assert demo_app.config['call_light'] is False
+    assert demo_app.pinger is None
+
+
+def _box(window, page, key):
+    """Kaestchen einer Einstellung auf einer bestimmten Seite."""
+    widgets = [window.pages[page]]
+    while widgets:
+        widget = widgets.pop()
+        widgets += widget.winfo_children()
+        if widget.winfo_class() == 'TCheckbutton' and str(widget.cget('variable')) == str(window.vars[key]):
+            return widget
+    raise AssertionError((page, key))
+
+
+@pytest.mark.parametrize('page, key, needs', [('quality', 'call_light', 'quality_enabled'), ('alerts', 'failover_measure', 'quality_enabled'),
+                                              ('alerts', 'weekly_report', 'history_enabled')])
+def test_requirements_also_apply_on_the_detail_pages(demo_app, page, key, needs):
+    demo_app.open_settings(page)
+    window = demo_app.settings_window
+    window.vars[key].set(False)
+    window.vars[needs].set(False)
+    _box(window, page, key).invoke()
+    assert window.vars[key].get() is True
+    assert window.vars[needs].get() is True
+    _box(window, 'quality' if needs == 'quality_enabled' else 'history', needs).invoke()
+    assert window.vars[key].get() is False
+
+
+def test_save_keeps_what_the_app_wrote_while_settings_were_open(demo_app):
+    demo_app.config['known_devices'] = ['aa:bb:cc:00:00:01']
+    demo_app.open_settings('alerts')
+    window = demo_app.settings_window
+    demo_app.config['weekly_last'] = 1234567.0
+    demo_app.config['known_devices'].append('aa:bb:cc:00:00:02')
+    window.vars['alert_low_enabled'].set(True)
+    window.save()
+    assert demo_app.config['weekly_last'] == 1234567.0
+    assert demo_app.config['known_devices'] == ['aa:bb:cc:00:00:01', 'aa:bb:cc:00:00:02']
+    assert demo_app.config['alert_low_enabled'] is True
+
+
+def _router(rid, fingerprint='', host=None):
+    return {'id': rid, 'name': f'R{rid}', 'host': host or f'10.0.{rid}.1', 'username': 'u', 'tls_fingerprint': fingerprint}
+
+
+def test_router_changes_keep_fingerprints_learned_meanwhile(demo_app, monkeypatch):
+    """Umsortieren, Entfernen und Hinzufuegen verlieren keinen inzwischen gelernten Fingerabdruck."""
+    saved = {}
+    monkeypatch.setattr(demo_app, 'apply_settings', lambda config, reconnect: saved.update(config))
+    demo_app.config['routers'] = [_router(1), _router(2, 'alt'), _router(3, 'c')]
+    demo_app.config['router_next_id'] = 4
+    demo_app.open_settings('routers')
+    window = demo_app.settings_window
+    demo_app.config['routers'][0]['tls_fingerprint'] = 'gelernt'
+    demo_app.config['routers'][1]['tls_fingerprint'] = 'neu'
+    first, second, _removed = window.routers
+    window.routers = [second, first]
+    window._router_saved(None, {'name': 'R4', 'host': '10.0.4.1', 'username': 'u'})
+    window.save()
+    assert [(r['id'], r.get('tls_fingerprint', '')) for r in saved['routers']] == [(2, 'neu'), (1, 'gelernt'), (4, '')]
+
+
+def test_router_fingerprint_set_in_the_window_wins(demo_app, monkeypatch):
+    saved = {}
+    monkeypatch.setattr(demo_app, 'apply_settings', lambda config, reconnect: saved.update(config))
+    demo_app.config['routers'] = [_router(1, 'a'), _router(2, 'b'), _router(3, 'c')]
+    demo_app.open_settings('routers')
+    window = demo_app.settings_window
+    for router in demo_app.config['routers']:
+        router['tls_fingerprint'] = 'laufend'
+    window._router_saved(0, _router(1, host='10.9.9.9'))   # andere Adresse: neu lernen
+    window.routers[1]['tls_fingerprint'] = ''              # geloescht
+    window.routers[2]['tls_fingerprint'] = 'bestaetigt'    # neu bestaetigt
+    window.save()
+    assert [r['tls_fingerprint'] for r in saved['routers']] == ['', '', 'bestaetigt']
+
+
+@pytest.mark.parametrize('language', ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'zh'])
+def test_module_page_fits_the_smallest_window(demo_app, language):
+    """In der kleinsten Fensterbreite ist in keiner Sprache Text abgeschnitten."""
+    from wanmonitor import i18n
+    i18n.set_language(language)
+    try:
+        demo_app.root.deiconify()
+        demo_app.open_settings('modules')
+        window = demo_app.settings_window
+        window.geometry('640x460')
+        for _i in range(5):
+            window.update()
+        widgets, texts = [window.pages['modules']], []
+        while widgets:
+            widget = widgets.pop()
+            widgets += widget.winfo_children()
+            if widget.winfo_class() == 'TLabel':
+                texts.append(widget)
+        assert window.winfo_width() == 640
+        assert len(texts) > 20
+        cut = [w.cget('text') for w in texts if w.winfo_reqwidth() > w.winfo_width() + 1 or w.winfo_reqheight() > w.winfo_height() + 1]
+        assert not cut
+    finally:
+        i18n.set_language('de')
+
+
 def test_background_threads_reach_tk_only_through_the_queue(demo_app):
     """Audit 33: Hintergrund-Threads rufen Tk nie direkt; ihre Auftraege laufen im Tk-Thread."""
     import threading

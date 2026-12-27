@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Primeira ligação a {r}.\n\nImpressão digital do certificado (SHA-256):\n{fp}\n\nCompare-a com o certificado da interface UniFi (no navegador, pelo ícone do cadeado). A app só envia credenciais depois da sua confirmação.\n\nConfiar neste certificado?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "No modo demo não é feita nenhuma ligação.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Será mostrado para confirmação na próxima ligação.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificado não confirmado, nenhuma credencial enviada."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificado não confirmado, nenhuma credencial enviada.",
+ "Module": "Módulos",
+ "Leitung Plus": "Linha Plus",
+ "Heimnetz": "Rede doméstica",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Qualidade, histórico e relatórios da tua ligação à internet.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Mostra que dispositivos da tua rede se destacam.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "Todas as funções adicionais num relance. Ativa o que precisas.",
+ "{n} von {m} an": "{n} de {m} ativas",
+ "Einstellen …": "Configurar …",
+ "Mit eingeschaltet: {l}": "Também ativado: {l}",
+ "Mit ausgeschaltet: {l}": "Também desativado: {l}",
+ "Trage noch die Adresse des Brokers ein.": "Indica também o endereço do broker."
 }

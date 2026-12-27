@@ -13,6 +13,7 @@ from unifi_core.client import short_fp
 from .. import APP_NAME, AUTHOR, PUBLISHER, __version__, config as cfg, paths, winapi
 from ..alerts import Notification, send_webhook
 from .. import i18n
+from ..modules import FEATURES, MODULES, Feature, linked_changes
 from ..quality import valid_target
 from ..i18n import _
 from ..theme import blend
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
 
 PAGES = [('connection', 'Verbindung'), ('routers', 'Weitere Router'), ('display', 'Anzeige'), ('plans', 'Tarif und Volumen'),
          ('quality', 'Qualität und Speedtest'), ('alerts', 'Benachrichtigungen'), ('history', 'Verlauf'),
-         ('export', 'Weitergabe'), ('system', 'System')]
+         ('export', 'Weitergabe'), ('modules', 'Module'), ('system', 'System')]
 MAX_WANS = 4
 
 
@@ -69,6 +70,7 @@ class SettingsWindow(tk.Toplevel):
         self.attributes('-topmost', bool(app.config['always_on_top']))
         self.transient(app.root)
         self.working = deepcopy(app.config)
+        self.opened = deepcopy(app.config)   # Stand beim Oeffnen, siehe save()
         self.vars: dict[str, tk.Variable] = {}
         t = app.theme
         style_ttk(self, t)
@@ -152,6 +154,8 @@ class SettingsWindow(tk.Toplevel):
         return outer, inner
 
     def _var(self, key: str, kind=tk.StringVar, value: Any = None) -> tk.Variable:
+        if key in self.vars:   # derselbe Schalter auf zwei Seiten (Module) teilt sich eine Variable
+            return self.vars[key]
         var = kind(value=self.working.get(key) if value is None else value)
         self.vars[key] = var
         return var
@@ -159,7 +163,14 @@ class SettingsWindow(tk.Toplevel):
     def _head(self, frame, text: str, hint: str = '') -> None:
         ttk.Label(frame, text=text, style='Head.TLabel').pack(anchor='w', pady=(0, 2))
         if hint:
-            ttk.Label(frame, text=hint, style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w', pady=(0, 10))
+            self._wrapped(frame, hint, style='Hint.TLabel').pack(fill='x', pady=(0, 10))
+
+    @staticmethod
+    def _wrapped(parent, text: str, **options) -> ttk.Label:
+        """Text, der an der tatsaechlichen Breite umbricht (mit fill='x' oder sticky='ew' einsetzen)."""
+        label = ttk.Label(parent, text=text, justify='left', wraplength=300, **options)
+        label.bind('<Configure>', lambda e: label.configure(wraplength=max(80, e.width - 6)))   # 6: Innenrand des Labels
+        return label
 
     def _row(self, frame, label: str, widget_factory, hint: str = ''):
         row = ttk.Frame(frame)
@@ -175,7 +186,10 @@ class SettingsWindow(tk.Toplevel):
 
     def _check(self, frame, key: str, label: str, hint: str = '') -> None:
         var = self._var(key, tk.BooleanVar, bool(self.working.get(key)))
-        ttk.Checkbutton(frame, text=label, variable=var).pack(anchor='w', pady=(4, 0))
+        box = ttk.Checkbutton(frame, text=label, variable=var)
+        if key in FEATURES:   # gleiche Regeln wie auf der Seite „Module“: Voraussetzungen schalten mit
+            box.configure(command=lambda: self._feature_toggled(FEATURES[key]))
+        box.pack(anchor='w', pady=(4, 0))
         if hint:
             ttk.Label(frame, text=hint, style='Hint.TLabel', wraplength=520).pack(anchor='w', padx=(24, 0))
 
@@ -622,6 +636,56 @@ class SettingsWindow(tk.Toplevel):
             count = (self.app.history.export_samples_csv if what == 'samples' else self.app.history.export_events_csv)(Path(target))
             self.message.configure(text=_('{n} Zeilen exportiert.').format(n=count))
 
+    def _page_modules(self, f) -> None:
+        self._head(f, _('Module'), _('Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.'))
+        for module in MODULES:
+            title = ttk.Frame(f)
+            title.pack(fill='x', pady=(12, 0))
+            ttk.Label(title, text=_(module.title), style='Head.TLabel').pack(side='left')
+            count = ttk.Label(title, style='Hint.TLabel')
+            count.pack(side='left', padx=10)
+            self._wrapped(f, _(module.text), style='Hint.TLabel').pack(fill='x', pady=(0, 2))
+            switches = [self._feature_row(f, feature) for feature in module.features]
+
+            def refresh(*_a, label=count, switches=switches) -> None:
+                label.configure(text=_('{n} von {m} an').format(n=sum(bool(v.get()) for v in switches), m=len(switches)))
+
+            for var in switches:
+                var.trace_add('write', refresh)
+            refresh()
+
+    def _feature_row(self, f, feature: Feature) -> tk.Variable:
+        var = self._var(feature.key, tk.BooleanVar, bool(self.working.get(feature.key)))
+        row = ttk.Frame(f)
+        row.pack(fill='x', pady=(4, 0))
+        row.columnconfigure(1, weight=1)
+        # Beschriftung als eigener Text, weil ein ttk.Checkbutton nicht umbrechen kann
+        box = ttk.Checkbutton(row, variable=var, command=lambda: self._feature_toggled(feature))
+        box.grid(row=0, column=0, sticky='n')
+        label = self._wrapped(row, _(feature.label))
+        label.grid(row=0, column=1, sticky='ew')
+        label.bind('<Button-1>', lambda _e: box.invoke())
+        FlatButton(row, _('Einstellen …'), lambda: self.show_page(feature.page), self.app.theme, padx=10, pady=2).grid(
+            row=0, column=2, sticky='ne', padx=(8, 0))
+        if feature.hint:   # unter dem Knopf durchlaufen lassen, damit in schmalen Fenstern mehr Platz bleibt
+            self._wrapped(row, _(feature.hint), style='Hint.TLabel').grid(row=1, column=1, columnspan=2, sticky='ew')
+        return var
+
+    def _feature_toggled(self, feature: Feature) -> None:
+        """Voraussetzungen mitschalten und sagen, was sich dadurch geaendert hat."""
+        on = bool(self.vars[feature.key].get())
+        changes = linked_changes(feature.key, on, {key: bool(self.vars[key].get()) for key in FEATURES})
+        for key, value in changes.items():
+            self.vars[key].set(value)
+        names = ', '.join(_(FEATURES[key].label) for key in changes)
+        message = ''
+        if names:
+            message = (_('Mit eingeschaltet: {l}') if on else _('Mit ausgeschaltet: {l}')).format(l=names)
+        if on and feature.setup and not str(self.vars[feature.setup].get()).strip():
+            self.show_page(feature.page)
+            message = _(feature.setup_hint)
+        self.message.configure(text=message)
+
     def _page_system(self, f) -> None:
         self._head(f, _('System'))
         store = winapi.is_packaged()
@@ -792,6 +856,11 @@ class SettingsWindow(tk.Toplevel):
 
     def save(self) -> None:
         values = self._collect()
+        # Was hier nicht geaendert wurde, kann die App inzwischen selbst fortgeschrieben haben (Wochenbericht erledigt,
+        # neue Geraete gelernt, Fenster verschoben): dann gilt der laufende Stand, nicht der vom Oeffnen
+        values.update({key: deepcopy(self.app.config[key]) for key, before in self.opened.items()
+                       if key in self.app.config and values.get(key) == before})
+        _keep_learned_fingerprints(values['routers'], self.opened.get('routers', []), self.app.config.get('routers', []))
         cfg.ensure_router_ids(values)   # neue Router genau einmal mit Kennung versehen
         extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
@@ -814,6 +883,22 @@ class SettingsWindow(tk.Toplevel):
         normalized['routers'] = values.get('routers', [])
         self.app.apply_settings(normalized, reconnect=reconnect or not self.app.monitors)
         self.destroy()
+
+
+def _keep_learned_fingerprints(edited: list[dict[str, Any]], opened: list[dict[str, Any]], live: list[dict[str, Any]]) -> None:
+    """Fingerabdruecke, die bei offenem Fenster gelernt oder bestaetigt wurden, in die bearbeitete Router-Liste uebernehmen.
+
+    Abgleich ueber die feste Kennung. Nur bei gleicher Adresse und wenn der Fingerabdruck im Fenster unveraendert ist;
+    geloeschte oder neu bestaetigte bleiben, wie der Nutzer sie gesetzt hat.
+    """
+    before = {r['id']: r for r in opened if 'id' in r}
+    now = {r['id']: r for r in live if 'id' in r}
+    for router in edited:
+        old, current = before.get(router.get('id')), now.get(router.get('id'))
+        if old is None or current is None or not (router.get('host') == old.get('host') == current.get('host')):
+            continue
+        if router.get('tls_fingerprint', '') == old.get('tls_fingerprint', ''):
+            router['tls_fingerprint'] = current.get('tls_fingerprint', '')
 
 
 def _shown_here(key: Any, shown: dict[int, Any]) -> bool:

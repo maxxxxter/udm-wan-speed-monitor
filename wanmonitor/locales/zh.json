@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "首次連線到 {r}。\n\n憑證指紋（SHA-256）：\n{fp}\n\n請與 UniFi 網頁介面的憑證比對（在瀏覽器中點鎖頭圖示）。只有在你確認後，App 才會送出登入資料。\n\n要信任此憑證嗎？",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "示範模式不會建立連線。",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "下次連線時會顯示以供確認。",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "未確認憑證，未送出登入資料。"
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "未確認憑證，未送出登入資料。",
+ "Module": "模組",
+ "Leitung Plus": "線路加強",
+ "Heimnetz": "家用網路",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "網際網路線路的品質、歷史記錄與報告。",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "顯示網路中哪些裝置值得注意。",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "所有附加功能一目了然。開啟你需要的功能。",
+ "{n} von {m} an": "已開啟 {n}/{m}",
+ "Einstellen …": "設定 …",
+ "Mit eingeschaltet: {l}": "同時開啟：{l}",
+ "Mit ausgeschaltet: {l}": "同時關閉：{l}",
+ "Trage noch die Adresse des Brokers ein.": "請一併填入 Broker 位址。"
 }
