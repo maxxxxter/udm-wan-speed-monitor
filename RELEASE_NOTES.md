@@ -1,4 +1,20 @@
-# UDM WAN Speed Monitor 2.0.9
+# UDM WAN Speed Monitor 2.0.10
+
+Neues App-Symbol: ein Tacho im Radler-Labs-Blau, in der Taskleiste, im Startmenü, im Infobereich und im Microsoft Store. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung; die Store-Fassung aktualisiert sich über den Store.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.10.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.10-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.10.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+- Auch im [Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)
+
+**Neu**
+- App-Symbol „Tacho“ in allen Größen von 16 bis 256 Pixeln, dazu neue Kachel- und Store-Bilder
+
+---
+
+## Version 2.0.9
 
 Härtung für den Microsoft Store, nach unabhängiger Prüfung und dem Zertifizierungstest von Microsoft. Diese Fassung kommt auch in den Store. Wer 2.0.4 oder neuer nutzt, bekommt sie über die eingebaute Update-Funktion, mit Signaturprüfung.
 
