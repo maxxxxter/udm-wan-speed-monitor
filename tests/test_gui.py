@@ -30,26 +30,6 @@ def test_language_switch_in_settings(demo_app):
     assert window.vars['language'].get() == 'en'
 
 
-def test_background_threads_reach_tk_only_through_the_queue(demo_app):
-    """Audit 33: Hintergrund-Threads rufen Tk nie direkt; ihre Auftraege laufen im Tk-Thread."""
-    import threading
-
-    seen = []
-    worker = threading.Thread(target=lambda: demo_app.ui_call(lambda: seen.append(threading.current_thread())))
-    worker.start()
-    worker.join()
-    assert seen == []
-    demo_app._drain_once()
-    assert seen == [threading.main_thread()]
-    # nach dem Beenden nimmt die Warteschlange nichts mehr an
-    demo_app.exiting = True
-    try:
-        demo_app.ui_call(lambda: seen.append('spaet'))
-        assert demo_app.ui_calls.empty()
-    finally:
-        demo_app.exiting = False
-
-
 def test_module_page_shares_switches_and_requirements(demo_app):
     """Seite „Module“: gleiche Variable wie die Detailseite, Voraussetzungen schalten mit, Speichern uebernimmt."""
     from wanmonitor.modules import FEATURES
@@ -69,3 +49,23 @@ def test_module_page_shares_switches_and_requirements(demo_app):
     assert demo_app.config['quality_enabled'] is False
     assert demo_app.config['call_light'] is False
     assert demo_app.pinger is None
+
+
+def test_background_threads_reach_tk_only_through_the_queue(demo_app):
+    """Audit 33: Hintergrund-Threads rufen Tk nie direkt; ihre Auftraege laufen im Tk-Thread."""
+    import threading
+
+    seen = []
+    worker = threading.Thread(target=lambda: demo_app.ui_call(lambda: seen.append(threading.current_thread())))
+    worker.start()
+    worker.join()
+    assert seen == []
+    demo_app._drain_once()
+    assert seen == [threading.main_thread()]
+    # nach dem Beenden nimmt die Warteschlange nichts mehr an
+    demo_app.exiting = True
+    try:
+        demo_app.ui_call(lambda: seen.append('spaet'))
+        assert demo_app.ui_calls.empty()
+    finally:
+        demo_app.exiting = False
