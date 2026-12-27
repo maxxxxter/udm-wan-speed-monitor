@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Nieuwste%20versie-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![In de Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ Windows-desktopapp die live laat zien wat er over de internetlijnen van je UniFi
 
 ## Downloaden
 
-**[⬇ Nieuwste versie](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Nieuwste versie](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[In de Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Installatie (MSI)**: installeert alleen voor jouw gebruiker, zonder beheerdersrechten, met item in het Startmenu en nette verwijdering.
 - **Portable (ZIP)**: uitpakken en starten. Instellingen en geschiedenis blijven in de map "Daten" naast de EXE, ideaal voor een USB-stick.
@@ -78,14 +79,14 @@ python -m wanmonitor --demo    # voorbeeldgegevens, geen router nodig
 python -m pytest               # tests uitvoeren
 ```
 
-Release-EXE: `build_release.ps1`, MSI: `build_msi.ps1`. Een git-tag `v2.0.9` bouwt de EXE in GitHub Actions en publiceert hem met checksums.
+Release-EXE: `build_release.ps1`, MSI: `build_msi.ps1`. Een git-tag `v2.0.10` bouwt de EXE in GitHub Actions en publiceert hem met checksums.
 
 ## Download controleren
 
 Vergelijk de SHA256-checksum van je bestand met `SHA256SUMS.txt` uit de release:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.9.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.10.exe -Algorithm SHA256
 ```
 
 ## Zusterproject

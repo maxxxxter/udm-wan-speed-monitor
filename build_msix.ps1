@@ -8,7 +8,7 @@ Set-Location $scriptDir
 $localPython = Join-Path $scriptDir '.venv\Scripts\python.exe'
 $python = if (Test-Path $localPython) { $localPython } else { 'python' }
 
-$version = '2.0.9'
+$version = '2.0.10'
 $exeName = "udm-wan-speed-monitor-$version.exe"
 $exe = Join-Path $scriptDir "dist\$exeName"
 if (-not (Test-Path $exe)) { throw "$exe fehlt, zuerst build_release.ps1 ausfuehren." }

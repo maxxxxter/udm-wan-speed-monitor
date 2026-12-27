@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Neueste%20Version-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Im Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Test und Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -16,7 +17,7 @@ und wann eine Leitung ausgefallen ist. Läuft mit UDM, UDM Pro, UDM SE, UDM Pro 
 
 ## Download
 
-**[⬇ Neueste Version](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Neueste Version](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Im Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Installer (MSI)**: installiert nur für deinen Benutzer, ohne Administratorrechte, mit Startmenü-Eintrag und sauberer Deinstallation.
 - **Portabel (ZIP)**: entpacken und starten. Einstellungen und Verlauf bleiben im Ordner „Daten“ neben der EXE, ideal für den USB-Stick.
@@ -76,7 +77,7 @@ und dann „Trotzdem ausführen“ klicken. Jede Datei lässt sich mit `SHA256SU
 - Optional: **Ampel für Videocall und Gaming**, **Warnung bei neuen Geräten**, **Messung der Umschaltzeit** bei Failover.
 - **Webhook-Test** per Knopfdruck, mit Antwort des Dienstes direkt daneben.
 - **Automatische Updates**: neue Version herunterladen, Prüfsumme kontrollieren, ersetzen. Nur nach deiner Bestätigung.
-- **Demo-Modus** zum Ausprobieren ohne Router: `udm-wan-speed-monitor-2.0.9.exe --demo`
+- **Demo-Modus** zum Ausprobieren ohne Router: `udm-wan-speed-monitor-2.0.10.exe --demo`
 
 Großverbraucher aufgeklappt:
 
@@ -165,7 +166,7 @@ python -m wanmonitor --demo    # Beispieldaten ohne Router
 ```
 
 Tests: `pip install pytest` und `python -m pytest`. Release-EXE: `build_release.ps1`, portables ZIP: `build_portable.ps1`,
-MSI: `build_msi.ps1`. Ein Git-Tag `v2.0.9` baut alles in GitHub Actions und legt es mit Prüfsummen als Release an.
+MSI: `build_msi.ps1`. Ein Git-Tag `v2.0.10` baut alles in GitHub Actions und legt es mit Prüfsummen als Release an.
 
 ## Aufbau
 
@@ -185,7 +186,7 @@ das immer offen ist; NightmareCatcher ist das Werkzeug für die Ursachensuche.
 Vergleiche die SHA256-Prüfsumme deiner Datei mit `SHA256SUMS.txt` aus dem Release:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.9.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.10.exe -Algorithm SHA256
 ```
 
 ## Lizenz

@@ -3,6 +3,7 @@
 # UDM WAN Speed Monitor
 
 [![Download](https://img.shields.io/badge/Download-Latest%20release-3c88fd?style=for-the-badge&logo=windows&logoColor=white&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)
+[![Get it from Microsoft Store](https://img.shields.io/badge/-Microsoft%20Store-3c88fd?style=for-the-badge&logo=microsoftstore&logoColor=white&labelColor=080f18)](https://apps.microsoft.com/detail/9NK6ZGQM899R)
 [![Build](https://img.shields.io/github/actions/workflow/status/maxxxxter/udm-wan-speed-monitor/build.yml?style=for-the-badge&label=Build&labelColor=080f18)](https://github.com/maxxxxter/udm-wan-speed-monitor/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3a4c63?style=for-the-badge&labelColor=080f18)](LICENSE)
 
@@ -14,7 +15,7 @@ A Windows desktop app that shows live what is going through the internet lines o
 
 ## Download
 
-**[⬇ Latest release](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)**
+**[⬇ Latest release](https://github.com/maxxxxter/udm-wan-speed-monitor/releases/latest)** · **[Get it from Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R)**
 
 - **Installer (MSI)**: installs for your user only, no admin rights needed, with Start menu entry and clean uninstall.
 - **Portable (ZIP)**: unzip and run. Settings and history stay in the "Daten" folder next to the EXE, ideal for a USB stick.
@@ -78,14 +79,14 @@ python -m wanmonitor --demo    # sample data, no router needed
 python -m pytest               # run the tests
 ```
 
-Release EXE: `build_release.ps1`, portable ZIP: `build_portable.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.9` builds everything in GitHub Actions and publishes it with checksums.
+Release EXE: `build_release.ps1`, portable ZIP: `build_portable.ps1`, MSI: `build_msi.ps1`. A git tag `v2.0.10` builds everything in GitHub Actions and publishes it with checksums.
 
 ## Verify your download
 
 Compare the SHA256 checksum of your file with `SHA256SUMS.txt` from the release:
 
 ```powershell
-Get-FileHash .\udm-wan-speed-monitor-2.0.9.exe -Algorithm SHA256
+Get-FileHash .\udm-wan-speed-monitor-2.0.10.exe -Algorithm SHA256
 ```
 
 ## Sibling project
