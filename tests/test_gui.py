@@ -51,6 +51,44 @@ def test_module_page_shares_switches_and_requirements(demo_app):
     assert demo_app.pinger is None
 
 
+def _box(window, page, key):
+    """Kaestchen einer Einstellung auf einer bestimmten Seite."""
+    widgets = [window.pages[page]]
+    while widgets:
+        widget = widgets.pop()
+        widgets += widget.winfo_children()
+        if widget.winfo_class() == 'TCheckbutton' and str(widget.cget('variable')) == str(window.vars[key]):
+            return widget
+    raise AssertionError((page, key))
+
+
+@pytest.mark.parametrize('page, key, needs', [('quality', 'call_light', 'quality_enabled'), ('alerts', 'failover_measure', 'quality_enabled'),
+                                              ('alerts', 'weekly_report', 'history_enabled')])
+def test_requirements_also_apply_on_the_detail_pages(demo_app, page, key, needs):
+    demo_app.open_settings(page)
+    window = demo_app.settings_window
+    window.vars[key].set(False)
+    window.vars[needs].set(False)
+    _box(window, page, key).invoke()
+    assert window.vars[key].get() is True
+    assert window.vars[needs].get() is True
+    _box(window, 'quality' if needs == 'quality_enabled' else 'history', needs).invoke()
+    assert window.vars[key].get() is False
+
+
+def test_save_keeps_what_the_app_wrote_while_settings_were_open(demo_app):
+    demo_app.config['known_devices'] = ['aa:bb:cc:00:00:01']
+    demo_app.open_settings('alerts')
+    window = demo_app.settings_window
+    demo_app.config['weekly_last'] = 1234567.0
+    demo_app.config['known_devices'].append('aa:bb:cc:00:00:02')
+    window.vars['alert_low_enabled'].set(True)
+    window.save()
+    assert demo_app.config['weekly_last'] == 1234567.0
+    assert demo_app.config['known_devices'] == ['aa:bb:cc:00:00:01', 'aa:bb:cc:00:00:02']
+    assert demo_app.config['alert_low_enabled'] is True
+
+
 @pytest.mark.parametrize('language', ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'zh'])
 def test_module_page_fits_the_smallest_window(demo_app, language):
     """In der kleinsten Fensterbreite ist in keiner Sprache Text abgeschnitten."""

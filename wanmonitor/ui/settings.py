@@ -70,6 +70,7 @@ class SettingsWindow(tk.Toplevel):
         self.attributes('-topmost', bool(app.config['always_on_top']))
         self.transient(app.root)
         self.working = deepcopy(app.config)
+        self.opened = deepcopy(app.config)   # Stand beim Oeffnen, siehe save()
         self.vars: dict[str, tk.Variable] = {}
         t = app.theme
         style_ttk(self, t)
@@ -185,7 +186,10 @@ class SettingsWindow(tk.Toplevel):
 
     def _check(self, frame, key: str, label: str, hint: str = '') -> None:
         var = self._var(key, tk.BooleanVar, bool(self.working.get(key)))
-        ttk.Checkbutton(frame, text=label, variable=var).pack(anchor='w', pady=(4, 0))
+        box = ttk.Checkbutton(frame, text=label, variable=var)
+        if key in FEATURES:   # gleiche Regeln wie auf der Seite „Module“: Voraussetzungen schalten mit
+            box.configure(command=lambda: self._feature_toggled(FEATURES[key]))
+        box.pack(anchor='w', pady=(4, 0))
         if hint:
             ttk.Label(frame, text=hint, style='Hint.TLabel', wraplength=520).pack(anchor='w', padx=(24, 0))
 
@@ -852,6 +856,10 @@ class SettingsWindow(tk.Toplevel):
 
     def save(self) -> None:
         values = self._collect()
+        # Was hier nicht geaendert wurde, kann die App inzwischen selbst fortgeschrieben haben (Wochenbericht erledigt,
+        # neue Geraete gelernt, Fenster verschoben): dann gilt der laufende Stand, nicht der vom Oeffnen
+        values.update({key: deepcopy(self.app.config[key]) for key, before in self.opened.items()
+                       if key in self.app.config and values.get(key) == before})
         cfg.ensure_router_ids(values)   # neue Router genau einmal mit Kennung versehen
         extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
