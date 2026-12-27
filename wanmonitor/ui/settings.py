@@ -860,6 +860,7 @@ class SettingsWindow(tk.Toplevel):
         # neue Geraete gelernt, Fenster verschoben): dann gilt der laufende Stand, nicht der vom Oeffnen
         values.update({key: deepcopy(self.app.config[key]) for key, before in self.opened.items()
                        if key in self.app.config and values.get(key) == before})
+        _keep_learned_fingerprints(values['routers'], self.opened.get('routers', []), self.app.config.get('routers', []))
         cfg.ensure_router_ids(values)   # neue Router genau einmal mit Kennung versehen
         extra = any(cfg.has_credentials(r) and cfg.router_enabled(r) for r in values.get('routers', []))
         if not cfg.has_credentials(values) and not self.app.demo and not extra:
@@ -882,6 +883,22 @@ class SettingsWindow(tk.Toplevel):
         normalized['routers'] = values.get('routers', [])
         self.app.apply_settings(normalized, reconnect=reconnect or not self.app.monitors)
         self.destroy()
+
+
+def _keep_learned_fingerprints(edited: list[dict[str, Any]], opened: list[dict[str, Any]], live: list[dict[str, Any]]) -> None:
+    """Fingerabdruecke, die bei offenem Fenster gelernt oder bestaetigt wurden, in die bearbeitete Router-Liste uebernehmen.
+
+    Abgleich ueber die feste Kennung. Nur bei gleicher Adresse und wenn der Fingerabdruck im Fenster unveraendert ist;
+    geloeschte oder neu bestaetigte bleiben, wie der Nutzer sie gesetzt hat.
+    """
+    before = {r['id']: r for r in opened if 'id' in r}
+    now = {r['id']: r for r in live if 'id' in r}
+    for router in edited:
+        old, current = before.get(router.get('id')), now.get(router.get('id'))
+        if old is None or current is None or not (router.get('host') == old.get('host') == current.get('host')):
+            continue
+        if router.get('tls_fingerprint', '') == old.get('tls_fingerprint', ''):
+            router['tls_fingerprint'] = current.get('tls_fingerprint', '')
 
 
 def _shown_here(key: Any, shown: dict[int, Any]) -> bool:

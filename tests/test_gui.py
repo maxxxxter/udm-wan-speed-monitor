@@ -89,6 +89,42 @@ def test_save_keeps_what_the_app_wrote_while_settings_were_open(demo_app):
     assert demo_app.config['alert_low_enabled'] is True
 
 
+def _router(rid, fingerprint='', host=None):
+    return {'id': rid, 'name': f'R{rid}', 'host': host or f'10.0.{rid}.1', 'username': 'u', 'tls_fingerprint': fingerprint}
+
+
+def test_router_changes_keep_fingerprints_learned_meanwhile(demo_app, monkeypatch):
+    """Umsortieren, Entfernen und Hinzufuegen verlieren keinen inzwischen gelernten Fingerabdruck."""
+    saved = {}
+    monkeypatch.setattr(demo_app, 'apply_settings', lambda config, reconnect: saved.update(config))
+    demo_app.config['routers'] = [_router(1), _router(2, 'alt'), _router(3, 'c')]
+    demo_app.config['router_next_id'] = 4
+    demo_app.open_settings('routers')
+    window = demo_app.settings_window
+    demo_app.config['routers'][0]['tls_fingerprint'] = 'gelernt'
+    demo_app.config['routers'][1]['tls_fingerprint'] = 'neu'
+    first, second, _removed = window.routers
+    window.routers = [second, first]
+    window._router_saved(None, {'name': 'R4', 'host': '10.0.4.1', 'username': 'u'})
+    window.save()
+    assert [(r['id'], r.get('tls_fingerprint', '')) for r in saved['routers']] == [(2, 'neu'), (1, 'gelernt'), (4, '')]
+
+
+def test_router_fingerprint_set_in_the_window_wins(demo_app, monkeypatch):
+    saved = {}
+    monkeypatch.setattr(demo_app, 'apply_settings', lambda config, reconnect: saved.update(config))
+    demo_app.config['routers'] = [_router(1, 'a'), _router(2, 'b'), _router(3, 'c')]
+    demo_app.open_settings('routers')
+    window = demo_app.settings_window
+    for router in demo_app.config['routers']:
+        router['tls_fingerprint'] = 'laufend'
+    window._router_saved(0, _router(1, host='10.9.9.9'))   # andere Adresse: neu lernen
+    window.routers[1]['tls_fingerprint'] = ''              # geloescht
+    window.routers[2]['tls_fingerprint'] = 'bestaetigt'    # neu bestaetigt
+    window.save()
+    assert [r['tls_fingerprint'] for r in saved['routers']] == ['', '', 'bestaetigt']
+
+
 @pytest.mark.parametrize('language', ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'zh'])
 def test_module_page_fits_the_smallest_window(demo_app, language):
     """In der kleinsten Fensterbreite ist in keiner Sprache Text abgeschnitten."""
