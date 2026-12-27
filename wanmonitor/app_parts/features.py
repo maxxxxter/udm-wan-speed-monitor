@@ -297,12 +297,12 @@ class FeaturesMixin:
         folder.mkdir(parents=True, exist_ok=True)
         return folder / f"woche-{time.strftime('%Y-%m-%d')}.html"
 
-    def write_weekly(self) -> tuple[Path, str] | None:
+    def write_weekly(self, period: tuple[float, float] | None = None) -> tuple[Path, str] | None:
         from .. import weekly
         if self.history is None:
             return None
         self.history.flush()
-        week = weekly.build(self.history, self.config, self.report_wans(), self.wan_label)
+        week = weekly.build(self.history, self.config, self.report_wans(), self.wan_label, period=period)
         target = self.weekly_path()
         target.write_text(weekly.render_html(week), encoding='utf-8')
         return target, week.summary()
@@ -310,15 +310,17 @@ class FeaturesMixin:
     def _weekly(self, now: float) -> None:
         if not self.config['weekly_report'] or self.history is None or self.demo:
             return
+        from .. import weekly
         last = float(self.config.get('weekly_last') or 0.0)
         if not last:
-            self.config['weekly_last'] = now   # erste Woche erst sammeln
+            self.config['weekly_last'] = weekly.midnight(now)   # erste Woche erst sammeln, ab heute 0 Uhr
             self.save_config()
             return
-        if now - last < 7 * 86400:
+        period = weekly.auto_period(last, now)
+        if period is None:
             return
-        result = self.write_weekly()
-        self.config['weekly_last'] = now
+        result = self.write_weekly(period)
+        self.config['weekly_last'] = period[1]   # Ende dieses Berichts = Beginn des naechsten
         self.save_config()
         if result:
             self._notify(Notification('weekly', _('Wochenbericht'), result[1] or _('Bericht gespeichert.'), 0, 'info'), force=True)

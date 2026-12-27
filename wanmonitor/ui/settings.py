@@ -104,11 +104,10 @@ class SettingsWindow(tk.Toplevel):
             self.pages[key] = outer
         self.show_page(page)
         self.bind('<Escape>', lambda _e: self.destroy())
-        # Mausrad global abfangen, aber nur fuer dieses Fenster auswerten und beim Schliessen wieder abmelden:
-        # sonst bleiben geschlossene Fenster referenziert und spaetere Ereignisse treffen zerstoerte Widgets.
+        # Mausrad am Fenster selbst binden (gilt fuer alle Kinder), nicht global: so verschwinden Bindung und
+        # Tcl-Befehle mit dem Fenster, und geschlossene Fenster bleiben nicht referenziert.
         for sequence in WHEEL_EVENTS:
-            self.bind_all(sequence, self._on_wheel)
-        self.bind('<Destroy>', self._on_destroy, add='+')
+            self.bind(sequence, self._on_wheel, add='+')
 
     def _on_wheel(self, event) -> None:
         try:
@@ -121,14 +120,6 @@ class SettingsWindow(tk.Toplevel):
                 wheel(event)
                 return
 
-    def _on_destroy(self, event) -> None:
-        if event.widget is not self:
-            return
-        for sequence in WHEEL_EVENTS:
-            try:
-                self.unbind_all(sequence)
-            except tk.TclError:
-                pass
 
     # --- Bausteine -----------------------------------------------------------------------------
     def _scrollable(self, parent) -> tuple[tk.Frame, ttk.Frame]:

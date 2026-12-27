@@ -51,18 +51,21 @@ def test_background_threads_reach_tk_only_through_the_queue(demo_app):
 
 
 def test_settings_wheel_binding_is_removed_on_close(demo_app):
-    """Audit 27: das globale Mausrad gehoert nur zum offenen Einstellungsfenster."""
+    """Audit 27: das Mausrad ist am Einstellungsfenster gebunden, nicht global, und verschwindet mit ihm."""
     root = demo_app.root
-    demo_app.open_settings()
-    root.update()
-    assert root.bind_all('<MouseWheel>')
-    demo_app.settings_window.destroy()
-    root.update()
-    assert not root.bind_all('<MouseWheel>')
-    demo_app.open_settings()          # zweites Fenster bekommt wieder genau eine Bindung
-    root.update()
-    assert root.bind_all('<MouseWheel>').count('_on_wheel') == 1
-    demo_app.settings_window.destroy()
+
+    def wheel_commands() -> int:
+        return sum('_on_wheel' in name for name in root.tk.call('info', 'commands'))
+
+    for _ in range(5):
+        demo_app.open_settings()
+        root.update()
+        window = demo_app.settings_window
+        assert not root.bind_all('<MouseWheel>')
+        assert window.bind('<MouseWheel>').count('_on_wheel') == 1
+        window.destroy()
+        root.update()
+    assert wheel_commands() == 0   # keine liegengebliebenen Tcl-Befehle geschlossener Fenster
 
 
 def test_taskbar_checkbox_applies_without_restart(demo_app):

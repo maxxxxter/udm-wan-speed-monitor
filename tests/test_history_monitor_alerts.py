@@ -106,3 +106,29 @@ def test_weekly_period_matches_volume_days(tmp_path):
     assert week.until == now
     assert week.wans[0].volume == 7e6          # 21. bis 27.12., der 20. und 19. zaehlen nicht
     history.close()
+
+
+def test_weekly_auto_reports_join_without_gap(tmp_path):
+    """Audit 35 (Codex): automatische Berichte umfassen nur abgeschlossene Tage und schliessen lueckenlos an,
+    auch wenn der naechste verspaetet laeuft, weil die App aus war."""
+    from datetime import datetime, timedelta
+
+    from wanmonitor import weekly
+    start = datetime(2026, 12, 1).timestamp()                     # Ende des vorigen Berichts: 1.12. 0 Uhr
+    assert weekly.auto_period(start, datetime(2026, 12, 7, 23, 0).timestamp()) is None   # noch keine 7 Tage
+    first = weekly.auto_period(start, datetime(2026, 12, 8, 10, 0).timestamp())
+    assert first == (start, datetime(2026, 12, 8).timestamp())
+    assert weekly.auto_period(first[1], datetime(2026, 12, 14, 9, 0).timestamp()) is None
+    late = weekly.auto_period(first[1], datetime(2026, 12, 17, 18, 0).timestamp())   # App war ein paar Tage aus
+    assert late == (first[1], datetime(2026, 12, 17).timestamp())
+
+    history = History(tmp_path / 'h.sqlite')
+    day0 = datetime(2026, 12, 1).date()
+    for i in range(16):   # 1. bis 16.12., je 1 MB
+        history.db.execute('INSERT INTO volume VALUES (?, ?, ?, ?)', ((day0 + timedelta(days=i)).isoformat(), 1, 1e6, 0.0))
+    history.commit()
+    a = weekly.build(history, normalize({}), [1], lambda w: f'WAN{w}', period=first)
+    b = weekly.build(history, normalize({}), [1], lambda w: f'WAN{w}', period=late)
+    assert a.wans[0].volume == 7e6 and b.wans[0].volume == 9e6     # 1.–7. und 8.–16.12., kein Tag doppelt oder fehlend
+    assert '01.12.2026 bis 07.12.2026' in weekly.render_html(a)
+    history.close()
