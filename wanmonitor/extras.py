@@ -205,3 +205,19 @@ def auto_speedtest_block(snapshot, busy: bool) -> str | None:
     if (snapshot.active_index or primary) != primary:
         return 'backup'
     return 'busy' if busy else None
+
+
+def quality_minute_ok(samples: int, interval: float) -> bool:
+    """Genug Pings fuer die Minutenwerte (Verlauf, Verlust-Alarm)? Mindestens die Haelfte dessen, was beim
+    aktuellen Takt in 60 s moeglich ist, aber nie unter 6. Im Stromsparmodus (ein Ping alle 5 s) sind das 6 statt 30."""
+    expected = 60.0 / max(0.5, float(interval or 1.0))
+    return samples >= max(6, int(expected * 0.5))
+
+
+def loss_alert_due(q: Quality, interval: float, threshold_pct: float) -> bool:
+    """Paketverlust-Alarm faellig? Braucht genug Pings und mindestens zwei verlorene, damit bei wenigen Pings
+    (Stromsparmodus) nicht ein einzelner verlorener schon 8 % ausmacht."""
+    if not quality_minute_ok(q.samples, interval) or q.loss_pct < threshold_pct:
+        return False
+    return round(q.loss_pct * q.samples / 100) >= 2
+
