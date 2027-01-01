@@ -41,6 +41,27 @@ IPV6 = re.compile(r'(?<![\w:.])[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:]*(?![\w:.])', re.I
 CGNAT = ipaddress.ip_network('100.64.0.0/10')
 
 
+PRIVATE_KEY = re.compile(r'(?i)(user|login|sso|anonymous|controller_id|device_id|serial|account|uuid|owner|phone)')
+EVENT_KEY = re.compile(r'^[A-Za-z0-9_:.\-]{2,80}$')
+
+
+def _private_key(key: str) -> bool:
+    """Felder, deren Wert einer Person oder einem Vertrag zugeordnet werden kann (PPPoE-Login, Konto-Kennungen)."""
+    return bool(PRIVATE_KEY.search(key)) and key.lower() not in {'user_agent', 'num_user', 'usergroup_id'}
+
+
+def keep_event_keys(value: Any) -> Any:
+    """``redact`` schwaerzt jedes Feld ``key``. Ereignisschluessel wie ``EVT_GW_WANTransition`` vorher retten."""
+    if isinstance(value, dict):
+        out = {k: keep_event_keys(v) for k, v in value.items()}
+        if isinstance(value.get('key'), str) and EVENT_KEY.match(value['key']):
+            out['event_code'] = value['key']
+        return out
+    if isinstance(value, list):
+        return [keep_event_keys(v) for v in value]
+    return value
+
+
 class Anonymizer:
     """Ersetzt wiedererkennbare Werte konsistent (gleicher Wert -> gleicher Ersatz), Art der Adresse bleibt sichtbar."""
 
@@ -59,7 +80,7 @@ class Anonymizer:
             ip = ipaddress.ip_address(text)
         except ValueError:
             return text
-        if ip.is_loopback or ip.is_unspecified or text in {'1.1.1.1', '8.8.8.8', '9.9.9.9'}:
+        if ip.is_loopback or ip.is_unspecified or text.startswith('255.') or text in {'1.1.1.1', '8.8.8.8', '9.9.9.9'}:
             return text
         if ip in CGNAT:
             return self._sub('cg', text, lambda n: f'100.64.0.{n}')
@@ -83,13 +104,17 @@ class Anonymizer:
         value = IPV6.sub(self.ip6, value)
         return IPV4.sub(self.ip4, value)
 
-    def walk(self, value: Any, key: str = '') -> Any:
+    def walk(self, value: Any, key: str = '', entity: bool = True) -> Any:
         if isinstance(value, dict):
-            return {k: self.walk(v, k) for k, v in value.items()}
+            # Namen nur bei Objekten, die ein Geraet, einen Nutzer oder einen Ort beschreiben (mit Kennung, MAC oder IP).
+            # Reine Messwert-Parameter wie {"name": "-67"} (Signalstaerke, Kanal) bleiben lesbar.
+            is_entity = any(k in value for k in ('id', '_id', 'mac', 'ip', 'hostname', 'email', 'user_id'))
+            return {k: '***' if _private_key(k) and v not in (None, '', [], {}) else self.walk(v, k, is_entity)
+                    for k, v in value.items()}
         if isinstance(value, list):
-            return [self.walk(v, key) for v in value]
+            return [self.walk(v, key, entity) for v in value]
         if isinstance(value, str):
-            if key.lower() in NAME_KEYS and value:
+            if key.lower() in NAME_KEYS and value and (entity or key.lower() != 'name'):
                 return self._sub('nm', value, lambda n: f'name-{n}')
             return self.text(value)
         if isinstance(value, (int, float)) and key.lower() in NAME_KEYS:
@@ -173,7 +198,7 @@ def main() -> int:
             data, status = None, f'Fehler: {exc}'
         except Exception as exc:   # Werkzeug: jeder Fehler wird nur notiert
             data, status = None, f'Fehler: {type(exc).__name__}: {exc}'
-        clean = anon.walk(redact(data, secrets)) if data is not None else None
+        clean = anon.walk(redact(keep_event_keys(data), secrets)) if data is not None else None
         size = len(json.dumps(clean)) if clean is not None else 0
         if clean is not None:
             (out / f'{name}.json').write_text(json.dumps(clean, indent=1, ensure_ascii=False), encoding='utf-8')
@@ -191,6 +216,34 @@ def main() -> int:
         body = {'attrs': REPORT_ATTRS, 'start': now_ms - span * 1000, 'end': now_ms}
         probe(f'report-{report}-gw', legacy + f'stat/report/{report}.gw', body)
         probe(f'report-{report}-site', legacy + f'stat/report/{report}.site', body)
+    # Varianten, falls die Berichte oben leer bleiben: Standard-Attribute wie in bekannten Clients, Gateway-MAC,
+    # Sekunden statt Millisekunden, Speedtest-Archiv, Dashboard-Verlauf der Oberflaeche
+    gw_mac = ''
+    try:
+        from unifi_core.client import pick_gateway
+        with client._lock:
+            if not client.logged_in:
+                client.login()
+            devices = client._open(legacy + 'stat/device')
+        gateway = pick_gateway(devices.get('data', []) if isinstance(devices, dict) else [])
+        gw_mac = str((gateway or {}).get('mac') or '')
+    except Exception as exc:   # Werkzeug
+        print(f'Gateway-MAC nicht gelesen: {exc}')
+    day_ms = {'start': now_ms - DAY * 1000, 'end': now_ms}
+    probe('report-5minutes-gw-default', legacy + 'stat/report/5minutes.gw', {'attrs': ['time', 'mem', 'cpu', 'loadavg_5'], **day_ms})
+    probe('report-5minutes-site-default', legacy + 'stat/report/5minutes.site',
+          {'attrs': ['bytes', 'wan-tx_bytes', 'wan-rx_bytes', 'wlan_bytes', 'num_sta', 'time'], **day_ms})
+    if gw_mac:
+        probe('report-5minutes-gw-mac', legacy + 'stat/report/5minutes.gw',
+              {'attrs': ['time', 'wan-rx_bytes', 'wan-tx_bytes', 'wan2-rx_bytes', 'wan2-tx_bytes'], 'mac': gw_mac, **day_ms})
+    probe('report-5minutes-site-seconds', legacy + 'stat/report/5minutes.site',
+          {'attrs': ['bytes', 'wan-tx_bytes', 'wan-rx_bytes', 'time'], 'start': now_ms // 1000 - DAY, 'end': now_ms // 1000})
+    probe('report-hourly-site-default', legacy + 'stat/report/hourly.site',
+          {'attrs': ['bytes', 'wan-tx_bytes', 'wan-rx_bytes', 'num_sta', 'time'], 'start': now_ms - 7 * DAY * 1000, 'end': now_ms})
+    probe('report-archive-speedtest', legacy + 'stat/report/archive.speedtest',
+          {'attrs': ['xput_download', 'xput_upload', 'latency', 'time'], 'start': now_ms - 30 * DAY * 1000, 'end': now_ms})
+    probe('aggregated-dashboard-24h', v2 + 'aggregated-dashboard?historySeconds=86400')
+    probe('aggregated-dashboard-7d', v2 + 'aggregated-dashboard?historySeconds=604800')
     probe('event', legacy + 'stat/event?_limit=200')
     probe('alarm', legacy + 'stat/alarm?_limit=200')
     probe('list-alarm', legacy + 'list/alarm')
@@ -205,7 +258,32 @@ def main() -> int:
     log_body = {'timestampFrom': now_ms - 7 * DAY * 1000, 'timestampTo': now_ms, 'pageSize': 200, 'pageNumber': 0}
     for kind in ('all', 'critical', 'device-alert', 'internet'):
         probe(f'system-log-{kind}', v2 + f'system-log/{kind}', log_body)
-    probe('system-log-setting', v2 + 'system-log/setting')
+    catalog = probe('system-log-setting', v2 + 'system-log/setting')
+    wanted = re.compile(r'(?i)(wan|internet|isp|failover|uplink|offline|outage|speed|latency|packet|ip_change|ipchange)')
+    names = sorted({m for m in re.findall(r'"([A-Z][A-Z0-9_]{3,})"', json.dumps(catalog or {})) if wanted.search(m)})
+    (out / 'system-log-wan-event-names.json').write_text(json.dumps(names, indent=1), encoding='utf-8')
+    # Alle Seiten der letzten 7 Tage: nur Zaehlung je Ereignisart, dazu jedes Ereignis zu WAN/Internet vollstaendig
+    counts: dict[str, int] = {}
+    wan_events: list[Any] = []
+    for page in range(0, 50):
+        try:
+            with client._lock:
+                data = client._open(v2 + 'system-log/all', dict(log_body, pageNumber=page))
+        except Exception as exc:   # Werkzeug
+            print(f'Seite {page}: {exc}')
+            break
+        items = data.get('data', []) if isinstance(data, dict) else []
+        for item in items if isinstance(items, list) else []:
+            name = str(item.get('event') or item.get('key') or '?')
+            counts[name] = counts.get(name, 0) + 1
+            if wanted.search(name) or wanted.search(str(item.get('category', ''))) or wanted.search(str(item.get('subcategory', ''))):
+                wan_events.append(item)
+        if not items or page + 1 >= int(data.get('total_page_count') or 0):
+            break
+    clean_events = anon.walk(redact(keep_event_keys(wan_events), secrets))
+    (out / 'system-log-7d-counts.json').write_text(json.dumps({'counts': counts, 'wan_events': clean_events}, indent=1,
+                                                              ensure_ascii=False), encoding='utf-8')
+    print(f'{"ok":60} system-log 7 Tage: {sum(counts.values())} Einträge, {len(wan_events)} zu WAN/Internet')
     if client.api_key:
         sites = probe('integration-sites', '/proxy/network/integration/v1/sites')
         items = sites.get('data') if isinstance(sites, dict) else None
