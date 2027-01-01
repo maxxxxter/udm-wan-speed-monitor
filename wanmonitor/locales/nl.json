@@ -469,5 +469,12 @@
  "Einstellen …": "Instellen …",
  "Mit eingeschaltet: {l}": "Ook ingeschakeld: {l}",
  "Mit ausgeschaltet: {l}": "Ook uitgeschakeld: {l}",
- "Trage noch die Adresse des Brokers ein.": "Vul ook het adres van de broker in."
+ "Trage noch die Adresse des Brokers ein.": "Vul ook het adres van de broker in.",
+ "Heimnetz {l} %": "Thuisnetwerk {l} %",
+ "Geplanter Speedtest ausgelassen, die Leitung war nicht frei.": "Geplande snelheidstest overgeslagen, de lijn was niet vrij.",
+ "Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …": "Geplande snelheidstest wacht tot de hoofdlijn weer actief is …",
+ "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Geplande snelheidstest overgeslagen, de UDM heeft net al getest.",
+ "Verspätet zugestellt, ursprünglich um {t}.": "Te laat bezorgd, oorspronkelijk om {t}.",
+ "Aussetzer im Heimnetz herausrechnen": "Uitvallers in het thuisnetwerk niet meetellen",
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Gaat een ping verloren, dan vraagt de app ook de UDM in je thuisnetwerk. Antwoordt die ook niet, dan lag het aan de wifi of kabel van deze pc en niet aan de internetlijn. Dat telt dan niet als pakketverlies."
 }

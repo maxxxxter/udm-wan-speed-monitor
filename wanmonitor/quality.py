@@ -33,6 +33,7 @@ class Quality:
     rtt_ms: float | None
     jitter_ms: float | None
     rtt_max_ms: float | None
+    local_loss_pct: float = 0.0   # Aussetzer im Heimnetz (auch das Gateway antwortete nicht), nicht in loss_pct
 
 
 def summarize(rtts: list[float | None]) -> Quality:
@@ -134,12 +135,20 @@ def tcp_ping(target: str, timeout: float = 1.0, port: int = 443) -> float | None
 
 
 class Pinger:
-    """Pingt im Hintergrund einmal pro Sekunde und haelt die letzten ``window`` Ergebnisse."""
+    """Pingt im Hintergrund einmal pro Sekunde und haelt die letzten ``window`` Ergebnisse.
 
-    def __init__(self, target: str = TARGETS[0], interval: float = 1.0, window: int = 60) -> None:
+    Mit ``gateway`` (Adresse der UDM im Heimnetz) wird jeder verlorene Ping gegengeprueft: Antwortet auch das
+    Gateway nicht, lag der Aussetzer im Heimnetz (WLAN des PCs, Kabel, Switch) und nicht an der Internetleitung.
+    Solche Aussetzer zaehlen nicht als Leitungsverlust, sondern getrennt als ``local_loss_pct``. Das Gateway
+    wird nur nach einem Verlust gepingt, im Normalbetrieb also kein zusaetzlicher Ping.
+    """
+
+    def __init__(self, target: str = TARGETS[0], interval: float = 1.0, window: int = 60, gateway: str = '') -> None:
         self.target = target
+        self.gateway = gateway if gateway and gateway != target and valid_target(gateway) else ''
         self.interval = interval
-        self.samples: deque[tuple[float, float | None]] = deque(maxlen=3600)
+        # (Zeit, RTT oder None, Aussetzer im Heimnetz)
+        self.samples: deque[tuple[float, float | None, bool]] = deque(maxlen=3600)
         self.window = window
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -166,19 +175,37 @@ class Pinger:
                 log.info('ICMP-Ping nicht moeglich (%s), nutze TCP', exc)
                 self._probe = tcp_ping
                 rtt = self._probe(self.target)
+            local = rtt is None and self._gateway_lost()
             with self._lock:
-                self.samples.append((time.time(), rtt))
+                self.samples.append((time.time(), rtt, local))
             self._stop.wait(max(0.0, self.interval - (time.monotonic() - started)))
 
+    def _gateway_lost(self) -> bool:
+        """Nach einem Verlust: antwortet auch das Gateway nicht? Dann lag es am Heimnetz. Ohne Gateway: nein."""
+        if not self.gateway or self._stop.is_set():
+            return False
+        try:
+            return self._probe(self.gateway) is None
+        except (OSError, subprocess.SubprocessError):
+            return False
+
     def since(self, timestamp: float) -> list[float | None]:
+        """Laufzeiten ab ``timestamp``; Aussetzer im Heimnetz fehlen, sie sagen nichts ueber die Leitung."""
         with self._lock:
-            return [rtt for ts, rtt in self.samples if ts >= timestamp]
+            return [rtt for ts, rtt, local in self.samples if ts >= timestamp and not local]
 
     def recent(self) -> list[tuple[float, float | None]]:
-        """Kopie aller gehaltenen Messungen (Zeit, RTT), sicher gegen den Ping-Thread."""
+        """Kopie der gehaltenen Messungen (Zeit, RTT) ohne Aussetzer im Heimnetz, sicher gegen den Ping-Thread."""
         with self._lock:
-            return list(self.samples)
+            return [(ts, rtt) for ts, rtt, local in self.samples if not local]
 
     def quality(self, seconds: float | None = None) -> Quality:
         """Qualitaet der letzten ``seconds`` Sekunden (Zeitfenster, nicht Anzahl: ein Ping kann laenger dauern)."""
-        return summarize(self.since(time.time() - (seconds or self.window)))
+        since = time.time() - (seconds or self.window)
+        with self._lock:
+            window = [(rtt, local) for ts, rtt, local in self.samples if ts >= since]
+        result = summarize([rtt for rtt, local in window if not local])
+        local = sum(1 for _rtt, flag in window if flag)
+        if window and local:
+            result.local_loss_pct = 100.0 * local / len(window)
+        return result

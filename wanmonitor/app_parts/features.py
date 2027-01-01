@@ -12,10 +12,10 @@ from typing import Any
 
 
 from .. import APP_NAME, config as cfg, paths
-from ..alerts import Notification
+from ..alerts import Notification, flush_webhooks
 from ..quality import Pinger
 from ..shaping import baseline, diagnose
-from ..extras import call_light, failover_gap
+from ..extras import AUTO_SPEEDTEST_PATIENCE, auto_speedtest_block, call_light, failover_gap, gateway_address
 from .. import winapi
 from ..i18n import _
 from ..ui.widgets import format_bytes
@@ -31,11 +31,12 @@ class FeaturesMixin:
     def start_quality(self) -> None:
         enabled = bool(self.config['quality_enabled'])
         target = self.config['quality_target'] or '1.1.1.1'
-        if self.pinger is not None and (not enabled or self.pinger.target != target):
+        gateway = gateway_address(self.config.get('host', '')) if self.config.get('quality_gateway_check', True) else ''
+        if self.pinger is not None and (not enabled or self.pinger.target != target or self.pinger.gateway != gateway):
             self.pinger.stop()
             self.pinger = None
         if enabled and self.pinger is None:
-            self.pinger = Pinger(target)
+            self.pinger = Pinger(target, gateway=gateway)
             if self.demo:
                 from ..demo import demo_ping
                 self.pinger._probe = demo_ping
@@ -62,6 +63,10 @@ class FeaturesMixin:
         jitter = '--' if q.jitter_ms is None else f'{q.jitter_ms:.0f}'
         level = 'error' if q.loss_pct >= 5 else 'warning' if q.loss_pct >= 1 or (q.jitter_ms or 0) >= 30 else 'muted'
         text = _('Jitter {j} ms · Verlust {l} %').format(j=jitter, l=f'{q.loss_pct:.0f}')
+        if q.local_loss_pct >= 1:
+            # Aussetzer, bei denen auch das Gateway schwieg: liegt am Heimnetz (oft WLAN), nicht an der Leitung
+            text += ' · ' + _('Heimnetz {l} %').format(l=f'{q.local_loss_pct:.0f}')
+            level = 'warning' if level == 'muted' else level
         if self.config['call_light']:
             light, light_level = call_light(q)
             if light:
@@ -143,6 +148,8 @@ class FeaturesMixin:
                                                           p=level, u=format_bytes(used), l=format_bytes(limit)), wan), force=True)
             self._power_saver()
             self._weekly(now)
+            if not self.demo:
+                flush_webhooks(self.config.get('webhook_url', ''))   # Meldungen aus einem Ausfall nachsenden
             hours = self.config['speedtest_every_hours']
             if hours and self.monitor is not None and not self.speedtest_started:
                 last = self.last_auto_speedtest
@@ -150,17 +157,31 @@ class FeaturesMixin:
                     tests = self.history.speedtests(now - 86400 * 2)
                     last = tests[-1]['time'] if tests else 0.0
                 if now - last >= hours * 3600:
-                    # auf Ruhe warten: hoechstens 5 % des Tarifs Verkehr, aber nicht laenger als 30 Minuten
-                    self.auto_waiting_since = self.auto_waiting_since or now
-                    if not self.line_busy(0.05) or now - self.auto_waiting_since > 1800:
-                        self.auto_waiting_since = 0.0
-                        self.last_auto_speedtest = now
-                        self.start_speedtest(ask=False)
-                    else:
-                        self.status(_('Geplanter Speedtest wartet, bis die Leitung ruhig ist …'), 'muted')
+                    self._auto_speedtest(now, hours)
         except Exception:
             log.exception('Fehler im Minuten-Takt')
         self.root.after(60000, self._tick_slow)
+
+    def _auto_speedtest(self, now: float, hours: float) -> None:
+        """Geplanten Speedtest starten, wenn es passt. Nie auf der Ersatzleitung (oft mobil mit Volumen), nie mitten
+        in fremdem Verkehr: hoechstens 5 % des Tarifs. Ist die Leitung zu lange belegt, faellt dieser Termin aus,
+        statt den Test zu erzwingen. Hat ein anderes Geraet (zweiter PC, UniFi-App) gerade getestet, prueft der
+        Abfrage-Thread das an der UDM und laesst den Termin aus."""
+        self.auto_waiting_since = self.auto_waiting_since or now
+        reason = auto_speedtest_block(self.snapshot, self.line_busy(0.05))
+        if reason is None:
+            self.auto_waiting_since = 0.0
+            self.last_auto_speedtest = now
+            self.start_speedtest(ask=False, min_age=hours * 3600 * 0.9)
+        elif now - self.auto_waiting_since > AUTO_SPEEDTEST_PATIENCE:
+            self.auto_waiting_since = 0.0
+            self.last_auto_speedtest = now
+            log.info('Geplanter Speedtest ausgelassen (%s)', reason)
+            self.status(_('Geplanter Speedtest ausgelassen, die Leitung war nicht frei.'), 'muted', hold=10)
+        elif reason == 'backup':
+            self.status(_('Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …'), 'muted')
+        else:
+            self.status(_('Geplanter Speedtest wartet, bis die Leitung ruhig ist …'), 'muted')
 
     # --- Grossverbraucher, Taskleiste ------------------------------------------------------------
     def toggle_top_clients(self) -> None:
