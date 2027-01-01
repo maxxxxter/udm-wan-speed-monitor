@@ -25,6 +25,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pytest "cryptography>=42"
       - run: python -m pytest -q
+      - name: Store-Schutz ohne Microsoft-Zugriff testen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/test_store_guard.ps1
 
   lint:
     runs-on: ubuntu-latest
@@ -179,8 +183,11 @@ jobs:
   # Die Secrets STORE_* liegen nur in der Umgebung store (Bereitstellung nur fuer Tags v*). Einrichtung: docs/store/AUTOMATIK.md
   store:
     needs: [build]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.STORE_AUTO_SUBMIT == 'true'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted && vars.STORE_AUTO_SUBMIT == 'true'
     runs-on: windows-latest
+    concurrency:
+      group: store-udm-wan-speed-monitor
+      cancel-in-progress: false
     environment: store
     permissions:
       contents: read   # nur fuer die Pruefung, ob der Tag auf main liegt
@@ -195,6 +202,7 @@ jobs:
       - name: Tag liegt auf main?
         shell: pwsh
         run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Nur stabile Versionen vX.Y.Z einreichen.' }
           git merge-base --is-ancestor $env:GITHUB_SHA origin/main
           if ($LASTEXITCODE -ne 0) { throw "Tag $env:GITHUB_REF_NAME zeigt nicht auf einen Commit von main. Keine Einreichung." }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -223,6 +231,7 @@ jobs:
           STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
           MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
           TAG: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -244,10 +253,16 @@ jobs:
           $expected = ($env:TAG -replace '^v', '') + '.0'
           if ($id.Name -ne $env:MSIX_IDENTITY_NAME) { throw "Paketname $($id.Name) ist nicht $env:MSIX_IDENTITY_NAME." }
           if ($id.Publisher -ne $env:MSIX_PUBLISHER) { throw "Herausgeber $($id.Publisher) ist nicht $env:MSIX_PUBLISHER." }
+          if ($xml.Package.Properties.PublisherDisplayName -cne $env:MSIX_PUBLISHER_DISPLAY_NAME) { throw 'Anzeigename des Herausgebers stimmt nicht.' }
+          if ($env:STORE_PRODUCT_ID -cne '9NK6ZGQM899R') { throw 'Unerwartetes Store-Produkt.' }
           if ($id.Version -ne $expected) { throw "Paketversion $($id.Version) passt nicht zum Tag $env:TAG ($expected)." }
           "Paket $($msix.Name), $($id.Name) $($id.Version)"
           msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
           if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure fehlgeschlagen ($LASTEXITCODE)" }
+          # publish kann einen manuellen Entwurf verwerfen. Direkt vorher schreibgeschuetzt pruefen.
+          $appJson = msstore apps get $env:STORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw 'Store-Abfrage fehlgeschlagen. Keine Einreichung.' }
+          ./tools/store_guard.ps1 -Application ($appJson | ConvertFrom-Json) -IdentityName $id.Name
           msstore publish $msix.FullName -id $env:STORE_PRODUCT_ID
           if ($LASTEXITCODE -ne 0) { throw "msstore publish fehlgeschlagen ($LASTEXITCODE)" }
           msstore submission status $env:STORE_PRODUCT_ID
