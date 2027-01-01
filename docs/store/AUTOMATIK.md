@@ -26,7 +26,9 @@ Altersfreigabe und Preis. Änderungen daran separat im Partner Center einplanen.
 
 - [Microsoft-Anleitung](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions)
   beachten. Den bestehenden Entra-Mandanten im Partner Center unter Kontoeinstellungen →
-  Mandanten zuordnen. Das erfordert einen globalen Administrator.
+  Mandanten [zuordnen](https://learn.microsoft.com/windows/apps/publish/partner-center/associate-existing-azure-ad-tenant-with-partner-center-account).
+  Laut Microsoft reicht für die Zuordnung die Managerrolle im Partner Center.
+  Änderungen im Entra-Verzeichnis können zusätzliche Administratorrechte erfordern.
 - Unter Benutzerverwaltung → Microsoft Entra-Anwendungen die dedizierte Anwendung
   `udm-wan-store-ci` mit der für die Submission API erforderlichen Managerrolle verknüpfen.
   Berechtigung vor der Vergabe prüfen. Keine persönlichen Anmeldedaten teilen.
