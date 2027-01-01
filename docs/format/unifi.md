@@ -32,6 +32,7 @@ Speedtest starten darf, hängt von der UniFi-Version ab; schlägt es fehl, melde
 | `/proxy/network/api/s/<site>/stat/stadpi` (`{"type": "by_app"}`) | Verkehr nach App, für das offene Schloss |
 | `/proxy/network/wss/s/<site>/events?clients=v2` | WebSocket, `device:sync`/`device:update` für Echtzeitwerte |
 | `/proxy/network/api/s/<site>/cmd/devmgr` | Speedtest starten und abfragen (schreibt) |
+| `/proxy/network/v2/api/site/<site>/aggregated-dashboard?historySeconds=86400` bzw. `604800` | Verlauf des Routers: 24 h in 5-Minuten-, 7 Tage in Stundenabschnitten (nur lesend, siehe unten) |
 | `/proxy/network/v2/api/site/<site>/trafficrules` | nur Speedtest-Bremse (experimentell, schreibt) |
 
 Lehnt der Router die klassischen Endpunkte für einen API-Schlüssel mit 401/403 ab, nutzt die App die offizielle
@@ -86,3 +87,19 @@ true/false/null), `ip`, `isp`, `source` (`stat/device`, `heuristic`, `stat/healt
 Großverbraucher (Fall `unifi/clients`): Aus Sicht des Access Points ist `tx_bytes-r` der Download des Geräts und
 `rx_bytes-r` der Upload (Rückfall `wired-…`), jeweils ×8. Name: `name`, `hostname`, `oui`, `mac`, sonst `?`,
 höchstens 40 Zeichen. Sortiert nach Summe, absteigend.
+
+## Verlauf des Routers (`aggregated-dashboard`)
+
+Geprüft an einer UDM Pro Max mit UniFi OS 6.1.13 und Network 11.1.69. Die klassischen Berichte
+(`stat/report/5minutes.gw`, `hourly.site` usw.) antworten dort mit leerem `data`, `stat/event`, `stat/alarm` und
+`v2/…/wan/<id>/insights/*` mit 404. Ausgewertet werden (`wanmonitor/backfill.py`):
+
+- `wan_activity.activity_by_network_group.<Gruppe>.history[]`: `timestamp` (ms, Beginn des Abschnitts),
+  `avg_rx_rate_bps` (Download), `avg_tx_rate_bps` (Upload), `avg_latency_ms`, `avg_packet_loss_pct`.
+  Gruppe `WAN` = Leitung 1, `WAN2` = Leitung 2 usw.; andere Gruppen werden übergangen.
+- `wan_history.wan_history_details[]` mit `network_group` und `health_history[]`: `timestamp` (ms) und der Merker
+  `wan_downtime`. Die Merker `failover_wan_active` und `wan2_failover_active` werden noch nicht genutzt.
+
+Abschnittslänge = Median der Abstände der Zeitstempel (Rückfall 300 s bzw. 3600 s). Zeitstempel über 10¹¹ gelten
+als Millisekunden. Werte, die keine Zahl ≥ 0 sind, machen den Punkt ungültig (Rate) bzw. leer (Ping, Verlust).
+Mit API-Schlüssel ohne Zugriff auf die klassischen Endpunkte gibt es keinen Verlauf des Routers.

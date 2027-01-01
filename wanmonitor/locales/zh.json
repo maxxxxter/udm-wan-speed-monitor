@@ -473,5 +473,11 @@
  "CGNAT": "CGNAT",
  "Doppel-NAT": "雙重 NAT",
  "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "你的網路業者沒有給你專屬的公用 IPv4 位址，而是與其他用戶共用（電信級 NAT，CGNAT）。上網與串流都正常，但透過 IPv4 的連接埠轉送、自架伺服器與部分 VPN 無法使用。解法：改用 IPv6，或向業者申請公用 IPv4 位址，通常免費。",
- "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDM 取得的是私有位址，代表前面還有一台路由器，例如業者的設備。連接埠轉送必須在兩台設備上都設定。較好的做法：把業者設備切換為橋接或數據機模式，或將 UDM 設為 DMZ 主機。"
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDM 取得的是私有位址，代表前面還有一台路由器，例如業者的設備。連接埠轉送必須在兩台設備上都設定。較好的做法：把業者設備切換為橋接或數據機模式，或將 UDM 設為 DMZ 主機。",
+ "Lücken aus dem Verlauf des Routers füllen": "用路由器的歷史紀錄補齊空白",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "電腦關機期間缺少的資料，App 會向 UDM 取得：24 小時為每 5 分鐘一筆，7 天為每小時一筆。",
+ "laut Verlauf des Routers": "依路由器的歷史紀錄",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "已從路由器的歷史紀錄補上 {h} 小時",
+ "1 Ausfall nachgetragen": "已補上 1 次中斷",
+ "{n} Ausfälle nachgetragen": "已補上 {n} 次中斷"
 }

@@ -473,5 +473,11 @@
  "CGNAT": "CGNAT",
  "Doppel-NAT": "Double NAT",
  "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "Your provider does not give you your own public IPv4 address but shares one with other customers (carrier-grade NAT). Browsing and streaming work normally. Port forwarding, your own servers and some VPNs do not work over IPv4, though. Fix: use IPv6 or ask your provider for a public IPv4 address, often free of charge.",
- "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "The UDM gets a private address, so another router sits in front of it, for example your provider's device. Port forwards then have to be set up on both devices. Better: switch the provider's device to bridge or modem mode, or set the UDM as exposed host."
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "The UDM gets a private address, so another router sits in front of it, for example your provider's device. Port forwards then have to be set up on both devices. Better: switch the provider's device to bridge or modem mode, or set the UDM as exposed host.",
+ "Lücken aus dem Verlauf des Routers füllen": "Fill gaps from the router's history",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "If the PC was off, the app fetches the missing time from the UDM: 24 hours in 5-minute values, 7 days in hourly values.",
+ "laut Verlauf des Routers": "according to the router's history",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "{h} h added from the router's history",
+ "1 Ausfall nachgetragen": "1 outage added",
+ "{n} Ausfälle nachgetragen": "{n} outages added"
 }

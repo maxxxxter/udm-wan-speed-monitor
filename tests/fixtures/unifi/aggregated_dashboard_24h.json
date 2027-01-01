@@ -1,0 +1,246 @@
+{
+ "dashboard_meta": {
+  "start_timestamp": 1798758000000,
+  "end_timestamp": 1798756200000,
+  "layout": "v2_gateway",
+  "widgets": []
+ },
+ "wan_activity": {
+  "activity_by_network_group": {
+   "WAN": {
+    "history": [
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1260772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3782316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798754400000
+     },
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1261772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3785316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798754700000
+     },
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1262772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3788316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798755000000
+     },
+     {
+      "timestamp": 1798755300000,
+      "avg_rx_rate_bps": null,
+      "avg_tx_rate_bps": 1.0
+     },
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1263772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3791316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798755300000
+     },
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1264772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3794316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798755600000
+     },
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1265772.0,
+      "avg_tx_rate_bps": 3460483.0,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3797316.0,
+      "max_tx_rate_bps": 10381449.0,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798755900000
+     }
+    ],
+    "summary": {}
+   },
+   "VPN": {
+    "history": [
+     {
+      "avg_latency_ms": 5.0,
+      "avg_packet_loss_pct": 0.0,
+      "avg_rx_rate_bps": 1,
+      "avg_tx_rate_bps": 1,
+      "max_latency_ms": 5.0,
+      "max_rx_rate_bps": 3,
+      "max_tx_rate_bps": 3,
+      "min_latency_ms": 5.0,
+      "timestamp": 1798754400000
+     }
+    ]
+   }
+  },
+  "network_groups": [
+   "WAN"
+  ],
+  "total_activity": {
+   "history": [
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1260772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3782316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798754400000
+    },
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1261772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3785316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798754700000
+    },
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1262772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3788316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798755000000
+    },
+    {
+     "timestamp": 1798755300000,
+     "avg_rx_rate_bps": null,
+     "avg_tx_rate_bps": 1.0
+    },
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1263772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3791316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798755300000
+    },
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1264772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3794316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798755600000
+    },
+    {
+     "avg_latency_ms": 5.0,
+     "avg_packet_loss_pct": 0.0,
+     "avg_rx_rate_bps": 1265772.0,
+     "avg_tx_rate_bps": 3460483.0,
+     "max_latency_ms": 5.0,
+     "max_rx_rate_bps": 3797316.0,
+     "max_tx_rate_bps": 10381449.0,
+     "min_latency_ms": 5.0,
+     "timestamp": 1798755900000
+    }
+   ],
+   "summary": {}
+  }
+ },
+ "wan_history": {
+  "wan_history_details": [
+   {
+    "network_group": "WAN",
+    "health_history": [
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798754400000,
+      "wan2_failover_active": false,
+      "wan_downtime": false
+     },
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798754700000,
+      "wan2_failover_active": false,
+      "wan_downtime": false
+     },
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798755000000,
+      "wan2_failover_active": false,
+      "wan_downtime": true
+     },
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798755300000,
+      "wan2_failover_active": false,
+      "wan_downtime": true
+     },
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798755600000,
+      "wan2_failover_active": false,
+      "wan_downtime": false
+     },
+     {
+      "failover_wan_active": false,
+      "high_latency": false,
+      "packet_loss": false,
+      "timestamp": 1798755900000,
+      "wan2_failover_active": false,
+      "wan_downtime": false
+     }
+    ],
+    "downtime_history": [],
+    "uptime": 99.0,
+    "isp_name": "Beispiel-ISP",
+    "isp_asn": 64500
+   }
+  ]
+ },
+ "isp_metrics": {
+  "no_stats_reason": "no_data"
+ }
+}

@@ -16,6 +16,10 @@ from unifi_core import CertificateMismatch, Snapshot, UdmAuthError, UdmClient, U
 from unifi_core.client import RuleLookupError
 from unifi_core.parser import parse
 
+from .backfill import DAY, HISTORY_SPANS, WEEK, parse_dashboard
+
+BACKFILL_EVERY = {DAY: 3600.0, WEEK: 6 * 3600.0}   # Verlauf des Routers: 24 h stuendlich, 7 Tage alle 6 Stunden
+
 log = logging.getLogger('wanmon')
 # eine Sperre fuer die Marke der Speedtest-Bremse ueber alle Monitore (es gibt eine Marke je Datenordner,
 # und die Einzelinstanz-Sperre sorgt fuer einen Prozess je Datenordner)
@@ -118,6 +122,7 @@ class Monitor:
         self.router = router
         self.want_clients = False
         self.want_plaintext = False
+        self.want_backfill = False    # Luecken aus dem Verlauf des Routers fuellen (beim Start, stuendlich, nach Pausen)
         self.clients_limit = 6
         self.brake_rule = ''          # Name der UniFi-Regel fuer die Speedtest-Bremse, leer = aus
         self.brake_since = 0.0
@@ -186,6 +191,7 @@ class Monitor:
         speedtest_until = speedtest_next = 0.0
         clients_next = 0.0
         plaintext_next = time.time() + 20
+        backfill_next = {span: time.time() + 5 for span in HISTORY_SPANS}   # erst verbinden, dann nachladen
         while not stop.is_set():
             started = time.monotonic()
             streaming = time.time() - self.stream_seen < 10
@@ -235,6 +241,8 @@ class Monitor:
                 if stop.is_set():
                     break
                 snapshot = client.snapshot()
+                if errors >= 3:   # laengere Stoerung vorbei: fehlende Zeit gleich beim Router nachfragen
+                    backfill_next = dict.fromkeys(backfill_next, 0.0)
                 errors = 0
                 if not stop.is_set():
                     self.results.put(('snapshot', snapshot))
@@ -248,6 +256,8 @@ class Monitor:
                 if self.want_plaintext and time.time() >= plaintext_next and hasattr(client, 'dpi_by_app'):
                     plaintext_next = time.time() + 60
                     self.results.put(('plaintext', client.dpi_by_app()))
+                if self.want_backfill and not speedtest_until and hasattr(client, 'dashboard_history'):
+                    self._backfill(client, backfill_next, stop)
                 if speedtest_until and time.time() >= speedtest_next:
                     speedtest_next = time.time() + 5
                     status = client.speedtest_status()
@@ -277,6 +287,23 @@ class Monitor:
                 self.results.put(('error', (errors, str(exc))))
                 delay = min(30.0, self.interval * (1 + errors))
             stop.wait(max(0.0, delay - (time.monotonic() - started)))
+
+    def _backfill(self, client, due: dict[int, float], stop: threading.Event) -> None:
+        """Verlauf des Routers holen und ausgewertet weitergeben. Fehler sind hier nie schlimm: dann eben spaeter."""
+        for span in HISTORY_SPANS:
+            if stop.is_set() or time.time() < due[span]:
+                continue
+            due[span] = time.time() + BACKFILL_EVERY[span]
+            try:
+                history = parse_dashboard(client.dashboard_history(span), span)
+            except CertificateMismatch:
+                raise
+            except (UdmError, OSError, ValueError) as exc:
+                log.info('Verlauf des Routers (%s s) nicht lesbar: %s', span, exc)
+                due[span] = time.time() + 6 * 3600.0
+                continue
+            if not history.empty and not stop.is_set():
+                self.results.put(('backfill', history))
 
     def _stream(self, client: UdmClient, stop: threading.Event) -> None:
         """Echtzeit-Werte aus dem Event-Stream. Gibt nach mehreren Fehlschlaegen auf, die Abfrage laeuft ja weiter."""

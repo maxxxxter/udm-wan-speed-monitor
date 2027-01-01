@@ -473,5 +473,11 @@
  "CGNAT": "CGNAT",
  "Doppel-NAT": "NAT duplo",
  "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "O seu fornecedor não lhe dá um endereço IPv4 público próprio, partilha um com outros clientes (CGNAT). Navegar e ver vídeos funciona normalmente. Mas o reencaminhamento de portas, servidores próprios e algumas VPN não funcionam por IPv4. Solução: usar IPv6 ou pedir ao fornecedor um IPv4 público, muitas vezes gratuito.",
- "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "A UDM recebe um endereço privado, portanto há outro router à frente dela, por exemplo o equipamento do fornecedor. O reencaminhamento de portas tem de ser configurado nos dois aparelhos. Melhor: pôr o equipamento do fornecedor em modo bridge ou modem, ou definir a UDM como host exposto (DMZ)."
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "A UDM recebe um endereço privado, portanto há outro router à frente dela, por exemplo o equipamento do fornecedor. O reencaminhamento de portas tem de ser configurado nos dois aparelhos. Melhor: pôr o equipamento do fornecedor em modo bridge ou modem, ou definir a UDM como host exposto (DMZ).",
+ "Lücken aus dem Verlauf des Routers füllen": "Preencher lacunas com o histórico do router",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "Se o PC estava desligado, a app vai buscar o tempo em falta à UDM: 24 horas em valores de 5 minutos, 7 dias em valores horários.",
+ "laut Verlauf des Routers": "segundo o histórico do router",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "{h} h acrescentadas do histórico do router",
+ "1 Ausfall nachgetragen": "1 falha acrescentada",
+ "{n} Ausfälle nachgetragen": "{n} falhas acrescentadas"
 }

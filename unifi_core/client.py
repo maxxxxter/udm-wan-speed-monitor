@@ -437,6 +437,20 @@ class UdmClient:
         except (_LegacyRejected, UdmError):
             return []
 
+    def dashboard_history(self, seconds: int) -> Any:
+        """Verlauf, den der Router selbst aufhebt (Daten der Dashboard-Seite, nur lesend): 24 h in 5-Minuten-,
+        7 Tage in Stunden-Abschnitten. Ausgewertet in ``wanmonitor.backfill``."""
+        if self.integration_only:
+            raise UdmError('Verlauf des Routers braucht die klassischen Endpunkte.')
+        with self._lock:
+            if not self.logged_in:
+                self.login()
+            site = urlparse.quote(self.site, safe='')
+            try:
+                return self._open(f'/proxy/network/v2/api/site/{site}/aggregated-dashboard?historySeconds={int(seconds)}')
+            except _LegacyRejected as exc:
+                raise UdmError('Der API-Schlüssel darf den Verlauf des Routers nicht lesen.') from exc
+
     def raw(self) -> dict[str, Any]:
         """Rohdaten fuer die Diagnose-Datei, ohne Schluessel und Passwoerter (die Datei wird oft in Issues geteilt)."""
         data = {'device': self.api('stat/device'), 'health': self.api('stat/health')}

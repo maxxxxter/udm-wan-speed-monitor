@@ -106,6 +106,7 @@ Jede Fassung **muss** beim Lesen genau so normalisieren (Fälle `settings/empty`
 | `power_saver` | bool | `true` |  |
 | `history_enabled` | bool | `true` |  |
 | `history_days` | int | `30` | 1 bis 365 |
+| `router_backfill` | bool | `true` | Lücken aus dem Verlauf des Routers füllen, siehe [Verlauf](verlauf.md) |
 | `notify_offline` | bool | `true` |  |
 | `notify_failover` | bool | `true` |  |
 | `notify_recovered` | bool | `true` |  |

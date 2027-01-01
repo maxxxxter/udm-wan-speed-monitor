@@ -119,6 +119,9 @@ class History:
             self.db.execute('ALTER TABLE samples ADD COLUMN seen REAL')
             self.db.execute('UPDATE samples SET seen = COALESCE((SELECT MIN(samples.ts - p.ts, ?) FROM samples p'
                             ' WHERE p.wan = samples.wan AND p.ts < samples.ts ORDER BY p.ts DESC LIMIT 1), 0)', (MAX_GAP,))
+        if 'src' not in {row[1] for row in self.db.execute('PRAGMA table_info(samples)')}:
+            # Herkunft eines Blocks: 0 = eigene Messung, 1 = nachgetragen aus dem Verlauf des Routers
+            self.db.execute('ALTER TABLE samples ADD COLUMN src INTEGER NOT NULL DEFAULT 0')
         if not had_volume or self.db.execute('SELECT 1 FROM volume LIMIT 1').fetchone() is None:
             # Verlauf aus einer Version ohne Volumentabelle: einmalig aus den Messwerten nachtragen
             self.db.execute("INSERT INTO volume SELECT date(ts, 'unixepoch', 'localtime'), wan, SUM(down) * ? / 8, SUM(up) * ? / 8"
@@ -270,6 +273,73 @@ class History:
         start = period_start(billing_day, today or date.today())
         row = self.db.execute('SELECT SUM(down + up) FROM volume WHERE wan = ? AND day >= ?', (wan, start.isoformat())).fetchone()
         return float(row[0] or 0.0), start
+
+    # --- Nachtragen aus dem Verlauf des Routers -----------------------------------------------------
+    def fill_from_router(self, wan: int, points, step: float, now: float | None = None) -> float:
+        """Fuellt Abschnitte ohne eigene Messung mit den Mittelwerten des Routers (``backfill.RouterPoint``).
+
+        Nur Abschnitte, die zu hoechstens 10 % selbst beobachtet sind und noch keinen Router-Wert haben; so zaehlt
+        nichts doppelt und ein erneuter Abruf aendert nichts. Der Wert steht im letzten freien 10-s-Block des
+        Abschnitts und traegt die fehlende Zeit in ``seen`` (wie eigene Bloecke: die Zeit davor). Beobachtung und
+        Volumen bekommen die fehlende Zeit dazu. Gibt die nachgetragenen Sekunden zurueck."""
+        now = time.time() if now is None else now
+        step = int(step)
+        oldest = now - self.days * 86400
+        filled = 0.0
+        self._sync()
+        with self._guard():
+            for point in points:
+                start = int(point.ts)
+                end = start + step
+                if step < BUCKET or start < oldest or end > now - 600:   # zu alt oder noch nicht abgeschlossen
+                    continue
+                if any(k[0] == wan and start <= k[1] < end for k in self._acc):
+                    continue
+                covered, router = self.db.execute(
+                    f'SELECT COALESCE(SUM(MIN(COALESCE(seen, {BUCKET}), {BUCKET} * 12)), 0), COALESCE(MAX(src), 0)'  # noqa: S608
+                    ' FROM samples WHERE wan = ? AND ts >= ? AND ts < ?', (wan, start, end)).fetchone()
+                if router or covered > step * 0.1:
+                    continue
+                missing = step - float(covered)
+                taken = {r[0] for r in self.db.execute('SELECT ts FROM samples WHERE wan = ? AND ts >= ? AND ts < ?',
+                                                       (wan, start, end))}
+                slot = next((t for t in range(end // BUCKET * BUCKET - BUCKET, start - 1, -BUCKET) if t not in taken), None)
+                if slot is None:
+                    continue
+                self.db.execute('INSERT INTO samples (wan, ts, down, up, latency, seen, src) VALUES (?, ?, ?, ?, ?, ?, 1)',
+                                (wan, slot, point.down_bps, point.up_bps, point.latency_ms, missing))
+                share = missing / step
+                for day, part in _split_by_day(start, end):
+                    seconds = part * share
+                    self._observed[(day, wan)] = self._observed.get((day, wan), 0.0) + seconds
+                    volume = self._volume.setdefault((day, wan), [0.0, 0.0])
+                    volume[0] += point.down_bps * seconds / 8
+                    volume[1] += point.up_bps * seconds / 8
+                filled += missing
+        self.commit()
+        self._wan_cache = None
+        return filled
+
+    def add_router_outages(self, wan: int, spans: list[tuple[float, float]], detail: str) -> int:
+        """Ausfaelle, die der Router gemeldet hat, als ``offline`` eintragen, wenn dort noch kein Ausfall steht."""
+        added = 0
+        for start, end in spans:
+            known = self.db.execute('SELECT 1 FROM events WHERE wan = ? AND kind = \'offline\' AND start < ? AND COALESCE("end", ?) > ?',
+                                    (wan, end, end, start)).fetchone()
+            if known:
+                continue
+            self.db.execute('INSERT INTO events (wan, kind, start, "end", detail) VALUES (?, \'offline\', ?, ?, ?)',
+                            (wan, start, end, detail))
+            added += 1
+        if added:
+            self.commit()
+        return added
+
+    def router_share(self, wan: int, since: float) -> float:
+        """Anteil der beobachteten Zeit ab ``since``, die aus dem Verlauf des Routers stammt (0 bis 1)."""
+        row = self.db.execute(f'SELECT SUM(CASE WHEN src = 1 THEN COALESCE(seen, 0) ELSE 0 END), SUM(COALESCE(seen, {BUCKET}))'  # noqa: S608
+                              ' FROM samples WHERE wan = ? AND ts >= ?', (wan, int(since))).fetchone()
+        return float(row[0] or 0.0) / float(row[1]) if row and row[1] else 0.0
 
     # --- Leitungsqualitaet ----------------------------------------------------------------------
     def add_quality(self, ts: float, rtt: float | None, jitter: float | None, loss: float) -> None:

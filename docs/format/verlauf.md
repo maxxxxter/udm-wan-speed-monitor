@@ -7,7 +7,7 @@ Unix-Sekunden (UTC). Ein Kalendertag (`day`, Text `JJJJ-MM-TT`) ist ein Tag in d
 
 ```sql
 CREATE TABLE samples   (wan INTEGER NOT NULL, ts INTEGER NOT NULL, down REAL NOT NULL, up REAL NOT NULL,
-                        latency REAL, seen REAL, PRIMARY KEY (wan, ts)) WITHOUT ROWID;
+                        latency REAL, seen REAL, src INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (wan, ts)) WITHOUT ROWID;
 CREATE TABLE events    (id INTEGER PRIMARY KEY AUTOINCREMENT, wan INTEGER NOT NULL, kind TEXT NOT NULL,
                         start REAL NOT NULL, "end" REAL, detail TEXT NOT NULL DEFAULT "");
 CREATE INDEX events_start ON events(start);
@@ -20,7 +20,7 @@ CREATE TABLE consumers (day TEXT NOT NULL, name TEXT NOT NULL, bytes REAL NOT NU
 
 | Tabelle | Inhalt | Aufbewahrung |
 |---|---|---|
-| `samples` | Mittelwert je Leitung und 10-Sekunden-Block: `down`/`up` in bit/s, `latency` in ms (oder NULL), `seen` = in diesem Block beobachtete Sekunden | `history_days` (1 bis 365) |
+| `samples` | Mittelwert je Leitung und 10-Sekunden-Block: `down`/`up` in bit/s, `latency` in ms (oder NULL), `seen` = in diesem Block beobachtete Sekunden, `src` = Herkunft (0 eigene Messung, 1 aus dem Verlauf des Routers) | `history_days` (1 bis 365) |
 | `events` | Ereignisse, siehe unten | 400 Tage |
 | `observed` | beobachtete Sekunden je Tag und Leitung | unbegrenzt |
 | `volume` | Byte je Tag und Leitung (Download, Upload) | 400 Tage |
@@ -44,6 +44,23 @@ Für jede Momentaufnahme (Zeit `t`) und jede Leitung darin:
    von Schritt 2. Die Ausfallzeit zählt nicht als beobachtet.
 
 Fälle: `history/day`, `history/midnight`.
+
+## Nachtragen aus dem Verlauf des Routers
+
+Mit `router_backfill` holt die App beim Verbinden, danach stündlich (24 h) bzw. alle 6 Stunden (7 Tage) und nach
+einer längeren Störung den Verlauf, den die UDM selbst aufhebt (siehe [UniFi](unifi.md)). Je Abschnitt des Routers
+(5 Minuten bzw. 1 Stunde, Beginn `t`, Länge `s`):
+
+1. Übersprungen, wenn er älter als `history_days` ist, nicht mindestens 10 Minuten abgeschlossen ist, schon einen
+   Block mit `src = 1` hat oder zu mehr als 10 % selbst beobachtet ist (Summe `seen` der Blöcke in `[t, t + s)`).
+2. Sonst ein Block mit `src = 1` im letzten freien 10-Sekunden-Block des Abschnitts: `down`/`up` = Mittelwert des
+   Routers, `latency` = mittlerer Ping des Routers, `seen` = fehlende Sekunden (`s` minus eigene Beobachtung).
+3. Die fehlenden Sekunden gehen anteilig je Kalendertag in `observed` und mit der Rate in `volume`.
+
+Zuerst kommen die 5-Minuten-Werte, danach die Stundenwerte; ein Stundenabschnitt, in dem schon 5-Minuten-Werte
+stehen, zählt als beobachtet. Ein erneuter Abruf ändert also nichts. Abschnitte, die der Router als Ausfall markiert
+(`wan_downtime`), werden zu Spannen zusammengefasst und als `offline` mit dem Text „laut Verlauf des Routers“
+eingetragen, wenn für die Leitung dort noch kein Ausfall steht.
 
 ## Ereignisse (`events`)
 

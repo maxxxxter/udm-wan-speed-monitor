@@ -473,5 +473,11 @@
  "CGNAT": "CGNAT",
  "Doppel-NAT": "二重NAT",
  "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "プロバイダーから専用のグローバルIPv4アドレスが割り当てられておらず、他の利用者と共有されています（CGNAT）。閲覧や動画視聴は普通にできますが、IPv4でのポート開放、自宅サーバー、一部のVPNは使えません。対策：IPv6を使うか、プロバイダーにグローバルIPv4アドレスを申し込みます（無料の場合も多い）。",
- "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDMにプライベートアドレスが割り当てられています。つまり前段にもう1台ルーター（例：プロバイダーの機器）があります。ポート開放は両方の機器で設定が必要です。おすすめ：プロバイダーの機器をブリッジ／モデムモードにするか、UDMをDMZ（公開ホスト）に設定します。"
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDMにプライベートアドレスが割り当てられています。つまり前段にもう1台ルーター（例：プロバイダーの機器）があります。ポート開放は両方の機器で設定が必要です。おすすめ：プロバイダーの機器をブリッジ／モデムモードにするか、UDMをDMZ（公開ホスト）に設定します。",
+ "Lücken aus dem Verlauf des Routers füllen": "ルーターの履歴で空白を埋める",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "PCの電源が切れていた間の記録を、アプリがUDMから取得します（24時間分は5分単位、7日分は1時間単位）。",
+ "laut Verlauf des Routers": "ルーターの履歴による",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "ルーターの履歴から{h}時間分を追加しました",
+ "1 Ausfall nachgetragen": "障害を1件追加しました",
+ "{n} Ausfälle nachgetragen": "障害を{n}件追加しました"
 }
