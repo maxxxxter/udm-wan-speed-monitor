@@ -26,10 +26,20 @@ def test_parse_dashboard_form_of_network_11():
     assert list(history.points) == [1]                      # VPN-Gruppe uebergangen
     points = history.points[1]
     assert len(points) == 6                                # kaputte Zeile verworfen, Duplikat nur einmal
-    assert points[0].ts == BASE and points[0].down_bps == 1_260_772.0 and points[0].up_bps == 3_460_483.0
+    # der Router liefert Byte/s (trotz "_bps"), die App rechnet in bit/s
+    assert points[0].ts == BASE and points[0].down_bps == 8 * 1_260_772.0 and points[0].up_bps == 8 * 3_460_483.0
     assert points[0].latency_ms == 5.0 and points[0].loss_pct == 0.0
     assert history.downtime == {1: [BASE + 600, BASE + 900]}
     assert runs(history.downtime[1], history.step) == [(BASE + 600, BASE + 1200)]
+
+
+def test_rates_match_router_byte_totals():
+    """Mittel mal Abschnitt muss die Bytes ergeben, die der Router selbst in summary meldet."""
+    payload = load()
+    summary = payload['wan_activity']['activity_by_network_group']['WAN']['summary']
+    history = parse_dashboard(payload, DAY)
+    assert abs(sum(p.down_bps * history.step / 8 for p in history.points[1]) - summary['rx_bytes']) < 1
+    assert abs(sum(p.up_bps * history.step / 8 for p in history.points[1]) - summary['tx_bytes']) < 1
 
 
 def test_parse_dashboard_tolerates_garbage():

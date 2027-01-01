@@ -95,7 +95,9 @@ Geprüft an einer UDM Pro Max mit UniFi OS 6.1.13 und Network 11.1.69. Die klass
 `v2/…/wan/<id>/insights/*` mit 404. Ausgewertet werden (`wanmonitor/backfill.py`):
 
 - `wan_activity.activity_by_network_group.<Gruppe>.history[]`: `timestamp` (ms, Beginn des Abschnitts),
-  `avg_rx_rate_bps` (Download), `avg_tx_rate_bps` (Upload), `avg_latency_ms`, `avg_packet_loss_pct`.
+  `avg_rx_rate_bps` (Download), `avg_tx_rate_bps` (Upload), `avg_latency_ms`, `avg_packet_loss_pct`. Die Raten
+  sind trotz des Namens **Byte/s** (Mittel · Abschnittslänge = `summary.rx_bytes` bzw. `tx_bytes`); die App
+  speichert sie ×8 als bit/s.
   Gruppe `WAN` = Leitung 1, `WAN2` = Leitung 2 usw.; andere Gruppen werden übergangen.
 - `wan_history.wan_history_details[]` mit `network_group` und `health_history[]`: `timestamp` (ms) und der Merker
   `wan_downtime`. Die Merker `failover_wan_active` und `wan2_failover_active` werden noch nicht genutzt.

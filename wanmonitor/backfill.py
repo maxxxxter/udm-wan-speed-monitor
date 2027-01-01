@@ -8,7 +8,8 @@ Aus der Antwort werden zwei Teile genutzt (Form geprueft an einer UDM Pro Max mi
 
 ``wan_activity.activity_by_network_group.<Gruppe>.history[]``
     ``timestamp`` (ms, Beginn des Abschnitts), ``avg_rx_rate_bps``, ``avg_tx_rate_bps``, ``avg_latency_ms``,
-    ``avg_packet_loss_pct`` u. a.
+    ``avg_packet_loss_pct`` u. a. Trotz des Namens sind die Raten **Byte** pro Sekunde: Mittel mal Abschnittslaenge
+    ergibt genau ``summary.rx_bytes`` bzw. ``tx_bytes`` (an der echten UDM nachgerechnet). Die App speichert bit/s.
 ``wan_history.wan_history_details[]`` mit ``network_group`` und ``health_history[]``
     ``timestamp`` (ms) und die Merker ``wan_downtime``, ``failover_wan_active``, ``wan2_failover_active``,
     ``packet_loss``, ``high_latency``. Genutzt wird ``wan_downtime``.
@@ -100,7 +101,7 @@ def parse_dashboard(payload: Any, span: float) -> RouterHistory:
             down, up = _number(row.get('avg_rx_rate_bps')), _number(row.get('avg_tx_rate_bps'))
             if ts is None or down is None or up is None:
                 continue
-            points[ts] = RouterPoint(ts, down, up, _number(row.get('avg_latency_ms')), _number(row.get('avg_packet_loss_pct')))
+            points[ts] = RouterPoint(ts, down * 8, up * 8, _number(row.get('avg_latency_ms')), _number(row.get('avg_packet_loss_pct')))
         if points:
             result.points[index] = [points[t] for t in sorted(points)]
             stamps = stamps or sorted(points)

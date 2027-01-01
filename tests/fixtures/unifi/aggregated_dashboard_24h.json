@@ -81,7 +81,10 @@
       "timestamp": 1798755900000
      }
     ],
-    "summary": {}
+    "summary": {
+     "rx_bytes": 2273889600.0,
+     "tx_bytes": 6228869400.0
+    }
    },
    "VPN": {
     "history": [
