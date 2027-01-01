@@ -1,5 +1,25 @@
 # Microsoft-Store-Updates
 
+## Halbautomatik ohne Entra (für das Einzelkonto)
+
+Das Store-Konto ist ein Einzelkonto ohne Entra-Mandanten. Dafür gibt es `tools/store_update.py`. Marc bestätigt zweimal:
+vor der ersten Änderung durch Eintippen der Version und am Ende mit dem eigenen Klick auf „Submit for certification“.
+
+1. In `docs/store/listing.json` die Neuigkeiten (`whats_new`) je Sprache aktualisieren, dann das Release bauen.
+2. Im GitHub-Actions-Lauf des Tags das Artefakt `store-paket` herunterladen.
+3. Einmalig `python -m pip install playwright` ausführen. Benutzt wird das vorhandene Microsoft Edge mit eigenem Profil.
+4. `python tools/store_update.py store-paket.zip` starten und sich im Edge-Fenster selbst anmelden.
+5. Plan lesen und die Version eintippen. Das Skript legt den Entwurf an, lädt das Paket hoch und trägt die Neuigkeiten ein.
+6. Entwurf im Browser ansehen und selbst abschicken.
+
+Bei laufender Zertifizierung oder offenem Entwurf stoppt das Skript, ohne etwas zu ändern. Nach einem Abbruch mittendrin den
+Entwurf ansehen und mit `--weiter` fortsetzen. Bilder, Beschreibung, Preis und Altersfreigabe bleiben unverändert.
+Die Anmeldung liegt in `%LOCALAPPDATA%\RadlerLabs\store-browser`. Den Ordner nicht weitergeben, zum Abmelden löschen.
+
+Nicht gleichzeitig mit der folgenden Vollautomatik benutzen: `STORE_AUTO_SUBMIT` bleibt dafür ausgeschaltet.
+
+## Vollautomatik über Entra (derzeit aus)
+
 Der Job `store` in [Test und Build](../../.github/workflows/build.yml) reicht ein MSIX für
 **UDM WAN Speed Monitor** (9NK6ZGQM899R) zur Zertifizierung ein. Die erste Store-Veröffentlichung
 muss bereits vorliegen. Die letzte veröffentlichte Fassung liefert Texte, Neuigkeiten, Bilder,
@@ -25,7 +45,7 @@ Altersfreigabe und Preis. Änderungen daran separat im Partner Center einplanen.
 ## Einmalige Einrichtung
 
 - [Microsoft-Anleitung](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions)
-  beachten. Den bestehenden Entra-Mandanten im Partner Center unter Kontoeinstellungen →
+  beachten. Einen Entra-Mandanten (für das Einzelkonto gibt es bisher keinen) im Partner Center unter Kontoeinstellungen →
   Mandanten [zuordnen](https://learn.microsoft.com/windows/apps/publish/partner-center/associate-existing-azure-ad-tenant-with-partner-center-account).
   Laut Microsoft reicht für die Zuordnung die Managerrolle im Partner Center.
   Änderungen im Entra-Verzeichnis können zusätzliche Administratorrechte erfordern.
