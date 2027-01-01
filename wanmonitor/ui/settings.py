@@ -427,6 +427,9 @@ class SettingsWindow(tk.Toplevel):
         target = self._var('quality_target')
         self._row(f, _('Ziel'), lambda p: ttk.Combobox(p, textvariable=target, values=['1.1.1.1', '8.8.8.8', '9.9.9.9'], width=18),
                   _('IP-Adresse oder Name. Ohne Adminrechte, über das Windows-Programm ping.'))
+        self._check(f, 'quality_gateway_check', _('Aussetzer im Heimnetz herausrechnen'),
+                    _('Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am '
+                      'WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.'))
         self._check(f, 'alert_loss_enabled', _('Hinweis bei Paketverlust'))
         row = ttk.Frame(f)
         row.pack(anchor='w', padx=(24, 0))
@@ -612,7 +615,7 @@ class SettingsWindow(tk.Toplevel):
         shown = self.app.tray.notify(note.title, note.message)
         url = self.vars['webhook_url'].get().strip()
         if url:
-            send_webhook(url, note)
+            send_webhook(url, note, keep=False)   # ein Test wird nicht nachgesendet
         self.message.configure(text=_('Gesendet.') if shown or url else _('Kein Infobereich verfügbar.'))
 
     def _page_history(self, f) -> None:

@@ -469,5 +469,12 @@
  "Einstellen …": "Configurar …",
  "Mit eingeschaltet: {l}": "Também ativado: {l}",
  "Mit ausgeschaltet: {l}": "Também desativado: {l}",
- "Trage noch die Adresse des Brokers ein.": "Indica também o endereço do broker."
+ "Trage noch die Adresse des Brokers ein.": "Indica também o endereço do broker.",
+ "Heimnetz {l} %": "Rede doméstica {l} %",
+ "Geplanter Speedtest ausgelassen, die Leitung war nicht frei.": "Teste de velocidade agendado ignorado, a linha não estava livre.",
+ "Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …": "O teste de velocidade agendado aguarda até a linha principal voltar a estar ativa …",
+ "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Teste de velocidade agendado ignorado, o UDM acabou de fazer um teste.",
+ "Verspätet zugestellt, ursprünglich um {t}.": "Entregue com atraso, originalmente às {t}.",
+ "Aussetzer im Heimnetz herausrechnen": "Descontar falhas na rede doméstica",
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Se um ping se perder, a app pergunta também ao UDM da tua rede doméstica. Se também não responder, a causa foi o Wi-Fi ou o cabo deste PC e não a linha de internet. Nesse caso não conta como perda de pacotes."
 }

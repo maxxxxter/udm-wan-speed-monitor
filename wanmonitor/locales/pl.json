@@ -469,5 +469,12 @@
  "Einstellen …": "Ustaw …",
  "Mit eingeschaltet: {l}": "Włączono również: {l}",
  "Mit ausgeschaltet: {l}": "Wyłączono również: {l}",
- "Trage noch die Adresse des Brokers ein.": "Podaj jeszcze adres brokera."
+ "Trage noch die Adresse des Brokers ein.": "Podaj jeszcze adres brokera.",
+ "Heimnetz {l} %": "Sieć domowa {l} %",
+ "Geplanter Speedtest ausgelassen, die Leitung war nicht frei.": "Zaplanowany test prędkości pominięty, łącze nie było wolne.",
+ "Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …": "Zaplanowany test prędkości czeka, aż łącze główne znów będzie aktywne …",
+ "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Zaplanowany test prędkości pominięty, UDM właśnie wykonał test.",
+ "Verspätet zugestellt, ursprünglich um {t}.": "Dostarczono z opóźnieniem, pierwotnie o {t}.",
+ "Aussetzer im Heimnetz herausrechnen": "Pomijaj przerwy w sieci domowej",
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Gdy ping zginie, aplikacja pyta też UDM w sieci domowej. Jeśli ona też nie odpowiada, przyczyną było Wi-Fi lub kabel tego komputera, a nie łącze internetowe. Wtedy nie liczy się to jako utrata pakietów."
 }

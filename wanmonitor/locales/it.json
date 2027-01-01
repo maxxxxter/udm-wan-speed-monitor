@@ -469,5 +469,12 @@
  "Einstellen …": "Configura …",
  "Mit eingeschaltet: {l}": "Attivato anche: {l}",
  "Mit ausgeschaltet: {l}": "Disattivato anche: {l}",
- "Trage noch die Adresse des Brokers ein.": "Inserisci anche l’indirizzo del broker."
+ "Trage noch die Adresse des Brokers ein.": "Inserisci anche l’indirizzo del broker.",
+ "Heimnetz {l} %": "Rete di casa {l} %",
+ "Geplanter Speedtest ausgelassen, die Leitung war nicht frei.": "Speed test programmato saltato, la linea non era libera.",
+ "Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …": "Lo speed test programmato attende che la linea principale torni attiva …",
+ "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Speed test programmato saltato, la UDM ha appena eseguito un test.",
+ "Verspätet zugestellt, ursprünglich um {t}.": "Consegnato in ritardo, in origine alle {t}.",
+ "Aussetzer im Heimnetz herausrechnen": "Escludere le interruzioni nella rete di casa",
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Se un ping va perso, l’app interroga anche la UDM nella rete di casa. Se non risponde neanche lei, la causa era il Wi-Fi o il cavo di questo PC e non la linea internet. In quel caso non conta come perdita di pacchetti."
 }

@@ -469,5 +469,12 @@
  "Einstellen …": "設定 …",
  "Mit eingeschaltet: {l}": "同時にオンにしました: {l}",
  "Mit ausgeschaltet: {l}": "同時にオフにしました: {l}",
- "Trage noch die Adresse des Brokers ein.": "ブローカーのアドレスも入力してください。"
+ "Trage noch die Adresse des Brokers ein.": "ブローカーのアドレスも入力してください。",
+ "Heimnetz {l} %": "ホームネットワーク {l} %",
+ "Geplanter Speedtest ausgelassen, die Leitung war nicht frei.": "予定のスピードテストをスキップしました。回線が空いていませんでした。",
+ "Geplanter Speedtest wartet, bis die Hauptleitung wieder aktiv ist …": "予定のスピードテストは、メイン回線が再びアクティブになるまで待機しています …",
+ "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "予定のスピードテストをスキップしました。UDM が直前にテストしたばかりです。",
+ "Verspätet zugestellt, ursprünglich um {t}.": "遅れて配信されました。元の時刻は {t} です。",
+ "Aussetzer im Heimnetz herausrechnen": "ホームネットワーク内の途切れを除外する",
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Ping が失われると、アプリはホームネットワーク内の UDM にも問い合わせます。UDM も応答しない場合、原因はインターネット回線ではなく、この PC の Wi-Fi またはケーブルです。その場合はパケットロスとして数えません。"
 }

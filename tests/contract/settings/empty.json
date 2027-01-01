@@ -43,6 +43,7 @@
     "alert_volume": true,
     "quality_enabled": true,
     "quality_target": "1.1.1.1",
+    "quality_gateway_check": true,
     "alert_loss_enabled": false,
     "alert_loss_pct": 2.0,
     "speedtest_every_hours": 0,
