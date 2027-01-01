@@ -469,5 +469,9 @@
  "Einstellen …": "설정 …",
  "Mit eingeschaltet: {l}": "함께 켜짐: {l}",
  "Mit ausgeschaltet: {l}": "함께 꺼짐: {l}",
- "Trage noch die Adresse des Brokers ein.": "브로커 주소도 입력하세요."
+ "Trage noch die Adresse des Brokers ein.": "브로커 주소도 입력하세요.",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "이중 NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "통신사가 고유한 공인 IPv4 주소를 주지 않고 다른 고객과 함께 나눠 쓰게 합니다(CGNAT). 웹 서핑과 스트리밍은 정상적으로 됩니다. 하지만 IPv4로는 포트 포워딩, 자체 서버, 일부 VPN이 작동하지 않습니다. 해결: IPv6를 쓰거나 통신사에 공인 IPv4 주소를 요청하세요. 무료인 경우가 많습니다.",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDM이 사설 주소를 받고 있습니다. 즉 앞에 공유기가 하나 더 있습니다(예: 통신사 장비). 포트 포워딩을 두 장비 모두에 설정해야 합니다. 더 나은 방법: 통신사 장비를 브리지/모뎀 모드로 바꾸거나 UDM을 DMZ 호스트로 지정하세요."
 }

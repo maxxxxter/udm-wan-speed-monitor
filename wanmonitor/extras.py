@@ -1,6 +1,7 @@
 """Kleine Helfer ohne Oberflaeche: Ampel, DNS-Check, IP- und Geraete-Waechter, Failover-Luecke, Tageszeit-Profil."""
 from __future__ import annotations
 
+import ipaddress
 import os
 import socket
 import statistics
@@ -91,6 +92,26 @@ def dns_check(servers: list[tuple[str, str]], names=DNS_NAMES, rounds: int = 2) 
         result.append((label, server, statistics.median(times) if times else None, failed))
     result.sort(key=lambda r: (r[2] is None, r[2] or 0.0))
     return result
+
+
+# --- Art der WAN-Adresse: echte oeffentliche IP, CGNAT oder Router hinter einem Router ---------------
+_CGNAT = ipaddress.ip_network('100.64.0.0/10')
+
+
+def nat_kind(ip: str) -> str:
+    """``cgnat`` (Adresse aus 100.64.0.0/10, der Anbieter teilt eine IPv4 mit anderen), ``double`` (private Adresse:
+    vor der UDM haengt noch ein Router) oder ``''`` (oeffentlich, leer oder nicht lesbar)."""
+    try:
+        address = ipaddress.ip_address((ip or '').strip().split('/')[0])
+    except ValueError:
+        return ''
+    if address.version != 4:
+        return ''
+    if address in _CGNAT:
+        return 'cgnat'
+    if address.is_private and not address.is_loopback and not address.is_link_local:
+        return 'double'
+    return ''
 
 
 # --- Oeffentliche IP und neue Geraete --------------------------------------------------------------

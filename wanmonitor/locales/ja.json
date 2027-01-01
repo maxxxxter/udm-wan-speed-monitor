@@ -469,5 +469,9 @@
  "Einstellen …": "設定 …",
  "Mit eingeschaltet: {l}": "同時にオンにしました: {l}",
  "Mit ausgeschaltet: {l}": "同時にオフにしました: {l}",
- "Trage noch die Adresse des Brokers ein.": "ブローカーのアドレスも入力してください。"
+ "Trage noch die Adresse des Brokers ein.": "ブローカーのアドレスも入力してください。",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "二重NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "プロバイダーから専用のグローバルIPv4アドレスが割り当てられておらず、他の利用者と共有されています（CGNAT）。閲覧や動画視聴は普通にできますが、IPv4でのポート開放、自宅サーバー、一部のVPNは使えません。対策：IPv6を使うか、プロバイダーにグローバルIPv4アドレスを申し込みます（無料の場合も多い）。",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDMにプライベートアドレスが割り当てられています。つまり前段にもう1台ルーター（例：プロバイダーの機器）があります。ポート開放は両方の機器で設定が必要です。おすすめ：プロバイダーの機器をブリッジ／モデムモードにするか、UDMをDMZ（公開ホスト）に設定します。"
 }

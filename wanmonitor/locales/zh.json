@@ -469,5 +469,9 @@
  "Einstellen …": "設定 …",
  "Mit eingeschaltet: {l}": "同時開啟：{l}",
  "Mit ausgeschaltet: {l}": "同時關閉：{l}",
- "Trage noch die Adresse des Brokers ein.": "請一併填入 Broker 位址。"
+ "Trage noch die Adresse des Brokers ein.": "請一併填入 Broker 位址。",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "雙重 NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "你的網路業者沒有給你專屬的公用 IPv4 位址，而是與其他用戶共用（電信級 NAT，CGNAT）。上網與串流都正常，但透過 IPv4 的連接埠轉送、自架伺服器與部分 VPN 無法使用。解法：改用 IPv6，或向業者申請公用 IPv4 位址，通常免費。",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "UDM 取得的是私有位址，代表前面還有一台路由器，例如業者的設備。連接埠轉送必須在兩台設備上都設定。較好的做法：把業者設備切換為橋接或數據機模式，或將 UDM 設為 DMZ 主機。"
 }

@@ -9,6 +9,7 @@ from unifi_core import Snapshot, WanReading
 
 from .. import LICENSE_LINE, __version__
 from ..config import RANGES, plan_for, wan_name
+from ..extras import nat_kind
 from ..i18n import _, number
 from ..theme import Theme, blend
 from ..winapi import IS_WINDOWS
@@ -66,6 +67,9 @@ class WanCard(tk.Frame):
         self.title.pack(side='left')
         self.isp = tk.Label(head, text='', bg=card, fg=t.color('muted'), anchor='w')
         self.isp.pack(side='left', padx=(8, 0))
+        self.nat = tk.Label(head, text='', bg=card, fg=t.color('warning'), anchor='w', cursor='hand2')
+        self.nat_kind = ''
+        self.nat.bind('<Button-1>', lambda _e: self._explain_nat())
         self.chip = tk.Label(head, text='', bg=card, fg=t.color('muted'), padx=6)
         self.chip.pack(side='right')
 
@@ -126,11 +130,35 @@ class WanCard(tk.Frame):
         big = max(10, int(min(26 * scale, card_width / 23) * t.number_scale))
         self.title.configure(font=(t.font, base + 1, 'bold'))
         self.isp.configure(font=(t.font, base - 1))
+        self.nat.configure(font=(t.font, base - 1, 'bold'))
         self.chip.configure(font=(t.font, base - 1, 'bold'))
         self.down.configure(font=(t.font, big, 'bold'))
         self.up.configure(font=(t.font, big, 'bold'))
         for label in (self.down_util, self.up_util, self.ping, self.peaks, self.extra):
             label.configure(font=(t.font, base - 1))
+
+    def _show_nat(self, kind: str) -> None:
+        if kind == self.nat_kind:
+            return
+        self.nat_kind = kind
+        if kind:
+            self.nat.configure(text=_('CGNAT') if kind == 'cgnat' else _('Doppel-NAT'))
+            self.nat.pack(side='left', padx=(6, 0), after=self.isp)
+        else:
+            self.nat.pack_forget()
+
+    def _explain_nat(self) -> None:
+        from tkinter import messagebox
+        if self.nat_kind == 'cgnat':
+            text = _('Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden '
+                     '(Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche '
+                     'VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche '
+                     'IPv4-Adresse anfragen, oft kostenlos.')
+        else:
+            text = _('Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät '
+                     'des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät '
+                     'des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.')
+        messagebox.showinfo(self.nat.cget('text'), text, parent=self)
 
     def update_reading(self, reading: WanReading | None) -> None:
         t = self.window.theme
@@ -147,6 +175,7 @@ class WanCard(tk.Frame):
         self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_bps, units)}')
         self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_bps, units)}')
         self.isp.configure(text=reading.isp)
+        self._show_nat(nat_kind(reading.ip))
         if reading.online is False:
             chip, color = _('offline'), t.color('error')
         elif reading.active:

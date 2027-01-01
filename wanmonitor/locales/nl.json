@@ -469,5 +469,9 @@
  "Einstellen …": "Instellen …",
  "Mit eingeschaltet: {l}": "Ook ingeschakeld: {l}",
  "Mit ausgeschaltet: {l}": "Ook uitgeschakeld: {l}",
- "Trage noch die Adresse des Brokers ein.": "Vul ook het adres van de broker in."
+ "Trage noch die Adresse des Brokers ein.": "Vul ook het adres van de broker in.",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "Dubbele NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "Je provider geeft je geen eigen publiek IPv4-adres, maar deelt er één met andere klanten (CGNAT). Surfen en streamen werken normaal. Port forwarding, eigen servers en sommige VPN's werken via IPv4 echter niet. Oplossing: IPv6 gebruiken of bij je provider een publiek IPv4-adres aanvragen, vaak gratis.",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "De UDM krijgt een privéadres, dus er zit nog een router vóór, bijvoorbeeld het modem van de provider. Port forwarding moet dan op beide apparaten worden ingesteld. Beter: het apparaat van de provider in bridge- of modemmodus zetten, of de UDM als exposed host instellen."
 }

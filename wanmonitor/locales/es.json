@@ -469,5 +469,9 @@
  "Einstellen …": "Configurar …",
  "Mit eingeschaltet: {l}": "También activado: {l}",
  "Mit ausgeschaltet: {l}": "También desactivado: {l}",
- "Trage noch die Adresse des Brokers ein.": "Introduce también la dirección del bróker."
+ "Trage noch die Adresse des Brokers ein.": "Introduce también la dirección del bróker.",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "Doble NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "Tu proveedor no te da una dirección IPv4 pública propia, sino que la comparte con otros clientes (CGNAT). Navegar y ver vídeos funciona con normalidad. Pero la redirección de puertos, los servidores propios y algunas VPN no funcionan por IPv4. Solución: usar IPv6 o pedir al proveedor una IPv4 pública, a menudo gratis.",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "La UDM recibe una dirección privada, así que delante hay otro router, por ejemplo el equipo del proveedor. La redirección de puertos debe configurarse en ambos equipos. Mejor: poner el equipo del proveedor en modo puente o módem, o configurar la UDM como host expuesto."
 }
