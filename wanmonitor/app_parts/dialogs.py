@@ -99,6 +99,8 @@ class DialogsMixin:
             set_autostart(bool(self.config['autostart']))
         self.root.attributes('-topmost', bool(self.config['always_on_top']))
         self._apply_main_desktop()   # auch nach Import: Keeper und Taskleisten-Eintrag passend
+        if bool(self.config.get('taskbar_widget')) != (self.taskbar is not None):
+            self.toggle_taskbar()    # Haken in den Einstellungen wirkt sofort, nicht erst nach Neustart
         if self.history is None and self.config['history_enabled']:
             try:
                 self.history = open_history(':memory:' if self.demo else paths.history_path(), self.config['history_days'])

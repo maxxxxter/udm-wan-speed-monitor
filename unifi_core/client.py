@@ -203,6 +203,7 @@ class UdmClient:
             self.ssl_context = ssl.create_default_context()
             self.ssl_context.check_hostname = False
             self.ssl_context.verify_mode = ssl.CERT_NONE
+        self.ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
         self.cookies = http.cookiejar.CookieJar()
         self.opener = request.build_opener(request.HTTPCookieProcessor(self.cookies), _PinningHandler(self), _SafeRedirects())
 

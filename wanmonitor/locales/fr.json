@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Première connexion à {r}.\n\nEmpreinte du certificat (SHA-256) :\n{fp}\n\nComparez-la au certificat de l’interface UniFi (dans le navigateur, via l’icône du cadenas). L’application n’envoie les identifiants qu’après votre confirmation.\n\nFaire confiance à ce certificat ?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "Aucune connexion n’est établie en mode démo.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Sera affiché pour confirmation à la prochaine connexion.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificat non confirmé, aucun identifiant envoyé."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificat non confirmé, aucun identifiant envoyé.",
+ "Module": "Modules",
+ "Leitung Plus": "Ligne Plus",
+ "Heimnetz": "Réseau domestique",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Qualité, historique et rapports pour ta ligne internet.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Montre quels appareils de ton réseau se font remarquer.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "Toutes les fonctions supplémentaires en un coup d’œil. Active ce dont tu as besoin.",
+ "{n} von {m} an": "{n} sur {m} activées",
+ "Einstellen …": "Configurer …",
+ "Mit eingeschaltet: {l}": "Également activé : {l}",
+ "Mit ausgeschaltet: {l}": "Également désactivé : {l}",
+ "Trage noch die Adresse des Brokers ein.": "Indique aussi l’adresse du broker."
 }

@@ -133,6 +133,15 @@ class DeviceWatcher:
 
 
 # --- Failover: wie lange war das Internet weg? -----------------------------------------------------
+def sum_by_name(clients, amount) -> dict[str, float]:
+    """Werte je angezeigtem Geraetenamen addieren. Zwei Geraete mit gleichem Namen (z. B. zweimal "iPhone")
+    duerfen sich nicht gegenseitig ueberschreiben, sonst fehlt der Verbrauch des einen."""
+    totals: dict[str, float] = defaultdict(float)
+    for client in clients:
+        totals[str(client.get('name') or client.get('mac') or '?')] += amount(client)
+    return dict(totals)
+
+
 def failover_gap(samples: list[tuple[float, float | None]], at: float, before: float = 180.0, after: float = 60.0) -> float | None:
     """Laengste Folge verlorener Pings rund um die Umschaltung, in Sekunden. None ohne Messwerte."""
     window = [(ts, rtt) for ts, rtt in samples if at - before <= ts <= at + after]

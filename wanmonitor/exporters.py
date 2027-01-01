@@ -238,7 +238,9 @@ class MqttPublisher:
                     sock = socket.create_connection((self.host, self.port), timeout=10)
                     if self.tls:
                         import ssl
-                        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
+                        ctx = ssl.create_default_context()
+                        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+                        sock = ctx.wrap_socket(sock, server_hostname=self.host)
                     sock.sendall(connect_packet(f'udm-wan-{socket.gethostname()}'[:23], self.username, self.password,
                                                 will=(f'{self.prefix}/status', 'offline')))
                     ack = recv_exact(sock, 4)

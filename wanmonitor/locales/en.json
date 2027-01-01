@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "First connection to {r}.\n\nCertificate fingerprint (SHA-256):\n{fp}\n\nCompare it with the certificate of the UniFi web interface (in your browser via the padlock icon). The app only sends credentials after you confirm.\n\nTrust this certificate?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "No connection is made in demo mode.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Will be shown for confirmation on the next connection.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificate not confirmed, no credentials sent."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificate not confirmed, no credentials sent.",
+ "Module": "Modules",
+ "Leitung Plus": "Line Plus",
+ "Heimnetz": "Home network",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Quality, history and reports for your internet line.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Shows which devices on your network stand out.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "All extra features at a glance. Turn on what you need.",
+ "{n} von {m} an": "{n} of {m} on",
+ "Einstellen …": "Configure …",
+ "Mit eingeschaltet: {l}": "Also turned on: {l}",
+ "Mit ausgeschaltet: {l}": "Also turned off: {l}",
+ "Trage noch die Adresse des Brokers ein.": "Please enter the broker address as well."
 }

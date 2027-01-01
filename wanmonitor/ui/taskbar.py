@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from ..i18n import _
 from ..winapi import hide_from_taskbar, taskbar_rect
-from .widgets import ARROW_DOWN, ARROW_UP, format_rate
+from .widgets import ARROW_DOWN, ARROW_UP, format_rate, popup_menu
 
 if TYPE_CHECKING:
     from ..app import App
@@ -105,7 +105,7 @@ class TaskbarWidget(tk.Toplevel):
         self.app.save_config()
 
     def _menu(self, event) -> None:
-        menu = tk.Menu(self, tearoff=False)
+        menu = popup_menu(self, self)
         menu.add_command(label=_('Fenster zeigen'), command=self.app.restore)
         menu.add_command(label=_('Position zurücksetzen'), command=self._reset)
         menu.add_command(label=_('Taskleisten-Anzeige aus'), command=self.app.toggle_taskbar)

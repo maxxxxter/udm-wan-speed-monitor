@@ -6,6 +6,7 @@ import statistics
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
+from datetime import time as dtime
 
 from . import APP_NAME, __version__
 from .extras import weekly_profile, worst_hours
@@ -48,9 +49,34 @@ class Week:
         return ' · '.join(parts)
 
 
-def build(history, config: dict, wans: list[int], label, now: float | None = None) -> Week:
-    until = now or time.time()
-    since = until - 7 * 86400
+def midnight(ts: float) -> float:
+    """Beginn des Kalendertags (Ortszeit), in den `ts` faellt."""
+    return datetime.combine(datetime.fromtimestamp(ts).date(), dtime.min).timestamp()
+
+
+def auto_period(last: float, now: float) -> tuple[float, float] | None:
+    """Zeitraum fuer den automatischen Bericht: vom Ende des vorigen Berichts bis heute 0 Uhr, also nur
+    abgeschlossene Tage. Faellig, sobald seit dem vorigen Ende sieben Kalendertage um sind. War die App
+    laenger aus, wird der naechste Bericht entsprechend laenger; so schliessen die Berichte lueckenlos an."""
+    until = midnight(now)
+    if (datetime.fromtimestamp(until).date() - datetime.fromtimestamp(last).date()).days < 7:
+        return None
+    return last, until
+
+
+def build(history, config: dict, wans: list[int], label, now: float | None = None,
+          period: tuple[float, float] | None = None) -> Week:
+    """Bericht fuer `period` (automatisch, siehe auto_period) oder, von Hand, fuer heute und die sechs Tage davor
+    ab 0 Uhr. Das Volumen gibt es nur je Kalendertag, darum beginnen die Zeitraeume an Tagesgrenzen."""
+    if period is not None:
+        since, until = period
+    else:
+        until = now or time.time()
+        since = midnight(until) - 6 * 86400
+        since = midnight(since + 12 * 3600)   # Zeitumstellung: sicher auf 0 Uhr des richtigen Tages
+    first_day = datetime.fromtimestamp(since).date()
+    last_day = datetime.fromtimestamp(until - 1).date()
+    days = max(1, (last_day - first_day).days + 1)
     week = Week(since, until)
     events = history.events(since, until)
     tests = history.speedtests(since, until)
@@ -58,17 +84,17 @@ def build(history, config: dict, wans: list[int], label, now: float | None = Non
         outages = [e for e in events if e.wan == wan and e.kind == 'offline']
         mine = [t for t in tests if t['wan'] == wan]
         down = [max(float(t['down']), float(t.get('line_down') or 0)) for t in mine]
-        volume = sum(d + u for _day, d, u in history.daily_volume(wan, 7))
+        volume = sum(d + u for _day, d, u in history.daily_volume(wan, days, last_day))
         plan = float(config.get('plans', {}).get(str(wan), {}).get('down') or 0)
         week.wans.append(WanWeek(label(wan), history.availability(wan, since, until), len(outages),
                                  max((e.duration or 0 for e in outages), default=0.0), volume, len(mine),
                                  statistics.fmean(down) if down else None, plan))
-    quality = history.quality_series(since)
+    quality = history.quality_series(since, until)
     rtts = [r[1] for r in quality if r[1] is not None]
     jit = [r[2] for r in quality if r[2] is not None]
     if rtts:
         week.rtt, week.jitter, week.loss = statistics.fmean(rtts), (statistics.fmean(jit) if jit else None), statistics.fmean(r[3] for r in quality)
-    week.consumers = history.top_consumers(since)
+    week.consumers = history.top_consumers(since, until=until)
     week.busy = worst_hours(weekly_profile([(r[0], r[1]) for r in quality]))
     return week
 
@@ -88,12 +114,12 @@ def render_html(week: Week) -> str:
                f'Paketverlust Ø <b>{number(week.loss or 0, 2)} %</b></p>')
     busy = ''.join(f'<li>{_(DAY_KEYS[d])} {h:02d}–{(h + 1) % 24:02d} Uhr: Ping Ø {v:.0f} ms</li>' for d, h, v in week.busy)
     consumers = ''.join(f'<tr><td>{esc(n)}</td><td>{format_bytes(b)}</td></tr>' for n, b in week.consumers)
-    return f'''<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Wochenbericht {day(week.until)}</title>
+    return f'''<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Wochenbericht {day(week.until - 1)}</title>
 <style>body{{font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1b2430;max-width:860px;margin:32px auto;padding:0 20px}}
 h1{{font-size:22px;margin:0}}h2{{font-size:17px;margin-top:26px}}table{{border-collapse:collapse;width:100%}}
 th,td{{text-align:left;padding:6px 8px;border-bottom:1px solid #dde3eb;font-variant-numeric:tabular-nums}}th{{background:#f3f6fa}}
 small{{color:#6b7787}}</style></head><body>
-<h1>Wochenbericht</h1><small>{day(week.since)} bis {day(week.until)} · {esc(APP_NAME)} {__version__}</small>
+<h1>Wochenbericht</h1><small>{day(week.since)} bis {day(week.until - 1)} · {esc(APP_NAME)} {__version__}</small>
 <h2>Leitungen</h2><table><tr><th>Leitung</th><th>Verfügbar</th><th>Ausfälle</th><th>Längster</th><th>Datenmenge</th>
 <th>Speedtests</th><th>Download Ø</th></tr>{rows}</table>
 <h2>Qualität</h2>{quality}

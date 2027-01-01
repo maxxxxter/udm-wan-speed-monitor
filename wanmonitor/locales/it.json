@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "Prima connessione a {r}.\n\nImpronta del certificato (SHA-256):\n{fp}\n\nConfrontala con il certificato dell’interfaccia UniFi (nel browser tramite l’icona del lucchetto). L’app invia le credenziali solo dopo la tua conferma.\n\nFidarsi di questo certificato?",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "In modalità demo non viene stabilita alcuna connessione.",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "Verrà mostrato per conferma alla prossima connessione.",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificato non confermato, nessuna credenziale inviata."
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "Certificato non confermato, nessuna credenziale inviata.",
+ "Module": "Moduli",
+ "Leitung Plus": "Linea Plus",
+ "Heimnetz": "Rete domestica",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "Qualità, cronologia e report per la tua linea internet.",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "Mostra quali dispositivi della tua rete si fanno notare.",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "Tutte le funzioni aggiuntive a colpo d’occhio. Attiva ciò che ti serve.",
+ "{n} von {m} an": "{n} di {m} attive",
+ "Einstellen …": "Configura …",
+ "Mit eingeschaltet: {l}": "Attivato anche: {l}",
+ "Mit ausgeschaltet: {l}": "Disattivato anche: {l}",
+ "Trage noch die Adresse des Brokers ein.": "Inserisci anche l’indirizzo del broker."
 }

@@ -458,5 +458,16 @@
  "Erstes Verbinden mit {r}.\n\nFingerabdruck des Zertifikats (SHA-256):\n{fp}\n\nVergleiche ihn mit dem Zertifikat der UniFi-Oberfläche (im Browser über das Schloss-Symbol). Erst nach deiner Bestätigung sendet die App Zugangsdaten.\n\nDiesem Zertifikat vertrauen?": "{r} への初回接続です。\n\n証明書のフィンガープリント (SHA-256):\n{fp}\n\nUniFi の Web 画面の証明書 (ブラウザーの鍵アイコン) と照合してください。確認後にのみアプリは認証情報を送信します。\n\nこの証明書を信頼しますか？",
  "Im Demo-Modus wird keine Verbindung aufgebaut.": "デモモードでは接続しません。",
  "Wird beim nächsten Verbinden zur Bestätigung angezeigt.": "次回接続時に確認のため表示されます。",
- "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "証明書が確認されなかったため、認証情報は送信していません。"
+ "Zertifikat nicht bestätigt, keine Zugangsdaten gesendet.": "証明書が確認されなかったため、認証情報は送信していません。",
+ "Module": "モジュール",
+ "Leitung Plus": "回線プラス",
+ "Heimnetz": "ホームネットワーク",
+ "Qualität, Verlauf und Berichte für deine Internetleitung.": "インターネット回線の品質、履歴、レポート。",
+ "Zeigt, welche Geräte in deinem Netz auffallen.": "ネットワーク内で目立つ機器を表示します。",
+ "Alle Zusatzfunktionen auf einen Blick. Schalte ein, was du brauchst.": "追加機能を一覧で確認できます。必要なものをオンにしてください。",
+ "{n} von {m} an": "{m} 件中 {n} 件オン",
+ "Einstellen …": "設定 …",
+ "Mit eingeschaltet: {l}": "同時にオンにしました: {l}",
+ "Mit ausgeschaltet: {l}": "同時にオフにしました: {l}",
+ "Trage noch die Adresse des Brokers ein.": "ブローカーのアドレスも入力してください。"
 }
