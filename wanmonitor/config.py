@@ -36,7 +36,7 @@ DEFAULTS: dict[str, Any] = {
     # Datenvolumen: Limit in GB je WAN, Stichtag des Abrechnungszeitraums
     'volume_limits': {}, 'billing_day': 1, 'alert_volume': True,
     # Leitungsqualitaet (eigener Ping) und Speedtests
-    'quality_enabled': True, 'quality_target': '1.1.1.1', 'alert_loss_enabled': False, 'alert_loss_pct': 2.0,
+    'quality_enabled': True, 'quality_target': '1.1.1.1', 'quality_gateway_check': True, 'alert_loss_enabled': False, 'alert_loss_pct': 2.0,
     'speedtest_every_hours': 0,
     'brake_enabled': False, 'brake_rule': 'Speedtest-Bremse', 'brake_active': False,
     'brake_active_rule': '',

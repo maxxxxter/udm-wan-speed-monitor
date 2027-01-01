@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from typing import Any
 from collections.abc import Callable
 from pathlib import Path
 
@@ -24,6 +25,28 @@ log = logging.getLogger('wanmon')
 # eine Sperre fuer die Marke der Speedtest-Bremse ueber alle Monitore (es gibt eine Marke je Datenordner,
 # und die Einzelinstanz-Sperre sorgt fuer einen Prozess je Datenordner)
 _MARKER_LOCK = threading.Lock()
+
+
+def speedtest_time(value: Any) -> float:
+    """Zeitpunkt des letzten UDM-Speedtests in Sekunden seit 1970 (UniFi liefert Sekunden oder Millisekunden)."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return number / 1000 if number > 1e11 else number
+
+
+def recent_speedtest(client: Any, min_age: float, now: float | None = None) -> bool:
+    """Lief an der UDM in den letzten ``min_age`` Sekunden schon ein Speedtest, egal wer ihn gestartet hat?
+    Kann die UDM das nicht sagen, gilt: nein (lieber einmal zu viel testen als nie)."""
+    try:
+        status = client.speedtest_status()
+    except (UdmError, OSError, ValueError, AttributeError):
+        return False
+    if status.get('running'):
+        return True
+    last = speedtest_time(status.get('timestamp'))
+    return bool(last) and (now or time.time()) - last < min_age
 
 
 @dataclass(slots=True)
@@ -212,7 +235,12 @@ class Monitor:
                         self.brake_owned = True
                         self._brake(client, False)
                         continue
-                    if command == 'speedtest':
+                    if command == 'speedtest' or command.startswith('speedtest:'):
+                        min_age = float(command.split(':', 1)[1] or 0) if ':' in command else 0.0
+                        if min_age > 0 and recent_speedtest(client, min_age):
+                            # geplanter Test, aber ein anderes Geraet hat gerade getestet (oder testet noch)
+                            self.results.put(('speedtest', {'running': False, 'skipped': True}))
+                            continue
                         if self.brake_rule:
                             with self._brake_lock:
                                 self._brake_busy = True

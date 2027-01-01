@@ -70,6 +70,7 @@ Jede Fassung **muss** beim Lesen genau so normalisieren (Fälle `settings/empty`
 | `alert_volume` | bool | `true` |  |
 | `quality_enabled` | bool | `true` |  |
 | `quality_target` | text | `"1.1.1.1"` |  |
+| `quality_gateway_check` | bool | `true` | Verlorene Pings gegen die UDM im Heimnetz gegenprüfen |
 | `alert_loss_enabled` | bool | `false` |  |
 | `alert_loss_pct` | float | `2.0` | 0.1 bis 100 |
 | `speedtest_every_hours` | int | `0` | 0 bis 24 |

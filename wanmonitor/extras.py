@@ -199,3 +199,30 @@ def worst_hours(profile: list[list[float | None]], count: int = 3) -> list[tuple
     cells = [(d, h, v) for d, row in enumerate(profile) for h, v in enumerate(row) if v is not None]
     cells.sort(key=lambda c: c[2], reverse=True)
     return cells[:count]
+
+
+AUTO_SPEEDTEST_PATIENCE = 2 * 3600   # so lange wartet ein geplanter Test auf eine freie Hauptleitung
+
+
+def gateway_address(host: str) -> str:
+    """Adresse der UDM aus der Router-Adresse (``https://192.168.1.1:443`` -> ``192.168.1.1``) fuer den
+    Vergleichs-Ping. Leer, wenn keine Adresse eingetragen ist."""
+    from urllib.parse import urlsplit
+    text = (host or '').strip()
+    if not text:
+        return ''
+    try:
+        return urlsplit(text if '://' in text else 'https://' + text).hostname or ''
+    except ValueError:
+        return ''
+
+
+def auto_speedtest_block(snapshot, busy: bool) -> str | None:
+    """Warum ein geplanter Speedtest jetzt nicht starten soll: ``backup`` (die Ersatzleitung traegt den Verkehr),
+    ``busy`` (fremder Verkehr) oder ``unknown`` (noch keine Werte). None = starten."""
+    if snapshot is None or not snapshot.readings:
+        return 'unknown'
+    primary = min(r.index for r in snapshot.readings)
+    if (snapshot.active_index or primary) != primary:
+        return 'backup'
+    return 'busy' if busy else None

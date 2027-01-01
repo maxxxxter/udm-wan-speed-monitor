@@ -442,7 +442,7 @@ def test_pinger_quality_uses_time_window():
 
     pinger = Pinger(window=60)
     now = time.time()
-    pinger.samples.extend([(now - 300, None)] * 50 + [(now - 5, 10.0), (now - 1, 12.0)])
+    pinger.samples.extend([(now - 300, None, False)] * 50 + [(now - 5, 10.0, False), (now - 1, 12.0, False)])
     q = pinger.quality()
     assert q.samples == 2 and q.loss_pct == 0.0
 

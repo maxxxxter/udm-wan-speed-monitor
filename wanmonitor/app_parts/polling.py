@@ -549,6 +549,11 @@ class PollingMixin:
         if status.get('running'):
             self.status(_('Speedtest läuft …'), 'warning', hold=60)
             return
+        if status.get('skipped'):
+            # geplanter Test entfaellt: ein anderes Geraet hat gerade getestet
+            self.speedtest_started = 0.0
+            self.status(_('Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.'), 'muted', hold=10)
+            return
         down, up = status.get('down_mbps'), status.get('up_mbps')
         if down is None:
             # fehlgeschlagen oder ohne Ergebnis: Sperre aufheben, sonst bleibt der Speedtest bis zum Neustart blockiert

@@ -67,7 +67,9 @@ class DialogsMixin:
         self.restore()
         self.stats_window = StatsWindow(self)
 
-    def start_speedtest(self, ask: bool = True) -> None:
+    def start_speedtest(self, ask: bool = True, min_age: float = 0.0) -> None:
+        """``min_age`` > 0 (geplanter Test): nur testen, wenn der letzte Test der UDM, egal von welchem Geraet,
+        aelter ist als so viele Sekunden. Das prueft der Abfrage-Thread an der UDM."""
         if self.monitor is None or self.speedtest_started:
             return
         if ask and self.line_busy(0.10):
@@ -77,7 +79,7 @@ class DialogsMixin:
                 m=f'{self.current_load() / 1e6:.0f}', w=f' ({others})' if others else '')
             if not messagebox.askyesno(APP_NAME, text, parent=self.root):
                 return
-        self.monitor.request('speedtest')
+        self.monitor.request(f'speedtest:{int(min_age)}' if min_age > 0 else 'speedtest')
         self.speedtest_started = time.time()
         self.speedtest_load = {'before': self.current_load(), 'others': 0.0, 'wan_down': 0.0, 'wan_up': 0.0}
         self.speedtest_others: dict[str, float] = {}
