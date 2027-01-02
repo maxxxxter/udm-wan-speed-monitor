@@ -5,6 +5,7 @@ import random
 import tkinter as tk
 from collections.abc import Sequence
 
+from ..history import split_at_gaps
 from ..theme import Theme, blend
 from .widgets import format_rate, round_rect
 
@@ -72,9 +73,11 @@ class Chart(tk.Canvas):
         y_of = lambda v: pad_top + inner_h - min(1.0, v / top) * inner_h  # noqa: E731
         lw = max(1.0, t.line_width)
 
+        # Luecken (PC aus, Router weg) nicht mit einer Linie ueberbruecken: je zusammenhaengendem Stueck zeichnen
+        pieces = split_at_gaps(self.points)
         if self.kind == 'ping':
-            coords = [(x_of(p[0]), y_of(p[3])) for p in self.points if p[3] is not None]
-            self._line(coords, t.color('ping'), lw * 0.8)
+            for piece in split_at_gaps([p for p in self.points if p[3] is not None]):
+                self._line([(x_of(p[0]), y_of(p[3])) for p in piece], t.color('ping'), lw * 0.8)
             if t.show_axis and self.axis and values:
                 self._label(f'{max(values):.0f} ms max', w)
             return
@@ -88,13 +91,16 @@ class Chart(tk.Canvas):
                 self.create_rectangle(x - slot * 0.42, y, x + slot * 0.08, h, fill=t.color('down'), outline='')
                 self.create_rectangle(x + slot * 0.08, yu, x + slot * 0.42, h, fill=t.color('up'), outline='')
         else:
-            if style == 'area' and len(down) > 1:
-                fill = blend(t.color('down'), t.color('graph_bg'), 0.28)
-                self.create_polygon([down[0][0], h] + [c for xy in down for c in xy] + [down[-1][0], h], fill=fill, outline='')
-                fill_up = blend(t.color('up'), t.color('graph_bg'), 0.18)
-                self.create_polygon([up[0][0], h] + [c for xy in up for c in xy] + [up[-1][0], h], fill=fill_up, outline='')
-            self._line(up, t.color('up'), lw)
-            self._line(down, t.color('down'), lw)
+            for piece in pieces:
+                down = [(x_of(p[0]), y_of(p[1])) for p in piece]
+                up = [(x_of(p[0]), y_of(p[2])) for p in piece]
+                if style == 'area' and len(down) > 1:
+                    fill = blend(t.color('down'), t.color('graph_bg'), 0.28)
+                    self.create_polygon([down[0][0], h] + [c for xy in down for c in xy] + [down[-1][0], h], fill=fill, outline='')
+                    fill_up = blend(t.color('up'), t.color('graph_bg'), 0.18)
+                    self.create_polygon([up[0][0], h] + [c for xy in up for c in xy] + [up[-1][0], h], fill=fill_up, outline='')
+                self._line(up, t.color('up'), lw)
+                self._line(down, t.color('down'), lw)
         if t.show_plan_line:
             for plan, color in ((self.plan_down, t.color('plan')), (self.plan_up, blend(t.color('plan'), t.color('graph_bg'), 0.55))):
                 if plan:

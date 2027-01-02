@@ -13,6 +13,7 @@ from typing import Any
 
 from .. import APP_NAME, config as cfg, paths
 from ..alerts import Notification, flush_webhooks
+from ..history import gap_limit
 from ..quality import Pinger
 from ..shaping import baseline, diagnose
 from ..extras import (AUTO_SPEEDTEST_PATIENCE, auto_speedtest_block, call_light, failover_gap, gateway_address, loss_alert_due,
@@ -305,6 +306,9 @@ class FeaturesMixin:
         """Im Akkubetrieb oder bei verstecktem Fenster seltener abfragen und den Ping drosseln."""
         hidden = self.root.state() in ('withdrawn', 'iconic') and self.mini is None and self.taskbar is None
         saving = bool(self.config['power_saver']) and (winapi.on_battery() or hidden)
+        if self.history is not None:
+            # Lueckengrenze des Verlaufs folgt dem Takt: drei Abfragen, im Stromsparmodus vier Mal so lang
+            self.history.max_gap = gap_limit(float(self.config['poll_seconds']) * (4 if saving else 1))
         if saving == self.power_saving:
             return
         self.power_saving = saving

@@ -256,3 +256,44 @@ def test_monitor_skips_planned_test_after_recent_udm_test():
             break
     assert calls == []
     assert ('speedtest', {'running': False, 'skipped': True}) in results
+
+
+# --- Codex B6: Volumen nach Luecken, B23: Luecken im Diagramm ----------------------------------------
+def _snap(ts, down):
+    from unifi_core.model import Snapshot, WanReading
+    return Snapshot(timestamp=ts, readings=[WanReading(index=1, down_bps=down, up_bps=0.0, online=True)])
+
+
+def test_long_gap_adds_no_invented_volume():
+    from wanmonitor.history import History
+    history = History(':memory:')
+    history.max_gap = 30
+    t = 1_800_000_000.0
+    history.add(_snap(t, 1e9))
+    history.add(_snap(t + 2, 1e9))      # 2 s beobachtet: 250 MB
+    history.add(_snap(t + 122, 1e9))    # 120 s Pause: nicht hochrechnen
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(1e9 * 2 / 8)
+
+
+def test_power_saver_interval_keeps_volume():
+    from wanmonitor.history import History, gap_limit
+    history = History(':memory:')
+    history.max_gap = gap_limit(60 * 4)   # langer Takt im Stromsparmodus
+    t = 1_800_000_000.0
+    for i in range(4):
+        history.add(_snap(t + i * 240, 8e6))   # 1 MB/s, alle 240 s
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(8e6 * 720 / 8)
+    assert gap_limit(2) == 30 and gap_limit(60) == 180
+
+
+def test_split_at_gaps():
+    from wanmonitor.history import split_at_gaps
+    points = [(t, 1, 1, None) for t in (0, 10, 20, 30, 400, 410, 420)]
+    parts = split_at_gaps(points)
+    assert [len(p) for p in parts] == [4, 3]
+    assert split_at_gaps([]) == [] and split_at_gaps(points[:2]) == [points[:2]]
+    assert len(split_at_gaps([(t, 1) for t in range(0, 100, 10)])) == 1
