@@ -7,6 +7,11 @@ Kriterien (je Richtung, Werte aus dem Vertrag):
   1. Maximal: an mindestens 2 Messtagen jeweils einmal 90 % der maximalen Geschwindigkeit erreicht
   2. Normal: in mindestens 90 % der Messungen die normalerweise verfuegbare Geschwindigkeit erreicht
   3. Minimal: an hoechstens einem Messtag die minimale Geschwindigkeit unterschritten
+
+Der Bericht zeigt beide Werte: den reinen Speedtest und den um fremden Verkehr bereinigten Wert (Spitze am
+WAN-Anschluss waehrend des Tests). Der bereinigte Wert kann zu hoch liegen, wenn fremder Verkehr und Test sich
+nicht einfach addieren; der reine Speedtest zu niedrig, wenn andere Geraete die Leitung belegt haben. Das Urteil
+nennt deshalb getrennt, ob eine Abweichung in beiden oder nur im reinen Speedtest auftritt.
 """
 from __future__ import annotations
 
@@ -35,15 +40,40 @@ class DirectionResult:
         return any(c.passed is False for c in self.criteria)
 
 
-def line_value(test: dict, direction: str) -> float:
-    """Bereinigter Wert: Kapazitaet der ganzen Leitung (Speedtest plus fremder Verkehr), sonst das Speedtest-Ergebnis."""
-    return max(float(test.get(direction) or 0), float(test.get(f'line_{direction}') or 0))
+def line_value(test: dict, direction: str, corrected: bool = True) -> float:
+    """Bereinigter Wert: Kapazitaet der ganzen Leitung (Speedtest plus fremder Verkehr), sonst das Speedtest-Ergebnis.
+    ``corrected=False``: nur das Ergebnis des Speedtests."""
+    measured = float(test.get(direction) or 0)
+    return max(measured, float(test.get(f'line_{direction}') or 0)) if corrected else measured
 
 
-def evaluate(tests: list[dict], plan: dict, direction: str) -> DirectionResult:
-    """``tests``: Speedtests mit ``time`` und ``down``/``up`` in Mbit/s. ``plan``: down, down_normal, down_min, up, ..."""
+def has_targets(plan: dict, direction: str) -> bool:
+    """Ist fuer diese Richtung mindestens ein Vertragswert eingetragen?"""
+    return any(plan.get(key) for key in (direction, f'{direction}_normal', f'{direction}_min'))
+
+
+def verdict(plan: dict, direction: str, measured: DirectionResult, corrected: DirectionResult | None) -> tuple[str, str]:
+    """(Klasse, Text) des Urteils. Ohne Vertragswerte keine Entwarnung; bereinigt und unbereinigt getrennt."""
+    if not has_targets(plan, direction):
+        return 'na', 'Nicht prüfbar: keine Vertragswerte eingetragen (Einstellungen › Tarif).'
+    if all(c.passed is None for c in measured.criteria):
+        return 'na', 'Noch nicht prüfbar: zu wenige Speedtests oder Messtage.'
+    if corrected is None or corrected.deviation == measured.deviation:
+        if measured.deviation:
+            return 'bad', 'Abweichung wahrscheinlich. Eine offizielle Messung mit breitbandmessung.de lohnt sich.'
+        return 'ok', 'Keine Abweichung erkennbar.'
+    if measured.deviation:
+        return 'warn', ('Abweichung nur im reinen Speedtest. Während der Tests lief Verkehr anderer Geräte; ob die Leitung '
+                        'wirklich zu langsam ist, zeigt eine offizielle Messung, bei der die anderen Geräte pausieren.')
+    return 'warn', 'Abweichung nur im bereinigten Wert. Bitte die einzelnen Messungen unten prüfen.'
+
+
+def evaluate(tests: list[dict], plan: dict, direction: str, corrected: bool = True) -> DirectionResult:
+    """``tests``: Speedtests mit ``time`` und ``down``/``up`` in Mbit/s. ``plan``: down, down_normal, down_min, up, ...
+    ``corrected=False`` wertet nur das Ergebnis des Speedtests, ohne die Spitze am WAN-Anschluss."""
     result = DirectionResult(direction)
-    values = [(datetime.fromtimestamp(t['time']).date(), line_value(t, direction)) for t in tests if t.get(direction) is not None]
+    values = [(datetime.fromtimestamp(t['time']).date(), line_value(t, direction, corrected))
+              for t in tests if t.get(direction) is not None]
     days: dict = {}
     for day, value in values:
         days.setdefault(day, []).append(value)
@@ -80,16 +110,28 @@ def render_html(wan_name: str, all_tests: list[dict], plan: dict, since: float, 
     corrected_note = f', davon {corrected} um fremden Verkehr bereinigt' if corrected else ''
     fmt_day = lambda ts: datetime.fromtimestamp(ts).strftime('%d.%m.%Y')  # noqa: E731
     sections = []
+    marks = {True: ('ok', 'erfüllt'), False: ('bad', 'nicht erfüllt'), None: ('na', 'nicht prüfbar')}
+
+    def cell(c: Criterion) -> str:
+        css, text = marks[c.passed]
+        return f'<td class="{css}">{text}</td>'
+
     for direction, label in (('down', 'Download'), ('up', 'Upload')):
-        res = evaluate(tests, plan, direction)
-        rows = ''.join(
-            f'<tr><td>{esc(c.name)}</td><td>{"–" if c.target is None else f"{c.target:g} Mbit/s"}</td>'
-            f'<td class="{ {True: "ok", False: "bad", None: "na"}[c.passed] }">'
-            f'{ {True: "erfüllt", False: "nicht erfüllt", None: "nicht prüfbar"}[c.passed] }</td><td>{esc(c.detail)}</td></tr>'
-            for c in res.criteria)
-        verdict = ('<p class="bad"><b>Abweichung wahrscheinlich.</b> Eine offizielle Messung mit breitbandmessung.de lohnt sich.</p>'
-                   if res.deviation else '<p class="ok">Keine Abweichung erkennbar.</p>')
-        sections.append(f'<h2>{label}</h2><table><tr><th>Kriterium</th><th>Vertrag</th><th>Ergebnis</th><th>Details</th></tr>{rows}</table>{verdict}')
+        measured = evaluate(tests, plan, direction, corrected=False)
+        both = any(t.get(f'line_{direction}') for t in tests)
+        fixed = evaluate(tests, plan, direction) if both else None
+        if fixed is None:
+            head = '<tr><th>Kriterium</th><th>Vertrag</th><th>Ergebnis</th><th>Details</th></tr>'
+            rows = ''.join(f'<tr><td>{esc(c.name)}</td><td>{"–" if c.target is None else f"{c.target:g} Mbit/s"}</td>'
+                           f'{cell(c)}<td>{esc(c.detail)}</td></tr>' for c in measured.criteria)
+        else:
+            head = ('<tr><th>Kriterium</th><th>Vertrag</th><th>Speedtest allein</th><th>Bereinigt</th>'
+                    '<th>Details (Speedtest allein · bereinigt)</th></tr>')
+            rows = ''.join(f'<tr><td>{esc(m.name)}</td><td>{"–" if m.target is None else f"{m.target:g} Mbit/s"}</td>'
+                           f'{cell(m)}{cell(f)}<td>{esc(m.detail)}<br><small>{esc(f.detail)}</small></td></tr>'
+                           for m, f in zip(measured.criteria, fixed.criteria, strict=True))
+        css, text = verdict(plan, direction, measured, fixed)
+        sections.append(f'<h2>{label}</h2><table>{head}{rows}</table><p class="{css}"><b>{esc(text)}</b></p>')
     def test_row(t: dict) -> str:
         latency = '' if t.get('latency') is None else f"{float(t['latency']):.0f}"
         when = datetime.fromtimestamp(t['time']).strftime('%d.%m.%Y %H:%M')
@@ -103,7 +145,8 @@ def render_html(wan_name: str, all_tests: list[dict], plan: dict, since: float, 
 <style>body{{font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1b2430;max-width:900px;margin:32px auto;padding:0 20px}}
 h1{{font-size:22px;margin:0}}h2{{font-size:17px;margin-top:28px}}table{{border-collapse:collapse;width:100%;margin-top:8px}}
 th,td{{text-align:left;padding:6px 8px;border-bottom:1px solid #dde3eb;font-variant-numeric:tabular-nums}}th{{background:#f3f6fa}}
-.ok{{color:#0a7d32}}.bad{{color:#c62828}}.na{{color:#6b7787}}.note{{background:#fff8e6;border:1px solid #f2d48a;padding:10px 14px;border-radius:6px}}
+.ok{{color:#0a7d32}}.bad{{color:#c62828}}.warn{{color:#a15c00}}.na{{color:#6b7787}}
+.note{{background:#fff8e6;border:1px solid #f2d48a;padding:10px 14px;border-radius:6px}}
 small{{color:#6b7787}}@media print{{body{{margin:0}}}}</style></head><body>
 <h1>Tarif-Bericht: {esc(wan_name)}</h1>
 <small>Zeitraum {fmt_day(since)} bis {fmt_day(until)} · {len(tests)} Speedtests{corrected_note} · erstellt mit {esc(APP_NAME)} {__version__}</small>
@@ -114,5 +157,6 @@ der UniFi-Konsole und zeigen, ob sich diese offizielle Messung lohnt.</p>
 <h2>Alle Messungen</h2><table><tr><th>Zeit</th><th>Speedtest ↓</th><th>Leitung gesamt ↓</th><th>Upload</th><th>Ping ms</th>
 <th>Bufferbloat</th><th>Fremder Verkehr durch</th></tr>{test_rows}</table>
 <p><small>Alle Werte in Mbit/s. „Leitung gesamt“ ist die Spitze am WAN-Anschluss der UDM während des Tests: Speedtest plus
-Verkehr anderer Geräte. Dieser bereinigte Wert geht in die Auswertung ein.</small></p>
+Verkehr anderer Geräte. Die Auswertung zeigt beide Werte: „Speedtest allein“ kann zu niedrig liegen, weil andere Geräte
+mitgenutzt haben; „bereinigt“ kann zu hoch liegen, weil sich Test und fremder Verkehr nicht einfach addieren.</small></p>
 </body></html>'''
