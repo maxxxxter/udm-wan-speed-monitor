@@ -367,7 +367,7 @@ def test_prometheus_restart_same_port():
         second.stop()
 
 
-def test_export_state_marks_stale_router_offline():
+def test_export_state_marks_stale_router_unknown():
     import time
     import types
     from unifi_core.model import Snapshot, WanReading
@@ -381,8 +381,11 @@ def test_export_state_marks_stale_router_offline():
     state = App.export_state(fake)
     fresh, old = state['wans']
     assert not fresh['stale'] and fresh['online'] and fresh['active']
-    assert old['stale'] and old['online'] is False and old['active'] is False and old['down_bps'] == 0.0
-    assert 'udm_wan_up{wan="101"' in prometheus_text(state) and 'stale' in state_payload(state)
+    # ohne frische Werte unbekannt, nicht offline: sonst meldete Prometheus einen Ausfall der Leitung
+    assert old['stale'] and old['online'] is None and old['active'] is None and old['down_bps'] is None
+    text = prometheus_text(state)
+    assert 'udm_wan_up{wan="101"' not in text and 'udm_wan_stale{wan="101",name="WAN 101"} 1' in text
+    assert '"stale": true' in state_payload(state)
 
 
 def test_history_wan_indexes(tmp_path):
