@@ -44,6 +44,16 @@ def speedtest_time(value: Any) -> float:
     return number / 1000 if number > 1e11 else number
 
 
+def finish_speedtest(status: dict[str, Any], started_at: float, timed_out: bool) -> dict[str, Any]:
+    """Abschluss eines Speedtests: ein abgebrochener (Frist vorbei, UDM misst noch) oder ein altes Ergebnis von
+    einem frueheren Test zaehlt nicht als neues Ergebnis. Ohne Zeitangabe der UDM gilt das Ergebnis als neu."""
+    result = dict(status, running=False)
+    ran = speedtest_time(status.get('timestamp'))
+    if timed_out or (ran and ran < started_at - 60):
+        result.update(down_mbps=None, up_mbps=None, latency_ms=None)
+    return result
+
+
 def recent_speedtest(client: Any, min_age: float, now: float | None = None) -> bool:
     """Lief an der UDM in den letzten ``min_age`` Sekunden schon ein Speedtest, egal wer ihn gestartet hat?
     Kann die UDM das nicht sagen, gilt: nein (lieber einmal zu viel testen als nie)."""
@@ -224,7 +234,7 @@ class Monitor:
         self.client = client
         errors = 0
         auth_failures = 0
-        speedtest_until = speedtest_next = 0.0
+        speedtest_until = speedtest_next = speedtest_at = 0.0
         clients_next = 0.0
         plaintext_next = time.time() + 20
         backfill_next = {span: time.time() + 5 for span in HISTORY_SPANS}   # erst verbinden, dann nachladen
@@ -276,8 +286,9 @@ class Monitor:
                                 self._brake(client, False)
                             self.results.put(('speedtest', {'running': False, 'error': str(exc)}))
                             continue
-                        speedtest_until = time.time() + 120
-                        speedtest_next = time.time() + 15
+                        speedtest_at = time.time()
+                        speedtest_until = speedtest_at + 120
+                        speedtest_next = speedtest_at + 15
                         self.results.put(('speedtest', {'running': True}))
                 if stop.is_set():
                     break
@@ -305,8 +316,8 @@ class Monitor:
                     speedtest_next = time.time() + 5
                     status = client.speedtest_status()
                     if not status['running'] or time.time() > speedtest_until:
+                        status = finish_speedtest(status, speedtest_at, timed_out=bool(status['running']))
                         speedtest_until = 0.0
-                        status['running'] = False
                         if self.brake_owned:
                             self._brake(client, False)
                     self.results.put(('speedtest', status))
@@ -332,6 +343,12 @@ class Monitor:
                 log.exception('Unerwarteter Fehler bei der Abfrage')
                 self.results.put(('error', (errors, str(exc))))
                 delay = min(30.0, self.interval * (1 + errors))
+            # Laengere Takte (Stromsparmodus, Fehlerpause) duerfen weder die Bremse ueber ihre Frist halten noch
+            # das Ende eines Speedtests verpassen
+            if self.brake_since:
+                delay = min(delay, max(1.0, self.brake_since + self.BRAKE_LIMIT - time.time()))
+            if speedtest_until:
+                delay = min(delay, max(1.0, min(speedtest_next, speedtest_until) - time.time()))
             stop.wait(max(0.0, delay - (time.monotonic() - started)))
 
     def _backfill(self, client, due: dict[int, float], stop: threading.Event) -> None:

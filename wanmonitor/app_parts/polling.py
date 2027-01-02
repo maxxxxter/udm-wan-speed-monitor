@@ -93,6 +93,8 @@ class PollingMixin:
 
     def start_monitoring(self) -> None:
         self.stop_monitoring()
+        # ein laufender Test des alten Abfrage-Threads meldet sich nie mehr: sonst bliebe der Knopf bis zum Neustart gesperrt
+        self.speedtest_started = 0.0
         self.alerts = AlertEngine(self.config, self._names())
         # neue Zustandsverfolgung: offene Ausfaelle jetzt abschliessen, sonst blieben sie fuer immer offen
         self._close_open_events(time.time())

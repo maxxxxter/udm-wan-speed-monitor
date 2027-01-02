@@ -376,3 +376,45 @@ def test_monitor_waits_longer_after_each_rejected_login():
     monitor._run(stop)
     assert waits == [1, 2, 5] and monitor.auth_retry_at > time.time()
     assert monitor.results.get_nowait() == ('auth', 'Anmeldung abgelehnt.')
+
+
+# --- Speedtest-Ablauf ---------------------------------------------------------------------------
+def test_old_or_aborted_speedtest_result_is_not_new():
+    from wanmonitor.monitor import finish_speedtest
+    start = 1_800_000_000.0
+    fresh = {'running': False, 'down_mbps': 900, 'up_mbps': 50, 'latency_ms': 8, 'timestamp': (start + 20) * 1000}
+    assert finish_speedtest(fresh, start, timed_out=False)['down_mbps'] == 900
+    old = dict(fresh, timestamp=(start - 3600) * 1000)
+    assert finish_speedtest(old, start, timed_out=False)['down_mbps'] is None
+    aborted = dict(fresh, running=True)
+    done = finish_speedtest(aborted, start, timed_out=True)
+    assert done['down_mbps'] is None and done['running'] is False
+    assert finish_speedtest(dict(fresh, timestamp=None), start, timed_out=False)['down_mbps'] == 900
+
+
+def test_long_interval_does_not_hold_brake_past_limit():
+    import threading
+
+    from wanmonitor.monitor import Monitor
+
+    class Client:
+        logged_in = True
+
+        def snapshot(self):
+            from unifi_core.model import Snapshot
+            return Snapshot(time.time(), [])
+
+    monitor = Monitor(Client, interval=240.0)
+    monitor.brake_since = time.time() - Monitor.BRAKE_LIMIT + 10   # Frist endet in 10 s
+    waits = []
+    stop = threading.Event()
+
+    def fake_wait(seconds):
+        waits.append(seconds)
+        stop.set()
+        return True
+
+    stop.wait = fake_wait
+    monitor._brake = lambda client, on: None
+    monitor._run(stop)
+    assert waits and waits[0] <= 11
