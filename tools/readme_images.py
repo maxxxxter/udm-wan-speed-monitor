@@ -78,10 +78,11 @@ def modes(shots: Path) -> Image.Image:
     left, right, width = 72, 982, 866
     # Ein großes Mini-Fenster (mini-gross.png) legt man bei Bedarf von Hand dazu, sonst das normale doppelt so groß
     big = shots / 'mini-gross.png'
-    with Image.open(big if big.exists() else shots / 'mini.png') as mini:
-        mini = mini if big.exists() else mini.resize((mini.width * 2, mini.height * 2), Image.LANCZOS)
-        body = Image.new('RGB', (width - 4, mini.height + 80), PANEL)
-        body.paste(mini.convert('RGB'), ((body.width - mini.width) // 2, 40))
+    with Image.open(big if big.exists() else shots / 'mini.png') as source:
+        mini = source.convert('RGB') if big.exists() else source.convert('RGB').resize(
+            (source.width * 2, source.height * 2), Image.LANCZOS)
+    body = Image.new('RGB', (width - 4, mini.height + 80), PANEL)
+    body.paste(mini, ((body.width - mini.width) // 2, 40))
     bottom = panel(image, (left, 118, width), '--layout mini', '01', body)
     with Image.open(shots / 'unifi-schlicht.png') as shot:
         bottom = panel(image, (left, bottom + 42, width), '--layout simple', '02', fit(shot.convert('RGB'), width - 4))
