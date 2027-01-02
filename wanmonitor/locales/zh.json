@@ -158,6 +158,7 @@
  "läuft": "持續中",
  "{n} Tage": "{n} 天",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "根據儲存的 10 秒平均值估算。只在應用程式執行時計算。",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "根據儲存的平均值估算。應用程式未執行的時段，會在路由器歷史記錄可及的範圍內補上。",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "本月可用率\n{n} 次中斷，最長 {d}",
  "Graph-Stil": "圖表樣式",
  "Schrift": "字型",

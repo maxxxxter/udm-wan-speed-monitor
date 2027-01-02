@@ -582,3 +582,4 @@ def test_nat_kind():
     assert nat_kind('84.150.1.2') == ''
     assert nat_kind('2a02:810d::1') == ''
     assert nat_kind('') == '' and nat_kind('kaputt') == ''
+    assert nat_kind('203.0.113.24') == nat_kind('198.51.100.7') == ''   # Beispieladressen der Demo

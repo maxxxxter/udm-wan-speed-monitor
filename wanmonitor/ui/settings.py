@@ -86,6 +86,8 @@ class SettingsWindow(tk.Toplevel):
             button.configure(anchor='w', bg=t.color('background'))
             button.pack(fill='x', padx=6, pady=1)
             self.nav_buttons[key] = button
+        # Lange Namen (z. B. Franzoesisch „Routeurs supplémentaires“) brauchen mehr als die 180 px
+        nav.configure(width=max(180, 12 + max(b.winfo_reqwidth() for b in self.nav_buttons.values())))
         right = tk.Frame(self, bg=t.color('card'))
         right.pack(side='left', fill='both', expand=True)
         self.page_host = tk.Frame(right, bg=t.color('card'))

@@ -158,6 +158,7 @@
  "läuft": "en cours",
  "{n} Tage": "{n} jours",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "Estimé à partir des moyennes de 10 secondes enregistrées. Compté seulement quand l’app tourne.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "Estimé à partir des moyennes enregistrées. Les périodes sans l’app sont complétées par l’historique du routeur, aussi loin qu’il remonte.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "disponible ce mois-ci\n{n} coupures, la plus longue {d}",
  "Graph-Stil": "Style du graphique",
  "Schrift": "Police",

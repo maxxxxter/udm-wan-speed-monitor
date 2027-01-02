@@ -158,6 +158,7 @@
  "läuft": "trwa",
  "{n} Tage": "{n} dni",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "Szacowane z zapisanych średnich 10-sekundowych. Liczone tylko, gdy aplikacja działa.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "Szacowane z zapisanych średnich. Okresy, gdy aplikacja nie działała, są uzupełniane z historii routera, o ile sięga ona wystarczająco daleko.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "dostępne w tym miesiącu\n{n} awarii, najdłuższa {d}",
  "Graph-Stil": "Styl wykresu",
  "Schrift": "Czcionka",

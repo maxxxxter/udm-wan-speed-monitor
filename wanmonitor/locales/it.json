@@ -158,6 +158,7 @@
  "läuft": "in corso",
  "{n} Tage": "{n} giorni",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "Stimato dalle medie di 10 secondi salvate. Conta solo mentre l’app è in esecuzione.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "Stimato dalle medie salvate. I periodi in cui l’app non era in esecuzione vengono completati dalla cronologia del router, fin dove arriva.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "disponibile questo mese\n{n} interruzioni, la più lunga {d}",
  "Graph-Stil": "Stile del grafico",
  "Schrift": "Carattere",

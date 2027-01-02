@@ -158,6 +158,7 @@
  "läuft": "진행 중",
  "{n} Tage": "{n}일",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "저장된 10초 평균값으로 추정합니다. 앱이 실행 중일 때만 집계됩니다.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "저장된 평균값으로 추정합니다. 앱이 실행되지 않은 시간은 라우터 기록이 남아 있는 범위에서 채웁니다.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "이번 달 가용률\n장애 {n}회, 최장 {d}",
  "Graph-Stil": "그래프 스타일",
  "Schrift": "글꼴",

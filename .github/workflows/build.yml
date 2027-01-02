@@ -69,7 +69,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigniert-exe
-          path: dist/udm-wan-speed-monitor-2.0.10.exe
+          path: dist/udm-wan-speed-monitor-2.0.11.exe
           if-no-files-found: error
       - name: EXE bei SignPath signieren lassen (Freigabe durch Marc)
         if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
@@ -108,7 +108,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigniert-msi
-          path: dist/UDM-WAN-Speed-Monitor-2.0.10.msi
+          path: dist/UDM-WAN-Speed-Monitor-2.0.11.msi
           if-no-files-found: error
       - name: MSI bei SignPath signieren lassen (Freigabe durch Marc)
         if: startsWith(github.ref, 'refs/tags/v') && env.SIGNPATH_READY == 'true'
@@ -155,24 +155,24 @@ jobs:
         with:
           name: udm-wan-speed-monitor
           path: |
-            dist/udm-wan-speed-monitor-2.0.10.exe
-            dist/udm-wan-speed-monitor-2.0.10-portable.zip
-            dist/UDM-WAN-Speed-Monitor-2.0.10.msi
+            dist/udm-wan-speed-monitor-2.0.11.exe
+            dist/udm-wan-speed-monitor-2.0.11-portable.zip
+            dist/UDM-WAN-Speed-Monitor-2.0.11.msi
             dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: store-paket
           path: |
-            dist/UDM-WAN-Speed-Monitor-2.0.10.msix
+            dist/UDM-WAN-Speed-Monitor-2.0.11.msix
             dist/store-bilder/
       - name: Release anlegen (nur bei Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
-            dist/udm-wan-speed-monitor-2.0.10.exe
-            dist/udm-wan-speed-monitor-2.0.10-portable.zip
-            dist/UDM-WAN-Speed-Monitor-2.0.10.msi
+            dist/udm-wan-speed-monitor-2.0.11.exe
+            dist/udm-wan-speed-monitor-2.0.11-portable.zip
+            dist/UDM-WAN-Speed-Monitor-2.0.11.msi
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sig
           body_path: RELEASE_NOTES.md
@@ -241,7 +241,7 @@ jobs:
           $msix = @(Get-ChildItem store-paket -Filter '*.msix')
           if ($msix.Count -ne 1) { throw "Genau ein MSIX erwartet, gefunden: $($msix.Count)" }
           $msix = $msix[0]
-          # Identitaet und Version muessen zum Store-Produkt und zum Tag passen (v2.0.10 -> 2.0.10.0)
+          # Identitaet und Version muessen zum Store-Produkt und zum Tag passen (v2.0.11 -> 2.0.11.0)
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead($msix.FullName)
           try {

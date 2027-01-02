@@ -158,6 +158,7 @@
  "läuft": "継続中",
  "{n} Tage": "{n} 日",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "保存された 10 秒平均から推定しています。アプリの実行中のみ集計されます。",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "保存された平均値から推定しています。アプリが動いていない時間は、ルーターの履歴が残っている範囲で補います。",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "今月の稼働率\n障害 {n} 回、最長 {d}",
  "Graph-Stil": "グラフのスタイル",
  "Schrift": "フォント",

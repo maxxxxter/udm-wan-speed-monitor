@@ -158,6 +158,7 @@
  "läuft": "em andamento",
  "{n} Tage": "{n} dias",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "Estimado a partir das médias de 10 segundos salvas. Só conta enquanto o app está aberto.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "Estimado a partir das médias guardadas. Os períodos sem a app aberta são completados com o histórico do router, até onde ele chega.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "disponível neste mês\n{n} quedas, a mais longa {d}",
  "Graph-Stil": "Estilo do gráfico",
  "Schrift": "Fonte",

@@ -158,6 +158,7 @@
  "läuft": "ongoing",
  "{n} Tage": "{n} days",
  "Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.": "Estimated from the stored 10-second averages. Only counted while the app is running.",
+ "Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.": "Estimated from the stored averages. Times when the app was not running are filled in from the router’s history, as far back as it goes.",
  "verfügbar diesen Monat\n{n} Ausfälle, längster {d}": "available this month\n{n} outages, longest {d}",
  "Graph-Stil": "Graph style",
  "Schrift": "Font",
