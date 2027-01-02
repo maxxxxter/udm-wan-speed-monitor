@@ -59,6 +59,7 @@ def main(target: Path) -> None:
             settle(root, 1)
         shoot(root, root, target / f'{name}.png')
     # Volle Ansicht mit aufgeklappter Liste für die Übersicht im README
+    app.apply_theme(app.themes.get('UniFi'))
     app.config['top_expanded'] = True
     app.toggle_top_clients()
     app.toggle_top_clients()
@@ -68,14 +69,13 @@ def main(target: Path) -> None:
         app._on_clients(app.clients)
         settle(root, 1)
     shoot(root, root, target / 'unifi-voll-liste.png')
-    app.apply_theme(app.themes.get('UniFi'))
     app.toggle_mini()
     settle(root, 3)
     shoot(root, app.mini, target / 'mini.png')
     app.toggle_mini()
     app.config['mini_width'], app.config['mini_height'] = 560, 196   # groß für die README-Übersicht
     app.toggle_mini()
-    settle(root, 3)
+    settle(root, 8)   # das große Fenster braucht länger, bis Schrift und Graph fertig skaliert sind
     shoot(root, app.mini, target / 'mini-gross.png')
     app.exiting = True
     app.stop_monitoring()
