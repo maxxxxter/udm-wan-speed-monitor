@@ -15,7 +15,7 @@ from ..alerts import Notification, send_webhook
 from .. import i18n
 from ..modules import FEATURES, MODULES, Feature, linked_changes
 from ..quality import valid_target
-from ..i18n import _
+from ..i18n import _, error_text
 from ..theme import blend
 from .widgets import UNIT_LABELS, FlatButton, format_rate
 
@@ -308,7 +308,7 @@ class SettingsWindow(tk.Toplevel):
                 self.app.ui_call(lambda e=exc: self.winfo_exists() and self._confirm_certificate(e))
                 text = _('Bitte das Zertifikat bestätigen.')
             except Exception as exc:
-                text = _('Fehler: {e}').format(e=exc)
+                text = _('Fehler: {e}').format(e=error_text(exc))
             self.app.ui_call(lambda: self.test_result.winfo_exists() and self.test_result.configure(text=text))
 
         threading.Thread(target=run, daemon=True).start()

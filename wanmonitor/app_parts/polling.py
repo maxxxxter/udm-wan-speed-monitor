@@ -20,7 +20,7 @@ from ..quality import bufferbloat_grade, summarize
 from ..shaping import BAD_GRADES
 from unifi_core.plaintext import names_missing, plaintext_usage
 from ..backfill import RouterHistory, runs
-from ..i18n import _, number
+from ..i18n import _, error_text, number
 from ..monitor import Monitor, StateTracker
 from ..ui.chart import Point
 from ..ui.widgets import format_bytes, format_rate
@@ -289,7 +289,7 @@ class PollingMixin:
                 self.start_monitoring()
         else:
             self._push_offline(router)
-            self.status(f'{label}: {payload}', 'error', hold=15)
+            self.status(f'{label}: {error_text(payload)}', 'error', hold=15)
 
     def _on_snapshot(self, snapshot: Snapshot, fresh: Snapshot | None = None) -> None:
         fresh = fresh or snapshot
@@ -411,7 +411,7 @@ class PollingMixin:
             if payload and not was:
                 self.status(_('Speedtest-Bremse aktiv: andere Geräte sind kurz gedrosselt.'), 'warning', hold=30)
         else:
-            self.status(_('Speedtest-Bremse: {e}').format(e=payload), 'warning', hold=20)
+            self.status(_('Speedtest-Bremse: {e}').format(e=error_text(payload)), 'warning', hold=20)
 
     def current_load(self) -> float:
         """Verkehr der aktiven Leitung gerade jetzt (bit/s, beide Richtungen)."""
@@ -507,6 +507,7 @@ class PollingMixin:
 
     def _on_error(self, payload) -> None:
         errors, message = payload
+        message = error_text(message)
         changes = self.trackers.setdefault(0, StateTracker()).failed(time.time())
         self._record_changes(changes)
         for note in self.alerts.from_changes(changes):
@@ -532,6 +533,7 @@ class PollingMixin:
         self.root.after(15000, self._export_tick)
 
     def _on_auth(self, message: str) -> None:
+        message = error_text(message)
         monitor = self.monitors.get(0)
         retry = getattr(monitor, 'auth_retry_at', 0.0) - time.time()
         if retry > 0:
@@ -566,7 +568,7 @@ class PollingMixin:
             # fehlgeschlagen oder ohne Ergebnis: Sperre aufheben, sonst bleibt der Speedtest bis zum Neustart blockiert
             self.speedtest_started = 0.0
             if status.get('error'):
-                self.status(_('Speedtest nicht gestartet: {e}').format(e=status['error']), 'error', hold=20)
+                self.status(_('Speedtest nicht gestartet: {e}').format(e=error_text(status['error'])), 'error', hold=20)
             else:
                 self.status(_('Speedtest: kein Ergebnis von der UDM.'), 'warning', hold=20)
             return

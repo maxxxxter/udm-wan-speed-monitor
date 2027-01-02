@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -85,6 +86,55 @@ def _(text: str) -> str:
     if found is None and _language != 'en':
         found = _catalogs.get('en', {}).get(text)
     return text if found is None else found
+
+
+# Fehlertexte aus unifi_core: der Kern bleibt ohne Oberflaeche und meldet auf Deutsch. Die App uebersetzt die
+# bekannten Vorlagen beim Anzeigen; Platzhalter (Adresse, Pfad, Code) werden aus dem Text herausgelesen.
+ERROR_TEMPLATES = (
+    "Umleitung nach {target} abgelehnt.",
+    "Keine Router-Adresse eingetragen.",
+    "Antwort des Routers ist zu gross.",
+    "API-Schlüssel abgelehnt. Bitte in UniFi unter Einstellungen › Control Plane › Integrationen prüfen.",
+    "Anmeldung abgelehnt. Benutzername und Passwort pruefen (lokales Konto ohne 2FA).",
+    "Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig, bitte einige Minuten warten.",
+    "Das Konto verlangt eine Zwei-Faktor-Anmeldung (2FA). Bitte ein lokales Konto ohne 2FA oder einen API-Schlüssel verwenden.",
+    "HTTP {code} bei {path}",
+    "Das Zertifikat von {host} ist nicht vertrauenswürdig. Für das selbst signierte "
+    "UniFi-Zertifikat bitte die TLS-Prüfung „Zertifikat merken“ wählen.",
+    "{host} spricht dort kein HTTPS. Vermutlich falscher Port: UniFi OS nutzt https:// auf Port 443 (UniFi Network Server: 8443).",
+    "TLS-Verbindung zu {host} fehlgeschlagen ({detail}).",
+    "{host} lehnt die Verbindung ab. Adresse und Port prüfen: UniFi OS nutzt Port 443, UniFi Network Server 8443.",
+    "{host} nicht erreichbar ({detail})",
+    "{host} antwortet nicht ({detail})",
+    "Antwort von {path} war kein JSON",
+    "Keine WAN-Werte in der Antwort der UDM gefunden.",
+    "Keine Site über die Integration-API gefunden.",
+    "Kein Gateway über die Integration-API gefunden.",
+    'Regel "{name}" nicht gefunden. Bitte in UniFi unter Traffic-Regeln anlegen.',
+    "Regel {rule} gibt es auf diesem Router nicht (mehr).",
+    "Verlauf des Routers braucht die klassischen Endpunkte.",
+    "Der API-Schlüssel darf den Verlauf des Routers nicht lesen.",
+    "Speedtest braucht ein lokales Konto, der API-Schlüssel darf ihn nicht starten.",
+    "Integration-API liefert keine Uplink-Werte.",
+)
+_error_patterns: list[tuple[str, re.Pattern[str]]] = []
+
+
+def error_text(message: object) -> str:
+    """Fehlermeldung des Kerns in der eingestellten Sprache. Unbekannte Texte bleiben, wie sie sind."""
+    text = str(message)
+    if _language == 'de':
+        return text
+    if not _error_patterns:
+        for template in ERROR_TEMPLATES:
+            parts = re.split(r'\{(\w+)\}', template)
+            pattern = ''.join(re.escape(part) if i % 2 == 0 else f'(?P<{part}>.+?)' for i, part in enumerate(parts))
+            _error_patterns.append((template, re.compile(pattern, re.DOTALL)))
+    for template, pattern in _error_patterns:
+        match = pattern.fullmatch(text)
+        if match:
+            return _(template).format(**match.groupdict())
+    return text
 
 
 def number(value: float, digits: int = 1) -> str:
