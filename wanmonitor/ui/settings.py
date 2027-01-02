@@ -65,7 +65,7 @@ class SettingsWindow(tk.Toplevel):
         super().__init__(app.root)
         self.app = app
         self.title(_('Einstellungen'))
-        self.geometry('800x620')
+        self.geometry('920x640')   # Platz fuer die laengsten Beschriftungen aller Sprachen
         self.minsize(640, 460)
         self.attributes('-topmost', bool(app.config['always_on_top']))
         self.transient(app.root)
@@ -174,16 +174,34 @@ class SettingsWindow(tk.Toplevel):
         label.bind('<Configure>', lambda e: label.configure(wraplength=max(80, e.width - 6)))   # 6: Innenrand des Labels
         return label
 
+    def _buttons(self, frame, items, pady=(10, 0)) -> None:
+        """Knoepfe nebeneinander; was nicht mehr in die Breite passt, rutscht in die naechste Zeile."""
+        row = ttk.Frame(frame)
+        row.pack(fill='x', pady=pady)
+        buttons = [FlatButton(row, text, command, self.app.theme, padx=12, pady=5) for text, command in items]
+
+        def arrange(event=None) -> None:
+            left, line, column = event.width if event else 10_000, 0, 0
+            for button in buttons:
+                need = button.winfo_reqwidth() + 8
+                if column and need > left:
+                    left, line, column = event.width, line + 1, 0
+                button.grid(row=line, column=column, sticky='w', padx=(0, 8), pady=(0, 2))
+                left, column = left - need, column + 1
+
+        arrange()
+        row.bind('<Configure>', arrange)
+
     def _row(self, frame, label: str, widget_factory, hint: str = ''):
         row = ttk.Frame(frame)
         row.pack(fill='x', pady=3)
-        ttk.Label(row, text=label, width=24).pack(side='left', anchor='n', pady=4)
+        self._wrapped(row, label, width=24).pack(side='left', anchor='n', pady=4)
         holder = ttk.Frame(row)
         holder.pack(side='left', fill='x', expand=True)
         widget = widget_factory(holder)
-        widget.pack(anchor='w', fill='x' if isinstance(widget, ttk.Entry) else None)
+        widget.pack(anchor='w', fill='x' if isinstance(widget, (ttk.Entry, ttk.Frame)) else None)
         if hint:
-            ttk.Label(holder, text=hint, style='Hint.TLabel', wraplength=380, justify='left').pack(anchor='w')
+            self._wrapped(holder, hint, style='Hint.TLabel').pack(fill='x')
         return widget
 
     def _check(self, frame, key: str, label: str, hint: str = '') -> None:
@@ -193,7 +211,7 @@ class SettingsWindow(tk.Toplevel):
             box.configure(command=lambda: self._feature_toggled(FEATURES[key]))
         box.pack(anchor='w', pady=(4, 0))
         if hint:
-            ttk.Label(frame, text=hint, style='Hint.TLabel', wraplength=520).pack(anchor='w', padx=(24, 0))
+            self._wrapped(frame, hint, style='Hint.TLabel').pack(fill='x', padx=(24, 0))
 
     def _spin(self, key: str, low: float, high: float, step: float = 1, width: int = 8):
         var = self._var(key, tk.StringVar, f'{self.working.get(key):g}')
@@ -392,13 +410,15 @@ class SettingsWindow(tk.Toplevel):
         self._head(f, _('Gebuchter Tarif'), _('Trage ein, was dein Anbieter verspricht. Dann zeigt jede Leitung die Auslastung in Prozent '
                                             'und der Graph eine Tarif-Linie. Normal und Minimum stehen im Produktinformationsblatt '
                                             'und werden nur für den Tarif-Bericht gebraucht. Leer bedeutet keine Angabe.'))
+        ttk.Label(f, text=_('alle Werte in Mbit/s, Limit in GB pro Monat'), style='Hint.TLabel').pack(anchor='w', pady=(0, 4))
         grid = ttk.Frame(f)
-        grid.pack(anchor='w')
+        grid.pack(fill='x')
         columns = [('down', _('↓ Max')), ('down_normal', _('↓ Normal')), ('down_min', _('↓ Min')),
                    ('up', _('↑ Max')), ('up_normal', _('↑ Normal')), ('up_min', _('↑ Min')), ('volume', _('Limit GB'))]
         for col, (_key, label) in enumerate(columns, start=1):
-            ttk.Label(grid, text=label).grid(row=0, column=col, padx=3)
-        ttk.Label(grid, text=_('alle Werte in Mbit/s, Limit in GB pro Monat'), style='Hint.TLabel').grid(row=0, column=0, sticky='w')
+            # Kopf zweizeilig und Spalten gleich breit, damit alle sieben auch ins kleinste Fenster passen
+            ttk.Label(grid, text=label.replace(' ', '\n', 1), justify='center', style='Hint.TLabel').grid(row=0, column=col, padx=2)
+            grid.columnconfigure(col, weight=1, uniform='plan')
         self.plan_vars: dict[int, dict[str, tk.StringVar]] = {}
         plans = self.working.get('plans', {})
         limits = self.working.get('volume_limits', {})
@@ -409,9 +429,9 @@ class SettingsWindow(tk.Toplevel):
                 value = limits.get(str(wan)) if key == 'volume' else plan.get(key)
                 var = tk.StringVar(value=f'{value:g}' if value else '')
                 entry[key] = var
-                ttk.Entry(grid, textvariable=var, width=7).grid(row=row, column=col, padx=3, pady=2)
+                ttk.Entry(grid, textvariable=var, width=4).grid(row=row, column=col, sticky='ew', padx=2, pady=2)
             self.plan_vars[wan] = entry
-            ttk.Label(grid, text=cfg.wan_name(self.working, wan)).grid(row=row, column=0, sticky='w', pady=2)
+            ttk.Label(grid, text=cfg.wan_name(self.working, wan)).grid(row=row, column=0, sticky='w', padx=(0, 8), pady=2)
         ttk.Label(f, text=_('Ab 70 % wird der Balken gelb, ab 90 % rot.'), style='Hint.TLabel').pack(anchor='w', pady=(8, 0))
         ttk.Label(f, text=_('Datenvolumen'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
         self._row(f, _('Abrechnung beginnt am'), self._spin('billing_day', 1, 28, 1, 4), _('Tag des Monats, z. B. 1 oder 15.'))
@@ -441,10 +461,10 @@ class SettingsWindow(tk.Toplevel):
         self._check(f, 'call_light', _('Ampel „Videocall / Gaming“ anzeigen (optional)'),
                     _('Zeigt in der Karte, ob Ping, Jitter und Verlust gerade für Zoom, Teams oder Online-Spiele reichen.'))
         ttk.Label(f, text=_('Speedtest'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
-        ttk.Label(f, text=_('Empfohlen und immer aktiv: Bereinigter Speedtest. Die App misst während des Tests den gesamten Verkehr '
+        self._wrapped(f, _('Empfohlen und immer aktiv: Bereinigter Speedtest. Die App misst während des Tests den gesamten Verkehr '
                             'am WAN-Anschluss und rechnet Downloads anderer Geräte (Steam, Usenet, Streaming) heraus. So stimmt das '
                             'Ergebnis, auch wenn nebenbei etwas läuft. Dazu misst jeder Test den Bufferbloat (Note A+ bis F).'),
-                  style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+                      style='Hint.TLabel').pack(fill='x')
         every = self._var('speedtest_every_hours', tk.StringVar, str(self.working.get('speedtest_every_hours', 0)))
         labels = {'0': _('aus'), '1': _('stündlich'), '2': _('alle 2 Stunden'), '3': _('alle 3 Stunden'), '4': _('alle 4 Stunden'),
                   '6': _('alle 6 Stunden'), '12': _('alle 12 Stunden'), '24': _('täglich')}
@@ -452,22 +472,22 @@ class SettingsWindow(tk.Toplevel):
         shown.trace_add('write', lambda *_a: every.set(next((k for k, v in labels.items() if v == shown.get()), '0')))
         self._row(f, _('Automatisch (empfohlen)'), lambda p: ttk.Combobox(p, textvariable=shown, values=list(labels.values()),
                                                                                    state='readonly', width=18),
-                  _('Empfohlen. Startet erst, wenn höchstens 5 % des Tarifs auf der Leitung los sind (wartet bis zu 30 Minuten). '
-                    'War trotzdem viel los, rechnet die App den fremden Verkehr heraus.'))
+                  _('Empfohlen. Startet nur auf der Hauptleitung und erst, wenn höchstens 5 % des Tarifs genutzt werden. '
+                    'Ist sie 2 Stunden lang nicht frei, fällt dieser Test aus.'))
         if not winapi.is_packaged():   # Store-Fassung: keine Schreibzugriffe auf den Router
-            ttk.Label(f, text=_('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
-            ttk.Label(f, text=_('Nicht nötig für genaue Werte, das erledigt der bereinigte Speedtest. Wer andere Geräte trotzdem bremsen will: '
+            self._wrapped(f, _('Speedtest-Bremse (experimentell, für Fortgeschrittene)'), style='Head.TLabel').pack(fill='x', pady=(14, 2))
+            self._wrapped(f, _('Nicht nötig für genaue Werte, das erledigt der bereinigte Speedtest. Wer andere Geräte trotzdem bremsen will: '
                                 'In UniFi eine Traffic-Regel anlegen, die alle Geräte stark drosselt, ausgeschaltet lassen und hier ihren Namen '
                                 'eintragen. Die App schaltet sie nur während des Tests ein und spätestens nach 3 Minuten wieder aus. '
-                                'Braucht ein Konto mit Schreibrechten für das Netzwerk.'),
-                      style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+                                'Braucht ein Konto mit Schreibrechten für das Netzwerk.'), style='Hint.TLabel').pack(fill='x')
             self._check(f, 'brake_enabled', _('Speedtest-Bremse benutzen'))
             rule = self._var('brake_rule')
             self._row(f, _('Name der Regel'), lambda p: ttk.Entry(p, textvariable=rule, width=24))
         row = ttk.Frame(f)
-        row.pack(anchor='w', pady=(10, 0))
+        row.pack(fill='x', pady=(10, 0))
         FlatButton(row, _('Tarif-Bericht erstellen …'), self.app.save_report, self.app.theme, padx=12, pady=5).pack(side='left')
-        ttk.Label(row, text=_('Vorab-Check nach den Kriterien der Bundesnetzagentur'), style='Hint.TLabel').pack(side='left', padx=10)
+        hint = self._wrapped(row, _('Vorab-Check nach den Kriterien der Bundesnetzagentur'), style='Hint.TLabel')
+        hint.pack(side='left', fill='x', expand=True, padx=10)
 
     def _page_export(self, f) -> None:
         self._head(f, _('Weitergabe'), _('Für Home Assistant, Grafana und Co. Beides ist aus, bis du es einschaltest.'))
@@ -585,7 +605,7 @@ class SettingsWindow(tk.Toplevel):
         hook = self._var('webhook_url')
         def hook_row(parent):
             box = ttk.Frame(parent)
-            ttk.Entry(box, textvariable=hook, width=40).pack(side='left', fill='x', expand=True)
+            ttk.Entry(box, textvariable=hook, width=20).pack(side='left', fill='x', expand=True)
             FlatButton(box, _('Testen'), self._test_webhook, self.app.theme, padx=10, pady=2).pack(side='left', padx=(6, 0))
             return box
         self._row(f, _('Webhook (optional)'), hook_row,
@@ -627,11 +647,9 @@ class SettingsWindow(tk.Toplevel):
         self._check(f, 'router_backfill', _('Lücken aus dem Verlauf des Routers füllen'),
                     _('War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.'))
         self._row(f, _('Aufbewahren (Tage)'), self._spin('history_days', 1, 365, 1))
-        row = ttk.Frame(f)
-        row.pack(anchor='w', pady=10)
-        FlatButton(row, _('Statistik öffnen'), self.app.open_stats, self.app.theme, padx=12, pady=5).pack(side='left')
-        FlatButton(row, _('Messwerte als CSV …'), lambda: self._export_csv('samples'), self.app.theme, padx=12, pady=5).pack(side='left', padx=8)
-        FlatButton(row, _('Ereignisse als CSV …'), lambda: self._export_csv('events'), self.app.theme, padx=12, pady=5).pack(side='left')
+        self._buttons(f, [(_('Statistik öffnen'), self.app.open_stats),
+                          (_('Messwerte als CSV …'), lambda: self._export_csv('samples')),
+                          (_('Ereignisse als CSV …'), lambda: self._export_csv('events'))])
 
     def _export_csv(self, what: str) -> None:
         if self.app.history is None:
@@ -701,8 +719,8 @@ class SettingsWindow(tk.Toplevel):
             row.pack(anchor='w', pady=(4, 0))
             FlatButton(row, _('Autostart in Windows einstellen …'), winapi.open_startup_settings, self.app.theme,
                        padx=12, pady=5).pack(side='left')
-            ttk.Label(f, text=_('In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. '
-                                'Updates kommen über den Microsoft Store.'), style='Hint.TLabel', wraplength=520).pack(anchor='w')
+            self._wrapped(f, _('In der Store-Fassung schaltest du den Autostart unter Einstellungen › Apps › Autostart ein. '
+                                'Updates kommen über den Microsoft Store.'), style='Hint.TLabel').pack(fill='x')
         else:
             self._check(f, 'autostart', _('Mit Windows starten'), _('Eintrag unter HKCU\\…\\Run, ohne Konsolenfenster.'))
             self._check(f, 'check_updates', _('Beim Start nach neuen Versionen suchen'),
@@ -710,20 +728,15 @@ class SettingsWindow(tk.Toplevel):
                           'Austausch per Prüfsumme kontrolliert.'))
         self._check(f, 'power_saver', _('Strom sparen'), _('Im Akkubetrieb oder wenn das Fenster versteckt ist, fragt die App seltener ab.'))
         ttk.Label(f, text=_('Sichern und übertragen'), style='Head.TLabel').pack(anchor='w', pady=(12, 2))
-        row = ttk.Frame(f)
-        row.pack(anchor='w')
-        FlatButton(row, _('Einstellungen exportieren …'), self._export_settings, self.app.theme, padx=12, pady=5).pack(side='left')
-        FlatButton(row, _('Einstellungen importieren …'), self._import_settings, self.app.theme, padx=12, pady=5).pack(side='left', padx=8)
+        self._buttons(f, [(_('Einstellungen exportieren …'), self._export_settings),
+                          (_('Einstellungen importieren …'), self._import_settings)], pady=0)
         ttk.Label(f, text=_('Das Passwort wird nicht exportiert, es ist an diesen PC gebunden.'), style='Hint.TLabel').pack(anchor='w')
-        row = ttk.Frame(f)
-        row.pack(anchor='w', pady=(10, 0))
-        FlatButton(row, _('Diagnose speichern …'), self.app.save_diagnosis, self.app.theme, padx=12, pady=5).pack(side='left')
-        FlatButton(row, _('Datenordner öffnen'), self._open_folder, self.app.theme, padx=12, pady=5).pack(side='left', padx=8)
+        self._buttons(f, [(_('Diagnose speichern …'), self.app.save_diagnosis), (_('Datenordner öffnen'), self._open_folder)])
         portable = (paths.RUNTIME_DIR / 'portable.flag').exists()
-        ttk.Label(f, text=_('Datenordner: {p}').format(p=paths.data_dir()) + ('  ' + _('(portabel)') if portable else ''),
-                  style='Hint.TLabel', wraplength=520).pack(anchor='w', pady=(6, 0))
-        ttk.Label(f, text=_('Portabel: lege eine leere Datei „portable.flag“ neben die EXE, dann landen alle Daten im Ordner „Daten“.'),
-                  style='Hint.TLabel', wraplength=520).pack(anchor='w')
+        self._wrapped(f, _('Datenordner: {p}').format(p=paths.data_dir()) + ('  ' + _('(portabel)') if portable else ''),
+                      style='Hint.TLabel').pack(fill='x', pady=(6, 0))
+        self._wrapped(f, _('Portabel: lege eine leere Datei „portable.flag“ neben die EXE, dann landen alle Daten im Ordner „Daten“.'),
+                      style='Hint.TLabel').pack(fill='x')
         ttk.Label(f, text=_('Datenschutz'), style='Head.TLabel').pack(anchor='w', pady=(14, 2))
         if store:
             privacy = _('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der DNS-Check (nur '
@@ -733,7 +746,7 @@ class SettingsWindow(tk.Toplevel):
             privacy = _('Alle Messwerte bleiben auf diesem PC. Ins Internet gehen nur: der Ping zum Messziel, der Update-Check bei '
                         'GitHub, der DNS-Check (nur wenn du ihn startest) und das, was du selbst einschaltest (Webhook, MQTT, '
                         'Prometheus). Es gibt keine Telemetrie und kein Konto.')
-        ttk.Label(f, text=privacy, style='Hint.TLabel', wraplength=520, justify='left').pack(anchor='w')
+        self._wrapped(f, privacy, style='Hint.TLabel').pack(fill='x')
         ttk.Label(f, text=f'{APP_NAME} {__version__}  ·  {PUBLISHER}  ·  {_("Autor")}: {AUTHOR}', style='Hint.TLabel').pack(anchor='w', pady=(14, 0))
         if not store:   # Store-Fassung: Updates kommen aus dem Store, kein eigener Knopf
             upd = ttk.Frame(f)

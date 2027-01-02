@@ -48,6 +48,7 @@ def main(target: Path, language: str) -> None:
     target.mkdir(parents=True, exist_ok=True)
     root = tk.Tk()
     app = App(root, demo=True)
+    root.geometry('980x360+10+10')   # passt auf den 1024er Bildschirm der GitHub-Runner
     settle(root, 8)
     shoot(root, root, target / f'{language}-hauptfenster.png')
     for card, kind in zip(app.window.cards.values(), ('cgnat', 'double'), strict=False):
@@ -55,8 +56,8 @@ def main(target: Path, language: str) -> None:
     shoot(root, root, target / f'{language}-nat.png')
     app.open_settings()
     window = app.settings_window
-    for size, pages in (('800x620', [key for key, _label in PAGES]), ('640x460', ['modules', 'history'])):
-        window.geometry(f'{size}+40+40')
+    for size, pages in (('920x640', [key for key, _label in PAGES]), ('640x460', ['modules', 'history', 'plans', 'alerts', 'quality', 'system'])):
+        window.geometry(f'{size}+20+20')
         for page in pages:
             window.show_page(page)
             shoot(root, window, target / f'{language}-{page}-{size}.png')

@@ -25,7 +25,7 @@ Verlässlichere Messwerte und ein Verlauf ohne Lücken. Wer 2.0.4 oder neuer nut
 - Automatischer Wochenbericht: nur abgeschlossene Tage, zwei Berichte schließen lückenlos an
 - Geräte mit gleichem Namen werden addiert statt überschrieben; eine Rate von 0 bleibt 0
 - Der Haken für die Taskleisten-Anzeige wirkt sofort nach dem Speichern
-- Lange Seitennamen in den Einstellungen werden nicht mehr abgeschnitten, zum Beispiel auf Französisch
+- Einstellungen: Texte und Felder werden nicht mehr abgeschnitten. Das Feld für das Volumenlimit war im normalen Fenster gar nicht zu sehen
 - Verschlüsselte Verbindungen nutzen mindestens TLS 1.2
 
 ---
