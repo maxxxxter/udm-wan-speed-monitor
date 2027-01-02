@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Fragen und Austausch · Questions and discussion
+    url: https://github.com/maxxxxter/udm-wan-speed-monitor/discussions
+    about: Hilfe, Themes teilen, Ideen besprechen · Help, share themes, discuss ideas
+  - name: Sicherheitslücke melden · Report a vulnerability
+    url: https://github.com/maxxxxter/udm-wan-speed-monitor/security/advisories/new
+    about: Bitte vertraulich, nicht öffentlich · Privately, not in public
+  - name: Projektseite · Project site
+    url: https://radler-labs.de
+    about: Radler Labs
