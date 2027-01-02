@@ -72,11 +72,6 @@ def main(target: Path) -> None:
     app.toggle_mini()
     settle(root, 3)
     shoot(root, app.mini, target / 'mini.png')
-    app.toggle_mini()
-    app.config['mini_width'], app.config['mini_height'] = 560, 196   # groß für die README-Übersicht
-    app.toggle_mini()
-    settle(root, 8)   # das große Fenster braucht länger, bis Schrift und Graph fertig skaliert sind
-    shoot(root, app.mini, target / 'mini-gross.png')
     app.exiting = True
     app.stop_monitoring()
     app.tray.stop()

@@ -76,7 +76,10 @@ def modes(shots: Path) -> Image.Image:
     draw = ImageDraw.Draw(image)
     prompt(draw, (72, 58), [('$ ', ACCENT), ('udm-wan-speed-monitor --layout mini|simple|standard|full', TEXT)], 24)
     left, right, width = 72, 982, 866
-    with Image.open(shots / 'mini-gross.png') as mini:
+    # Ein großes Mini-Fenster (mini-gross.png) legt man bei Bedarf von Hand dazu, sonst das normale doppelt so groß
+    big = shots / 'mini-gross.png'
+    with Image.open(big if big.exists() else shots / 'mini.png') as mini:
+        mini = mini if big.exists() else mini.resize((mini.width * 2, mini.height * 2), Image.LANCZOS)
         body = Image.new('RGB', (width - 4, mini.height + 80), PANEL)
         body.paste(mini.convert('RGB'), ((body.width - mini.width) // 2, 40))
     bottom = panel(image, (left, 118, width), '--layout mini', '01', body)
