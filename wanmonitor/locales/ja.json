@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "ルーターの履歴による",
  "{h} h aus dem Verlauf des Routers nachgetragen": "ルーターの履歴から{h}時間分を追加しました",
  "1 Ausfall nachgetragen": "障害を1件追加しました",
- "{n} Ausfälle nachgetragen": "障害を{n}件追加しました"
+ "{n} Ausfälle nachgetragen": "障害を{n}件追加しました",
+ "Nächster Versuch in {m} Min.": "次の試行まで {m} 分。"
 }

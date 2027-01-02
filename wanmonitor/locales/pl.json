@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "według historii routera",
  "{h} h aus dem Verlauf des Routers nachgetragen": "Uzupełniono {h} h z historii routera",
  "1 Ausfall nachgetragen": "Uzupełniono 1 awarię",
- "{n} Ausfälle nachgetragen": "Uzupełniono awarie: {n}"
+ "{n} Ausfälle nachgetragen": "Uzupełniono awarie: {n}",
+ "Nächster Versuch in {m} Min.": "Następna próba za {m} min."
 }

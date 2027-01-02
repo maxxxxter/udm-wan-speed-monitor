@@ -27,6 +27,14 @@ log = logging.getLogger('wanmon')
 _MARKER_LOCK = threading.Lock()
 
 
+def auth_delay(failures: int, message: str = '') -> float:
+    """Pause vor dem naechsten Anmeldeversuch: 1, 2, 5, 15, dann 30 Minuten. Bei „zu viele Versuche“ mindestens 5."""
+    delay = Monitor.AUTH_BACKOFF[min(failures, len(Monitor.AUTH_BACKOFF) - 1)]
+    if 'Zu viele' in message:
+        delay = max(delay, 300.0)
+    return delay
+
+
 def speedtest_time(value: Any) -> float:
     """Zeitpunkt des letzten UDM-Speedtests in Sekunden seit 1970 (UniFi liefert Sekunden oder Millisekunden)."""
     try:
@@ -136,6 +144,9 @@ class Monitor:
     CLIENTS_EVERY = 5.0
     BRAKE_LIMIT = 180.0
     STREAM_FALLBACK = 15.0  # solange der Stream laeuft, nur noch alle 15 s voll abfragen (fuer Ping und Status)
+    # Abgelehnte Anmeldung: immer laengere Pausen statt jede Minute. UniFi OS sperrt ein Konto nach einigen
+    # Fehlversuchen, ein falsches Passwort wuerde es sonst dauerhaft gesperrt halten.
+    AUTH_BACKOFF = (60.0, 120.0, 300.0, 900.0, 1800.0)
 
     def __init__(self, client_factory: Callable[[], UdmClient], interval: float = 2.0, realtime: bool = False,
                  router: int = 0) -> None:
@@ -152,6 +163,7 @@ class Monitor:
         self.stream_seen = 0.0
         self._stream_thread: threading.Thread | None = None
         self._stream_obj = None   # laufender Event-Stream, damit stop() ihn sofort schliessen kann
+        self.auth_retry_at = 0.0  # naechster Anmeldeversuch nach abgelehnter Anmeldung (0 = keiner geplant)
         self.results: queue.Queue = queue.Queue()
         self.commands: queue.Queue = queue.Queue()
         self._stop = threading.Event()
@@ -211,6 +223,7 @@ class Monitor:
         client = self.client_factory()
         self.client = client
         errors = 0
+        auth_failures = 0
         speedtest_until = speedtest_next = 0.0
         clients_next = 0.0
         plaintext_next = time.time() + 20
@@ -272,6 +285,8 @@ class Monitor:
                 if errors >= 3:   # laengere Stoerung vorbei: fehlende Zeit gleich beim Router nachfragen
                     backfill_next = dict.fromkeys(backfill_next, 0.0)
                 errors = 0
+                auth_failures = 0
+                self.auth_retry_at = 0.0
                 if not stop.is_set():
                     self.results.put(('snapshot', snapshot))
                 if self.realtime and self._stream_thread is None and hasattr(client, 'cookies') and not getattr(client, 'integration_only', False):
@@ -302,8 +317,11 @@ class Monitor:
                 self.results.put(('certificate', exc))
                 return
             except UdmAuthError as exc:
+                delay = auth_delay(auth_failures, str(exc))
+                auth_failures += 1
+                client.logged_in = False
+                self.auth_retry_at = time.time() + delay
                 self.results.put(('auth', str(exc)))
-                delay = 60.0
             except (UdmError, OSError, ValueError) as exc:
                 errors += 1
                 client.logged_in = False

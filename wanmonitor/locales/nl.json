@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "volgens de geschiedenis van de router",
  "{h} h aus dem Verlauf des Routers nachgetragen": "{h} u uit de geschiedenis van de router aangevuld",
  "1 Ausfall nachgetragen": "1 storing aangevuld",
- "{n} Ausfälle nachgetragen": "{n} storingen aangevuld"
+ "{n} Ausfälle nachgetragen": "{n} storingen aangevuld",
+ "Nächster Versuch in {m} Min.": "Volgende poging over {m} min."
 }

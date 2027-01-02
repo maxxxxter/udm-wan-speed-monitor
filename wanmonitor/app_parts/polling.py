@@ -530,6 +530,10 @@ class PollingMixin:
         self.root.after(15000, self._export_tick)
 
     def _on_auth(self, message: str) -> None:
+        monitor = self.monitors.get(0)
+        retry = getattr(monitor, 'auth_retry_at', 0.0) - time.time()
+        if retry > 0:
+            message = f"{message} {_('Nächster Versuch in {m} Min.').format(m=max(1, round(retry / 60)))}"
         self.window.set_status(message, 'error')
         self._push_offline()
 

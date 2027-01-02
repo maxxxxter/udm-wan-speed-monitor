@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "라우터 기록 기준",
  "{h} h aus dem Verlauf des Routers nachgetragen": "라우터 기록에서 {h}시간 분량을 추가했습니다",
  "1 Ausfall nachgetragen": "장애 1건을 추가했습니다",
- "{n} Ausfälle nachgetragen": "장애 {n}건을 추가했습니다"
+ "{n} Ausfälle nachgetragen": "장애 {n}건을 추가했습니다",
+ "Nächster Versuch in {m} Min.": "{m}분 후 다시 시도합니다."
 }

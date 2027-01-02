@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "según el historial del router",
  "{h} h aus dem Verlauf des Routers nachgetragen": "{h} h añadidas del historial del router",
  "1 Ausfall nachgetragen": "1 corte añadido",
- "{n} Ausfälle nachgetragen": "{n} cortes añadidos"
+ "{n} Ausfälle nachgetragen": "{n} cortes añadidos",
+ "Nächster Versuch in {m} Min.": "Próximo intento en {m} min."
 }

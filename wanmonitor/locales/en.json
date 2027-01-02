@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "according to the router's history",
  "{h} h aus dem Verlauf des Routers nachgetragen": "{h} h added from the router's history",
  "1 Ausfall nachgetragen": "1 outage added",
- "{n} Ausfälle nachgetragen": "{n} outages added"
+ "{n} Ausfälle nachgetragen": "{n} outages added",
+ "Nächster Versuch in {m} Min.": "Next attempt in {m} min."
 }

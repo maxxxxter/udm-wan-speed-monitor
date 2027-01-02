@@ -341,3 +341,38 @@ def test_stale_line_is_unknown_not_offline_in_prometheus():
     assert 'udm_wan_up{' not in text and 'udm_wan_active{' not in text and 'udm_wan_download_bps{' not in text
     assert 'udm_wan_stale{wan="1",name="WAN 1"} 1' in text
     assert '"down_mbps": null' in state_payload(state)
+
+
+# --- Abgelehnte Anmeldung -----------------------------------------------------------------------
+def test_auth_backoff_grows_and_respects_lockout():
+    from wanmonitor.monitor import auth_delay
+    assert [auth_delay(n) for n in range(7)] == [60, 120, 300, 900, 1800, 1800, 1800]
+    assert auth_delay(0, 'Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig') == 300
+
+
+def test_monitor_waits_longer_after_each_rejected_login():
+    import threading
+
+    from unifi_core import UdmAuthError
+    from wanmonitor.monitor import Monitor
+
+    class Client:
+        logged_in = False
+
+        def snapshot(self):
+            raise UdmAuthError('Anmeldung abgelehnt.')
+
+    monitor = Monitor(Client)
+    waits = []
+    stop = threading.Event()
+
+    def fake_wait(seconds):
+        waits.append(round(seconds / 60))
+        if len(waits) >= 3:
+            stop.set()
+        return stop.is_set()
+
+    stop.wait = fake_wait
+    monitor._run(stop)
+    assert waits == [1, 2, 5] and monitor.auth_retry_at > time.time()
+    assert monitor.results.get_nowait() == ('auth', 'Anmeldung abgelehnt.')

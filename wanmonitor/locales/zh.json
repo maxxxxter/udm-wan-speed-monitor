@@ -486,5 +486,6 @@
  "laut Verlauf des Routers": "依路由器的歷史紀錄",
  "{h} h aus dem Verlauf des Routers nachgetragen": "已從路由器的歷史紀錄補上 {h} 小時",
  "1 Ausfall nachgetragen": "已補上 1 次中斷",
- "{n} Ausfälle nachgetragen": "已補上 {n} 次中斷"
+ "{n} Ausfälle nachgetragen": "已補上 {n} 次中斷",
+ "Nächster Versuch in {m} Min.": "{m} 分鐘後再試。"
 }
