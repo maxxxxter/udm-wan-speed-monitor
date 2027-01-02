@@ -23,7 +23,30 @@ import itertools
 log = logging.getLogger('wanmon')
 
 TARGETS = ('1.1.1.1', '8.8.8.8', '9.9.9.9')
-_RTT = re.compile(r'(?:time|zeit)[=<]\s*([\d.,]+)\s*ms', re.IGNORECASE)
+# Laufzeit in der Ausgabe von ping, unabhaengig von der Sprache von Windows: das Wort davor heisst je nach Sprache
+# time, Zeit, temps, tiempo, durata, czas, tijd, tempo, 時間, 时间, 시간 oder время. Verlaesslich ist nur die Einheit
+# direkt hinter der Zahl (ms, russisch мс). Bytes und TTL stehen ohne Einheit da. Beispiele:
+#   Antwort von 1.1.1.1: Bytes=32 Zeit=12ms TTL=57      Réponse de 1.1.1.1 : octets=32 temps=12 ms TTL=57
+#   64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=12.3 ms
+_RTT = re.compile(r'[=<]\s*(\d+(?:[.,]\d+)?)\s*(?:ms|мс)(?![^\W\d_])', re.IGNORECASE)
+_REPLY = re.compile(r'\bTTL[=:]', re.IGNORECASE)   # Zeile einer echten Antwort, in allen Sprachen gleich
+
+
+class UnreadablePing(subprocess.SubprocessError):
+    """ping meldet eine Antwort (TTL), aber keine lesbare Laufzeit: unbekanntes Ausgabeformat. Der Pinger
+    wechselt dann auf den TCP-Ersatz, statt jede Antwort als Verlust zu zaehlen."""
+
+
+def parse_rtt(text: str) -> float | None:
+    """Laufzeit in ms aus der Ausgabe von ping, None bei Verlust. ``UnreadablePing``, wenn eine Antwort da ist,
+    die Laufzeit sich aber nicht lesen laesst."""
+    for line in text.splitlines():
+        match = _RTT.search(line)
+        if match:   # erste Zeile mit Laufzeit ist die Antwort (IPv6-Antworten haben kein TTL)
+            return float(match.group(1).replace(',', '.'))
+        if _REPLY.search(line):
+            raise UnreadablePing(f'Laufzeit nicht lesbar: {line.strip()[:120]}')
+    return None
 
 
 @dataclass(slots=True)
@@ -118,10 +141,8 @@ def icmp_ping(target: str, timeout: float = 1.0) -> float | None:
     else:
         cmd = ['ping', '-n', '-c', '1', '-W', str(max(1, int(timeout))), target]
     result = subprocess.run(cmd, capture_output=True, timeout=timeout + 2, check=False, **_no_window())
-    match = _RTT.search(decode_console(result.stdout or b''))
-    if result.returncode != 0 or not match:
-        return None
-    return float(match.group(1).replace(',', '.'))
+    # Rueckgabewert 0 allein reicht nicht: Windows meldet auch bei „Zielhost nicht erreichbar“ 0
+    return parse_rtt(decode_console(result.stdout or b'')) if result.returncode == 0 else None
 
 
 def tcp_ping(target: str, timeout: float = 1.0, port: int = 443) -> float | None:

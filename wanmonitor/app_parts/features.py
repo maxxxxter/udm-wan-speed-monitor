@@ -15,7 +15,8 @@ from .. import APP_NAME, config as cfg, paths
 from ..alerts import Notification, flush_webhooks
 from ..quality import Pinger
 from ..shaping import baseline, diagnose
-from ..extras import AUTO_SPEEDTEST_PATIENCE, auto_speedtest_block, call_light, failover_gap, gateway_address
+from ..extras import (AUTO_SPEEDTEST_PATIENCE, auto_speedtest_block, call_light, failover_gap, gateway_address, loss_alert_due,
+                      quality_minute_ok)
 from .. import winapi
 from ..i18n import _
 from ..ui.widgets import format_bytes
@@ -125,9 +126,10 @@ class FeaturesMixin:
             now = time.time()
             if self.pinger is not None:
                 q = self.pinger.quality()
-                if self.history is not None and q.samples >= 30:
+                # Mindestzahl nach Takt: im Stromsparmodus gibt es nur 12 Pings je Minute statt 60
+                if self.history is not None and quality_minute_ok(q.samples, self.pinger.interval):
                     self.history.add_quality(now, q.rtt_ms, q.jitter_ms, q.loss_pct)
-                if (self.config['alert_loss_enabled'] and q.samples >= 30 and q.loss_pct >= self.config['alert_loss_pct']
+                if (self.config['alert_loss_enabled'] and loss_alert_due(q, self.pinger.interval, self.config['alert_loss_pct'])
                         and self.alerts._cooldown_ok('loss', now)):
                     self._notify(Notification('loss:0', _('Paketverlust'), _('{l} % der Pakete gehen verloren (letzte Minute).').format(
                         l=f'{q.loss_pct:.0f}'), 0))
