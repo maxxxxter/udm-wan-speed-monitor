@@ -44,7 +44,7 @@ def main(target: Path) -> None:
     root = tk.Tk()
     app = App(root, demo=True)
     width = 1180 if root.winfo_screenwidth() >= 1240 else 980
-    settle(root, 90)   # Verlauf füllen, damit die Graphen nicht leer sind
+    settle(root, 240)   # Verlauf füllen, damit die Graphen nicht leer sind
     for name, theme_name, layout, top in WINDOWS:
         theme = copy.deepcopy(app.themes.get(theme_name))
         theme.layout = layout
@@ -54,7 +54,11 @@ def main(target: Path) -> None:
         height = {'numbers': 172, 'standard': 676 if top else 440}[layout]
         root.geometry(f'{width}x{height}+10+10')
         settle(root, 3)
+        if top and app.clients:
+            app._on_clients(app.clients)   # Liste nach dem Neuaufbau sofort zeigen, nicht erst bei der nächsten Abfrage
+            settle(root, 1)
         shoot(root, root, target / f'{name}.png')
+    app.apply_theme(app.themes.get('UniFi'))
     app.toggle_mini()
     settle(root, 3)
     shoot(root, app.mini, target / 'mini.png')
