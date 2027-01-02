@@ -44,11 +44,12 @@
           "down_bps": 812000000.0,
           "up_bps": 41000000.0,
           "latency_ms": null,
-          "online": true,
+          "online": null,
           "active": true,
           "ip": "",
           "isp": "",
-          "source": "integration"
+          "source": "integration",
+          "rates_known": true
         }
       ],
       "gateway": "Echtes Gateway"

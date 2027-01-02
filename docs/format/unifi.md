@@ -82,7 +82,11 @@ Upload; bei Gleichstand bleibt der erste. Hat der Gewinner keinen Ping, wird der
 WAN 1 (Fall `unifi/health_only`).
 
 Ergebnis je Leitung: `index`, `down_bps`, `up_bps`, `latency_ms` (oder null), `online` und `active` (je
-true/false/null), `ip`, `isp`, `source` (`stat/device`, `heuristic`, `stat/health`, `integration`).
+true/false/null), `ip`, `isp`, `source` (`stat/device`, `heuristic`, `stat/health`, `integration`) und
+`rates_known`. `rates_known` ist false, wenn beide Raten fehlen und die Leitung nicht sicher offline oder Reserve
+ist; `down_bps`/`up_bps` sind dann nur Platzhalter 0 und zählen weder im Verlauf noch im Alarm (Fall
+`unifi/no_rates`). Über die Integration-API (nur API-Schlüssel) ist `online` immer null: sie meldet keinen
+Zustand der Leitung (bis 2.0.10 stand dort immer true).
 
 Großverbraucher (Fall `unifi/clients`): Aus Sicht des Access Points ist `tx_bytes-r` der Download des Geräts und
 `rx_bytes-r` der Upload (Rückfall `wired-…`), jeweils ×8. Name: `name`, `hostname`, `oui`, `mac`, sonst `?`,

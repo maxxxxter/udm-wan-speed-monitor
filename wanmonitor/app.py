@@ -15,7 +15,7 @@ from unifi_core import Snapshot
 
 from . import APP_NAME, config as cfg, paths
 from .alerts import AlertEngine
-from .history import History, open_history
+from .history import History, gap_limit, open_history
 from .quality import Pinger
 from unifi_core.plaintext import PlaintextWatcher
 from .extras import DeviceWatcher, IpWatcher
@@ -48,6 +48,7 @@ class App(PollingMixin, DialogsMixin, FeaturesMixin):
         if self.config['history_enabled']:
             try:
                 self.history = open_history(paths.history_path() if not demo else ':memory:', self.config['history_days'])
+                self.history.max_gap = gap_limit(self.config['poll_seconds'])
                 self.history.prune()
                 # Kennungen mit vorhandenem Verlauf (auch von frueher entfernten Routern) nicht neu vergeben
                 cfg.reserve_router_ids(self.config, self.history.wan_indexes())

@@ -505,7 +505,9 @@ def parse_integration_stats(stats: Any, gateway: str, now: float) -> Snapshot:
     down, up = uplink.get('rxRateBps'), uplink.get('txRateBps')
     if not isinstance(down, (int, float)) or not isinstance(up, (int, float)):
         raise UdmError('Integration-API liefert keine Uplink-Werte.')
-    reading = WanReading(index=1, down_bps=float(down), up_bps=float(up), online=True, active=True, source='integration')
+    # Die Integration-API meldet nur Raten, keinen Zustand der Leitung: online bleibt unbekannt statt immer „online“.
+    # Einen Ausfall erkennt die App in dieser Betriebsart ueber den eigenen Ping.
+    reading = WanReading(index=1, down_bps=float(down), up_bps=float(up), online=None, active=True, source='integration')
     return Snapshot(timestamp=now, readings=[reading], gateway=gateway)
 
 

@@ -594,9 +594,10 @@ def test_stop_without_brake_does_not_wait_for_logout():
 
 def _history_with_polls(tmp_path, start, step, count, wan=1, rate=8e6):
     from unifi_core.model import Snapshot, WanReading
-    from wanmonitor.history import History
+    from wanmonitor.history import History, gap_limit
 
     history = History(tmp_path / 'h.sqlite')
+    history.max_gap = gap_limit(step)   # wie die App: Lueckengrenze nach dem Abfragetakt
     for i in range(count):
         history.add(Snapshot(start + i * step, [WanReading(wan, rate, 0.0)]))
     history.flush()

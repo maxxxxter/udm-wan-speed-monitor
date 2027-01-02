@@ -32,8 +32,11 @@ CREATE TABLE consumers (day TEXT NOT NULL, name TEXT NOT NULL, bytes REAL NOT NU
 Für jede Momentaufnahme (Zeit `t`) und jede Leitung darin:
 
 1. Block = `floor(t / 10) · 10`. Download, Upload und (falls vorhanden) Ping werden je Block gemittelt.
-2. War die Leitung schon vorher in dieser Sitzung gesehen (Zeit `t0`), zählt die Spanne
-   `[max(t0, t − 120), t]` als beobachtet. Längere Lücken (Ruhezustand, Abbruch) zählen also höchstens 120 s.
+2. War die Leitung schon vorher in dieser Sitzung gesehen (Zeit `t0`) und ist `t − t0` höchstens die
+   Lückengrenze, zählt die Spanne `[t0, t]` als beobachtet. Die Lückengrenze ist drei Abfragetakte, mindestens 30 s
+   (`max(30, 3 · poll_seconds)`, im Stromsparmodus mit dem vierfachen Takt). Eine längere Lücke (Ruhezustand,
+   Abbruch) zählt gar nicht: weder beobachtet noch Volumen. Bis 2.0.10 zählte sie pauschal bis zu 120 s mit der
+   Rate danach, was nach Pausen Volumen erfand und bei langem Takt welches verlor.
    Diese Spanne geht in `seen` des Blocks, in `observed` und, mit der aktuellen Rate, in `volume`
    (`rate · Sekunden / 8` Byte). `observed` und `volume` werden an Mitternacht (Ortszeit) auf die Tage aufgeteilt.
 3. Die erste Momentaufnahme einer Leitung in einer Sitzung trägt nichts zu `seen`, `observed` und `volume` bei.

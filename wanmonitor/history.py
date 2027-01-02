@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import itertools
 import logging
 import sqlite3
 import time
@@ -28,7 +29,15 @@ from .paths import backup_path
 log = logging.getLogger(__name__)
 
 BUCKET = 10
-MAX_GAP = 120   # laengere Luecken zwischen zwei Werten zaehlen hoechstens so viele Sekunden (Volumen, Beobachtung)
+MAX_GAP = 120   # nur fuer die einmalige Nachberechnung von ``seen`` in Verlaeufen vor 2.0.7 (Schema-Migration)
+GAP_MIN = 30    # kleinste Grenze fuer eine Luecke zwischen zwei Werten, siehe ``History.max_gap``
+
+
+def gap_limit(interval: float) -> float:
+    """Laengste Spanne zwischen zwei Werten, die noch als beobachtet zaehlt: drei Abfragetakte, mindestens 30 s.
+    Ein fester Wert passt nicht: 120 s erfanden nach einer Pause bis zu 15 GB (1 Gbit/s rueckwaerts hochgerechnet),
+    und bei langem Takt im Stromsparmodus (bis 240 s) ging laufend Volumen verloren."""
+    return max(float(GAP_MIN), 3.0 * float(interval or 0))
 
 
 @dataclass(slots=True)
@@ -86,9 +95,29 @@ def open_history(path: Path | str, days: int = 30) -> History:
         return History(path, days)
 
 
+
+def split_at_gaps(points: list, min_gap: float = 25.0) -> list[list]:
+    """Teilt eine Zeitreihe (erstes Element je Punkt = Zeit) an Luecken, damit ein Diagramm sie nicht mit einer
+    Linie ueberbrueckt, als waere dort gemessen worden. Luecke = mehr als das Dreifache des ueblichen Abstands
+    (Median), mindestens ``min_gap`` Sekunden."""
+    if len(points) < 3:
+        return [list(points)] if points else []
+    diffs = sorted(b[0] - a[0] for a, b in itertools.pairwise(points))
+    limit = max(min_gap, 3.0 * diffs[len(diffs) // 2])
+    parts, current = [], [points[0]]
+    for before, point in itertools.pairwise(points):
+        if point[0] - before[0] > limit:
+            parts.append(current)
+            current = []
+        current.append(point)
+    parts.append(current)
+    return parts
+
+
 class History:
     def __init__(self, path: Path | str, days: int = 30) -> None:
         self.days = days
+        self.max_gap = gap_limit(2.0)   # die App setzt das nach dem aktuellen Abfragetakt (auch Stromsparmodus)
         self.db = sqlite3.connect(str(path))
         try:
             self._setup()
@@ -150,6 +179,11 @@ class History:
         for reading in snapshot.readings:
             key = (reading.index, bucket)
             acc = self._acc.setdefault(key, [0.0] * 6)
+            if not reading.rates_known:
+                # Keine Raten: weder Mittelwert noch Volumen mit einer erfundenen 0 verfaelschen. Die Zeit bis hierher
+                # gilt als nicht beobachtet; gezaehlt wird erst wieder ab dem naechsten Wert mit Raten.
+                self._last_seen[reading.index] = snapshot.timestamp
+                continue
             acc[0] += reading.down_bps
             acc[1] += reading.up_bps
             acc[2] += 1
@@ -157,9 +191,10 @@ class History:
                 acc[3] += reading.latency_ms
                 acc[4] += 1
             last = self._last_seen.get(reading.index)
-            if last is not None and snapshot.timestamp > last:
-                # Zeit seit dem letzten Wert; laengere Luecken (Ruhezustand, Abbruch) zaehlen hoechstens MAX_GAP
-                start = max(last, snapshot.timestamp - MAX_GAP)
+            if last is not None and last < snapshot.timestamp <= last + self.max_gap:
+                # Zeit seit dem letzten Wert, mit der aktuellen Rate. Eine laengere Luecke (Ruhezustand, Abbruch,
+                # Router weg) zaehlt gar nicht: nicht beobachtet, kein Volumen. Das Nachtragen vom Router kann sie fuellen.
+                start = last
                 acc[5] += snapshot.timestamp - start
                 for day, seconds in _split_by_day(start, snapshot.timestamp):
                     self._observed[(day, reading.index)] = self._observed.get((day, reading.index), 0.0) + seconds

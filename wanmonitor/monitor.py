@@ -27,6 +27,14 @@ log = logging.getLogger('wanmon')
 _MARKER_LOCK = threading.Lock()
 
 
+def auth_delay(failures: int, message: str = '') -> float:
+    """Pause vor dem naechsten Anmeldeversuch: 1, 2, 5, 15, dann 30 Minuten. Bei „zu viele Versuche“ mindestens 5."""
+    delay = Monitor.AUTH_BACKOFF[min(failures, len(Monitor.AUTH_BACKOFF) - 1)]
+    if 'Zu viele' in message:
+        delay = max(delay, 300.0)
+    return delay
+
+
 def speedtest_time(value: Any) -> float:
     """Zeitpunkt des letzten UDM-Speedtests in Sekunden seit 1970 (UniFi liefert Sekunden oder Millisekunden)."""
     try:
@@ -34,6 +42,16 @@ def speedtest_time(value: Any) -> float:
     except (TypeError, ValueError):
         return 0.0
     return number / 1000 if number > 1e11 else number
+
+
+def finish_speedtest(status: dict[str, Any], started_at: float, timed_out: bool) -> dict[str, Any]:
+    """Abschluss eines Speedtests: ein abgebrochener (Frist vorbei, UDM misst noch) oder ein altes Ergebnis von
+    einem frueheren Test zaehlt nicht als neues Ergebnis. Ohne Zeitangabe der UDM gilt das Ergebnis als neu."""
+    result = dict(status, running=False)
+    ran = speedtest_time(status.get('timestamp'))
+    if timed_out or (ran and ran < started_at - 60):
+        result.update(down_mbps=None, up_mbps=None, latency_ms=None)
+    return result
 
 
 def recent_speedtest(client: Any, min_age: float, now: float | None = None) -> bool:
@@ -136,6 +154,9 @@ class Monitor:
     CLIENTS_EVERY = 5.0
     BRAKE_LIMIT = 180.0
     STREAM_FALLBACK = 15.0  # solange der Stream laeuft, nur noch alle 15 s voll abfragen (fuer Ping und Status)
+    # Abgelehnte Anmeldung: immer laengere Pausen statt jede Minute. UniFi OS sperrt ein Konto nach einigen
+    # Fehlversuchen, ein falsches Passwort wuerde es sonst dauerhaft gesperrt halten.
+    AUTH_BACKOFF = (60.0, 120.0, 300.0, 900.0, 1800.0)
 
     def __init__(self, client_factory: Callable[[], UdmClient], interval: float = 2.0, realtime: bool = False,
                  router: int = 0) -> None:
@@ -152,6 +173,7 @@ class Monitor:
         self.stream_seen = 0.0
         self._stream_thread: threading.Thread | None = None
         self._stream_obj = None   # laufender Event-Stream, damit stop() ihn sofort schliessen kann
+        self.auth_retry_at = 0.0  # naechster Anmeldeversuch nach abgelehnter Anmeldung (0 = keiner geplant)
         self.results: queue.Queue = queue.Queue()
         self.commands: queue.Queue = queue.Queue()
         self._stop = threading.Event()
@@ -211,7 +233,8 @@ class Monitor:
         client = self.client_factory()
         self.client = client
         errors = 0
-        speedtest_until = speedtest_next = 0.0
+        auth_failures = 0
+        speedtest_until = speedtest_next = speedtest_at = 0.0
         clients_next = 0.0
         plaintext_next = time.time() + 20
         backfill_next = {span: time.time() + 5 for span in HISTORY_SPANS}   # erst verbinden, dann nachladen
@@ -263,8 +286,9 @@ class Monitor:
                                 self._brake(client, False)
                             self.results.put(('speedtest', {'running': False, 'error': str(exc)}))
                             continue
-                        speedtest_until = time.time() + 120
-                        speedtest_next = time.time() + 15
+                        speedtest_at = time.time()
+                        speedtest_until = speedtest_at + 120
+                        speedtest_next = speedtest_at + 15
                         self.results.put(('speedtest', {'running': True}))
                 if stop.is_set():
                     break
@@ -272,6 +296,8 @@ class Monitor:
                 if errors >= 3:   # laengere Stoerung vorbei: fehlende Zeit gleich beim Router nachfragen
                     backfill_next = dict.fromkeys(backfill_next, 0.0)
                 errors = 0
+                auth_failures = 0
+                self.auth_retry_at = 0.0
                 if not stop.is_set():
                     self.results.put(('snapshot', snapshot))
                 if self.realtime and self._stream_thread is None and hasattr(client, 'cookies') and not getattr(client, 'integration_only', False):
@@ -290,8 +316,8 @@ class Monitor:
                     speedtest_next = time.time() + 5
                     status = client.speedtest_status()
                     if not status['running'] or time.time() > speedtest_until:
+                        status = finish_speedtest(status, speedtest_at, timed_out=bool(status['running']))
                         speedtest_until = 0.0
-                        status['running'] = False
                         if self.brake_owned:
                             self._brake(client, False)
                     self.results.put(('speedtest', status))
@@ -302,8 +328,11 @@ class Monitor:
                 self.results.put(('certificate', exc))
                 return
             except UdmAuthError as exc:
+                delay = auth_delay(auth_failures, str(exc))
+                auth_failures += 1
+                client.logged_in = False
+                self.auth_retry_at = time.time() + delay
                 self.results.put(('auth', str(exc)))
-                delay = 60.0
             except (UdmError, OSError, ValueError) as exc:
                 errors += 1
                 client.logged_in = False
@@ -314,6 +343,12 @@ class Monitor:
                 log.exception('Unerwarteter Fehler bei der Abfrage')
                 self.results.put(('error', (errors, str(exc))))
                 delay = min(30.0, self.interval * (1 + errors))
+            # Laengere Takte (Stromsparmodus, Fehlerpause) duerfen weder die Bremse ueber ihre Frist halten noch
+            # das Ende eines Speedtests verpassen
+            if self.brake_since:
+                delay = min(delay, max(1.0, self.brake_since + self.BRAKE_LIMIT - time.time()))
+            if speedtest_until:
+                delay = min(delay, max(1.0, min(speedtest_next, speedtest_until) - time.time()))
             stop.wait(max(0.0, delay - (time.monotonic() - started)))
 
     def _backfill(self, client, due: dict[int, float], stop: threading.Event) -> None:

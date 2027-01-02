@@ -46,7 +46,8 @@
         "active": true,
         "ip": "",
         "isp": "",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       },
       {
         "index": 2,
@@ -57,7 +58,8 @@
         "active": false,
         "ip": "",
         "isp": "",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       }
     ],
     "gateway": ""

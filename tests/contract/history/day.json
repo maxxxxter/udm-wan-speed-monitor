@@ -1,5 +1,5 @@
 {
-  "description": "Zwei Leitungen ueber einen Vormittag: 10-s-Bloecke, beobachtete Zeit, Luecke ueber MAX_GAP, Ausfall, Routerausfall, Speedtest, Qualitaet, Verbraucher.",
+  "description": "Zwei Leitungen ueber einen Vormittag: 10-s-Bloecke, beobachtete Zeit, Luecke ueber der Lueckengrenze (zaehlt nicht), Ausfall, Routerausfall, Speedtest, Qualitaet, Verbraucher.",
   "input": {
     "steps": [
       {
@@ -229,7 +229,7 @@
       4
     ],
     "queries": {
-      "availability_wan1_all": 85.4368932038835,
+      "availability_wan1_all": 79.45205479452055,
       "availability_wan2_first2min": 66.10169491525424,
       "availability_wan1_outage_only": 0.0,
       "availability_unknown_wan": null,
@@ -267,7 +267,7 @@
         30000000.0
       ],
       "period_volume_wan1": [
-        10147500000.0,
+        6697500000.0,
         "2026-03-01"
       ],
       "speedtests": [
@@ -472,7 +472,7 @@
           200000000.0,
           30000000.0,
           10.0,
-          128.0,
+          8.0,
           0
         ],
         [
@@ -734,7 +734,7 @@
         [
           "2026-03-10",
           1,
-          352.0
+          232.0
         ],
         [
           "2026-03-10",
@@ -752,8 +752,8 @@
         [
           "2026-03-10",
           1,
-          8825000000.0,
-          1322500000.0
+          5825000000.0,
+          872500000.0
         ],
         [
           "2026-03-10",

@@ -20,7 +20,7 @@ from ..quality import bufferbloat_grade, summarize
 from ..shaping import BAD_GRADES
 from unifi_core.plaintext import names_missing, plaintext_usage
 from ..backfill import RouterHistory, runs
-from ..i18n import _, number
+from ..i18n import _, error_text, number
 from ..monitor import Monitor, StateTracker
 from ..ui.chart import Point
 from ..ui.widgets import format_bytes, format_rate
@@ -93,6 +93,8 @@ class PollingMixin:
 
     def start_monitoring(self) -> None:
         self.stop_monitoring()
+        # ein laufender Test des alten Abfrage-Threads meldet sich nie mehr: sonst bliebe der Knopf bis zum Neustart gesperrt
+        self.speedtest_started = 0.0
         self.alerts = AlertEngine(self.config, self._names())
         # neue Zustandsverfolgung: offene Ausfaelle jetzt abschliessen, sonst blieben sie fuer immer offen
         self._close_open_events(time.time())
@@ -221,7 +223,7 @@ class PollingMixin:
         for key in sorted(self.router_snaps):
             stale = key != router and now - self.router_seen.get(key, 0.0) > limit
             for r in self.router_snaps[key].readings:
-                readings.append(dataclasses.replace(r, down_bps=0.0, up_bps=0.0, latency_ms=None, online=None, active=False)
+                readings.append(dataclasses.replace(r, down_bps=0.0, up_bps=0.0, latency_ms=None, online=None, active=False, rates_known=False)
                                 if stale else r)
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
@@ -287,7 +289,7 @@ class PollingMixin:
                 self.start_monitoring()
         else:
             self._push_offline(router)
-            self.status(f'{label}: {payload}', 'error', hold=15)
+            self.status(f'{label}: {error_text(payload)}', 'error', hold=15)
 
     def _on_snapshot(self, snapshot: Snapshot, fresh: Snapshot | None = None) -> None:
         fresh = fresh or snapshot
@@ -298,7 +300,8 @@ class PollingMixin:
             self.window.build(self._visible_wans())
         for reading in fresh.readings:
             buffer = self.live.setdefault(reading.index, deque())
-            buffer.append((fresh.timestamp, reading.down_bps, reading.up_bps, reading.latency_ms))
+            if reading.rates_known:
+                buffer.append((fresh.timestamp, reading.down_bps, reading.up_bps, reading.latency_ms))
             while buffer and buffer[0][0] < fresh.timestamp - LIVE_SECONDS:
                 buffer.popleft()
         if self.history is not None:
@@ -308,7 +311,7 @@ class PollingMixin:
         if self.speedtest_started and fresh is not None:
             tested = fresh.get(fresh.active_index or 1)
             # nur der Hauptrouter testet; Werte weiterer Router duerfen die Spitze nicht verfaelschen
-            if tested is not None and tested.index < cfg.ROUTER_OFFSET and fresh.timestamp >= self.speedtest_started:
+            if tested is not None and tested.rates_known and tested.index < cfg.ROUTER_OFFSET and fresh.timestamp >= self.speedtest_started:
                 load = self.speedtest_load
                 load['wan_down'] = max(load.get('wan_down', 0.0), tested.down_bps)
                 load['wan_up'] = max(load.get('wan_up', 0.0), tested.up_bps)
@@ -322,16 +325,16 @@ class PollingMixin:
         self.status(f"{status}  ·  {time.strftime('%H:%M:%S')}", 'muted')
         if active is not None:
             units = self.config['units']
-            tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_bps, units)}  ↑ {format_rate(active.up_bps, units)}'
+            tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_or_none, units)}  ↑ {format_rate(active.up_or_none, units)}'
             if not self.is_stale(active.index):
-                self.tray.update(active.down_bps, active.up_bps, tip)
+                self.tray.update(active.down_or_none, active.up_or_none, tip)
                 self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
         shown_stale = active is None or self.is_stale(active.index)
         if self.taskbar is not None:
             if shown_stale:
                 self.taskbar.update_values(None, None)
             else:
-                self.taskbar.update_values(active.down_bps, active.up_bps)
+                self.taskbar.update_values(active.down_or_none, active.up_or_none)
         mqtt = self.exporters.get('mqtt')
         if mqtt is not None:
             mqtt.publish(self.export_state())
@@ -408,7 +411,7 @@ class PollingMixin:
             if payload and not was:
                 self.status(_('Speedtest-Bremse aktiv: andere Geräte sind kurz gedrosselt.'), 'warning', hold=30)
         else:
-            self.status(_('Speedtest-Bremse: {e}').format(e=payload), 'warning', hold=20)
+            self.status(_('Speedtest-Bremse: {e}').format(e=error_text(payload)), 'warning', hold=20)
 
     def current_load(self) -> float:
         """Verkehr der aktiven Leitung gerade jetzt (bit/s, beide Richtungen)."""
@@ -504,6 +507,7 @@ class PollingMixin:
 
     def _on_error(self, payload) -> None:
         errors, message = payload
+        message = error_text(message)
         changes = self.trackers.setdefault(0, StateTracker()).failed(time.time())
         self._record_changes(changes)
         for note in self.alerts.from_changes(changes):
@@ -529,6 +533,11 @@ class PollingMixin:
         self.root.after(15000, self._export_tick)
 
     def _on_auth(self, message: str) -> None:
+        message = error_text(message)
+        monitor = self.monitors.get(0)
+        retry = getattr(monitor, 'auth_retry_at', 0.0) - time.time()
+        if retry > 0:
+            message = f"{message} {_('Nächster Versuch in {m} Min.').format(m=max(1, round(retry / 60)))}"
         self.window.set_status(message, 'error')
         self._push_offline()
 
@@ -559,7 +568,7 @@ class PollingMixin:
             # fehlgeschlagen oder ohne Ergebnis: Sperre aufheben, sonst bleibt der Speedtest bis zum Neustart blockiert
             self.speedtest_started = 0.0
             if status.get('error'):
-                self.status(_('Speedtest nicht gestartet: {e}').format(e=status['error']), 'error', hold=20)
+                self.status(_('Speedtest nicht gestartet: {e}').format(e=error_text(status['error'])), 'error', hold=20)
             else:
                 self.status(_('Speedtest: kein Ergebnis von der UDM.'), 'warning', hold=20)
             return

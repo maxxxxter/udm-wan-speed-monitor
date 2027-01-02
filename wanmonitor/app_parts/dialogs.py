@@ -16,7 +16,7 @@ from typing import Any
 from unifi_core.client import redact
 
 from .. import APP_NAME, AUTHOR, PUBLISHER, WEBSITE, LICENSE_LINE, REPO, __version__, config as cfg, paths, updates
-from ..history import open_history
+from ..history import gap_limit, open_history
 from ..i18n import _, set_language
 from ..ui.widgets import set_default_units
 from ..winapi import set_autostart
@@ -106,6 +106,7 @@ class DialogsMixin:
         if self.history is None and self.config['history_enabled']:
             try:
                 self.history = open_history(':memory:' if self.demo else paths.history_path(), self.config['history_days'])
+                self.history.max_gap = gap_limit(self.config['poll_seconds'])
             except Exception as exc:
                 log.warning('Verlauf nicht verfuegbar: %s', exc)
         elif self.history is not None and not self.config['history_enabled']:

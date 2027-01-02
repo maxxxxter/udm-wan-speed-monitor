@@ -256,3 +256,165 @@ def test_monitor_skips_planned_test_after_recent_udm_test():
             break
     assert calls == []
     assert ('speedtest', {'running': False, 'skipped': True}) in results
+
+
+# --- Codex B6: Volumen nach Luecken, B23: Luecken im Diagramm ----------------------------------------
+def _snap(ts, down):
+    from unifi_core.model import Snapshot, WanReading
+    return Snapshot(timestamp=ts, readings=[WanReading(index=1, down_bps=down, up_bps=0.0, online=True)])
+
+
+def test_long_gap_adds_no_invented_volume():
+    from wanmonitor.history import History
+    history = History(':memory:')
+    history.max_gap = 30
+    t = 1_800_000_000.0
+    history.add(_snap(t, 1e9))
+    history.add(_snap(t + 2, 1e9))      # 2 s beobachtet: 250 MB
+    history.add(_snap(t + 122, 1e9))    # 120 s Pause: nicht hochrechnen
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(1e9 * 2 / 8)
+
+
+def test_power_saver_interval_keeps_volume():
+    from wanmonitor.history import History, gap_limit
+    history = History(':memory:')
+    history.max_gap = gap_limit(60 * 4)   # langer Takt im Stromsparmodus
+    t = 1_800_000_000.0
+    for i in range(4):
+        history.add(_snap(t + i * 240, 8e6))   # 1 MB/s, alle 240 s
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(8e6 * 720 / 8)
+    assert gap_limit(2) == 30 and gap_limit(60) == 180
+
+
+def test_split_at_gaps():
+    from wanmonitor.history import split_at_gaps
+    points = [(t, 1, 1, None) for t in (0, 10, 20, 30, 400, 410, 420)]
+    parts = split_at_gaps(points)
+    assert [len(p) for p in parts] == [4, 3]
+    assert split_at_gaps([]) == [] and split_at_gaps(points[:2]) == [points[:2]]
+    assert len(split_at_gaps([(t, 1) for t in range(0, 100, 10)])) == 1
+
+
+# --- „unbekannt“ ist weder 0 noch offline -------------------------------------------------------
+def test_unknown_rates_add_no_volume_and_no_average():
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+    history = History(':memory:')
+    t = 1_800_000_000.0
+    history.add(_snap(t, 8e6))
+    history.add(Snapshot(t + 2, [WanReading(index=1, online=True, rates_known=False)]))
+    history.add(_snap(t + 4, 8e6))
+    history.add(_snap(t + 310, 8e6))   # naechster Abschnitt, damit der erste geschrieben wird
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(8e6 * 2 / 8)              # nur die 2 s nach dem unbekannten Wert
+    avg = history.db.execute('SELECT down FROM samples ORDER BY ts LIMIT 1').fetchone()[0]
+    assert avg == 8e6                                      # keine 0 im Mittelwert
+
+
+def test_unknown_rates_raise_no_low_download_alert():
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.alerts import AlertEngine
+    from wanmonitor.config import normalize
+    engine = AlertEngine(normalize({'alert_low_enabled': True, 'alert_low_mbps': 100, 'alert_low_minutes': 1}))
+    notes = []
+    for ts in range(0, 200, 30):
+        notes += engine.from_snapshot(Snapshot(ts, [WanReading(index=1, online=True, active=True, rates_known=False)]))
+    assert notes == []
+
+
+def test_integration_api_reports_unknown_state():
+    from unifi_core.client import parse_integration_stats
+    snapshot = parse_integration_stats({'uplink': {'rxRateBps': 1e6, 'txRateBps': 1e5}}, 'GW', 0.0)
+    assert snapshot.readings[0].online is None and snapshot.readings[0].rates_known
+
+
+def test_stale_line_is_unknown_not_offline_in_prometheus():
+    from wanmonitor.exporters import prometheus_text, state_payload
+    state = {'wans': [{'index': 1, 'name': 'WAN 1', 'down_bps': None, 'up_bps': None, 'latency_ms': None,
+                       'online': None, 'active': None, 'stale': True}]}
+    text = prometheus_text(state)
+    assert 'udm_wan_up{' not in text and 'udm_wan_active{' not in text and 'udm_wan_download_bps{' not in text
+    assert 'udm_wan_stale{wan="1",name="WAN 1"} 1' in text
+    assert '"down_mbps": null' in state_payload(state)
+
+
+# --- Abgelehnte Anmeldung -----------------------------------------------------------------------
+def test_auth_backoff_grows_and_respects_lockout():
+    from wanmonitor.monitor import auth_delay
+    assert [auth_delay(n) for n in range(7)] == [60, 120, 300, 900, 1800, 1800, 1800]
+    assert auth_delay(0, 'Zu viele Anmeldeversuche. UniFi OS sperrt kurzzeitig') == 300
+
+
+def test_monitor_waits_longer_after_each_rejected_login():
+    import threading
+
+    from unifi_core import UdmAuthError
+    from wanmonitor.monitor import Monitor
+
+    class Client:
+        logged_in = False
+
+        def snapshot(self):
+            raise UdmAuthError('Anmeldung abgelehnt.')
+
+    monitor = Monitor(Client)
+    waits = []
+    stop = threading.Event()
+
+    def fake_wait(seconds):
+        waits.append(round(seconds / 60))
+        if len(waits) >= 3:
+            stop.set()
+        return stop.is_set()
+
+    stop.wait = fake_wait
+    monitor._run(stop)
+    assert waits == [1, 2, 5] and monitor.auth_retry_at > time.time()
+    assert monitor.results.get_nowait() == ('auth', 'Anmeldung abgelehnt.')
+
+
+# --- Speedtest-Ablauf ---------------------------------------------------------------------------
+def test_old_or_aborted_speedtest_result_is_not_new():
+    from wanmonitor.monitor import finish_speedtest
+    start = 1_800_000_000.0
+    fresh = {'running': False, 'down_mbps': 900, 'up_mbps': 50, 'latency_ms': 8, 'timestamp': (start + 20) * 1000}
+    assert finish_speedtest(fresh, start, timed_out=False)['down_mbps'] == 900
+    old = dict(fresh, timestamp=(start - 3600) * 1000)
+    assert finish_speedtest(old, start, timed_out=False)['down_mbps'] is None
+    aborted = dict(fresh, running=True)
+    done = finish_speedtest(aborted, start, timed_out=True)
+    assert done['down_mbps'] is None and done['running'] is False
+    assert finish_speedtest(dict(fresh, timestamp=None), start, timed_out=False)['down_mbps'] == 900
+
+
+def test_long_interval_does_not_hold_brake_past_limit():
+    import threading
+
+    from wanmonitor.monitor import Monitor
+
+    class Client:
+        logged_in = True
+
+        def snapshot(self):
+            from unifi_core.model import Snapshot
+            return Snapshot(time.time(), [])
+
+    monitor = Monitor(Client, interval=240.0)
+    monitor.brake_since = time.time() - Monitor.BRAKE_LIMIT + 10   # Frist endet in 10 s
+    waits = []
+    stop = threading.Event()
+
+    def fake_wait(seconds):
+        waits.append(seconds)
+        stop.set()
+        return True
+
+    stop.wait = fake_wait
+    monitor._brake = lambda client, on: None
+    monitor._run(stop)
+    assert waits and waits[0] <= 11

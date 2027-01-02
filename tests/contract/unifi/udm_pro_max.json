@@ -127,7 +127,8 @@
         "active": true,
         "ip": "203.0.113.24",
         "isp": "Glasfaser AG",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       },
       {
         "index": 2,
@@ -138,7 +139,8 @@
         "active": false,
         "ip": "198.51.100.7",
         "isp": "Kabel GmbH",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       },
       {
         "index": 3,
@@ -149,7 +151,8 @@
         "active": false,
         "ip": "",
         "isp": "",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       }
     ],
     "gateway": "UDM Pro Max"

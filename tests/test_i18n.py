@@ -27,8 +27,8 @@ SAME_IN_BOTH = {'Ping', 'Theme', 'Site', 'System', 'Layout', 'Name', 'Details', 
 
 
 def strings():
-    from wanmonitor import modules
-    found = set(DYNAMIC) | modules.texts()
+    from wanmonitor import i18n, modules
+    found = set(DYNAMIC) | modules.texts() | set(i18n.ERROR_TEMPLATES)
     for file in ROOT.rglob('*.py'):
         for node in ast.walk(ast.parse(file.read_text(encoding='utf-8'))):
             if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == '_' and node.args \
@@ -65,3 +65,40 @@ def test_meta_and_fallback(tmp_path):
         assert i18n.number(1234.5, 1) == '1 234,5'
     finally:
         i18n.set_language('de')
+
+
+def _raised_texts():
+    """Alle festen Fehlertexte, die unifi_core wirft, mit Beispielwerten fuer die Platzhalter."""
+    core = Path(__file__).resolve().parent.parent / 'unifi_core'
+    texts = []
+    for file in core.rglob('*.py'):
+        if file.name == 'stream.py':   # Fehler des Event-Streams landen nur im Protokoll, die App faellt auf Abfragen zurueck
+            continue
+        tree = ast.parse(file.read_text(encoding='utf-8'))
+        functions = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+        nodes = [n for n in ast.walk(tree) if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) and n.exc.args]
+        values = [n.exc.args[0] for n in nodes]
+        describe = functions.get('describe_connection_error')
+        if describe is not None:
+            values += [n.value for n in ast.walk(describe) if isinstance(n, ast.Return)]
+        for value in values:
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                texts.append(value.value)
+            elif isinstance(value, ast.JoinedStr):
+                texts.append(''.join(p.value if isinstance(p, ast.Constant) else 'X1' for p in value.values))
+    return texts
+
+
+def test_core_error_texts_are_translated():
+    from wanmonitor import i18n
+    texts = _raised_texts()
+    assert len(texts) > 20
+    i18n.set_language('en')
+    try:
+        untranslated = [t for t in texts if i18n.error_text(t) == t]
+        assert not untranslated, untranslated
+        assert i18n.error_text('udm.local antwortet nicht (timed out)') == 'udm.local is not responding (timed out)'
+        assert i18n.error_text('etwas ganz anderes') == 'etwas ganz anderes'
+    finally:
+        i18n.set_language('de')
+    assert i18n.error_text('HTTP 500 bei /x') == 'HTTP 500 bei /x'

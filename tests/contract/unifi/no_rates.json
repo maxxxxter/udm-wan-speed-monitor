@@ -1,0 +1,63 @@
+{
+  "description": "Aktive Leitung ganz ohne Raten (weder in wan1 noch in uplink oder stat/health): rates_known false, die 0 ist nur Platzhalter. Die Reserveleitung ohne Raten bleibt eine echte 0.",
+  "input": {
+    "kind": "classic",
+    "now": 1773136800.0,
+    "health": {
+      "data": []
+    },
+    "device": {
+      "data": [
+        {
+          "type": "udm",
+          "name": "UDM",
+          "uplink": {
+            "name": "eth8"
+          },
+          "wan1": {
+            "ifname": "eth8",
+            "up": true
+          },
+          "wan2": {
+            "ifname": "eth9",
+            "up": true
+          },
+          "last_wan_status": {
+            "WAN": "online",
+            "WAN2": "online"
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "timestamp": 1773136800.0,
+    "readings": [
+      {
+        "index": 1,
+        "down_bps": 0.0,
+        "up_bps": 0.0,
+        "latency_ms": null,
+        "online": true,
+        "active": true,
+        "ip": "",
+        "isp": "",
+        "source": "stat/device",
+        "rates_known": false
+      },
+      {
+        "index": 2,
+        "down_bps": 0.0,
+        "up_bps": 0.0,
+        "latency_ms": null,
+        "online": true,
+        "active": false,
+        "ip": "",
+        "isp": "",
+        "source": "stat/device",
+        "rates_known": true
+      }
+    ],
+    "gateway": "UDM"
+  }
+}
