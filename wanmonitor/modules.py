@@ -36,6 +36,8 @@ MODULES: tuple[Module, ...] = (
         Feature('failover_measure', 'Dauer einer Umschaltung messen (optional)', 'alerts', needs='quality_enabled',
                 hint='Wertet den Ping rund um die Umschaltung aus und meldet, wie lange das Internet weg war.'),
         Feature('history_enabled', 'Verlauf speichern', 'history'),
+        Feature('router_backfill', 'Lücken aus dem Verlauf des Routers füllen', 'history', needs='history_enabled',
+                hint='War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.'),
         Feature('weekly_report', 'Wochenbericht', 'alerts', needs='history_enabled',
                 hint='Einmal pro Woche als Benachrichtigung und HTML-Datei im Datenordner.'),
     )),

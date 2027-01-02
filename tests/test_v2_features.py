@@ -569,3 +569,16 @@ def test_sum_by_name_keeps_devices_with_the_same_name():
     clients = [{'name': 'iPhone', 'mac': 'aa', 'v': 3.0}, {'name': 'iPhone', 'mac': 'bb', 'v': 4.0},
                {'name': '', 'mac': 'cc', 'v': 1.0}]
     assert sum_by_name(clients, lambda c: c['v']) == {'iPhone': 7.0, 'cc': 1.0}
+
+
+def test_nat_kind():
+    from wanmonitor.extras import nat_kind
+    assert nat_kind('100.64.0.1') == 'cgnat'
+    assert nat_kind('100.127.255.254') == 'cgnat'
+    assert nat_kind('100.128.0.1') == ''
+    assert nat_kind('192.168.178.20') == 'double'
+    assert nat_kind('10.0.0.2/24') == 'double'
+    assert nat_kind('172.16.5.1') == 'double'
+    assert nat_kind('84.150.1.2') == ''
+    assert nat_kind('2a02:810d::1') == ''
+    assert nat_kind('') == '' and nat_kind('kaputt') == ''

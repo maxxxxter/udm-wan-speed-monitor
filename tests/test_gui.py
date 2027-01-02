@@ -215,3 +215,23 @@ def test_context_menus_do_not_pile_up(demo_app):
     second = popup_menu(owner, root)
     assert not first.winfo_exists() and second.winfo_exists()
     assert len([w for w in root.winfo_children() if isinstance(w, tk.Menu)]) == before + 1
+
+
+def test_router_backfill_fills_history_and_reports(demo_app):
+    """Verlauf des Routers kommt im Tk-Thread an: Luecken werden gefuellt, Ausfaelle eingetragen, Statuszeile meldet es."""
+    import time
+
+    from wanmonitor.backfill import RouterHistory, RouterPoint
+    assert demo_app.history is not None
+    start = (time.time() - 6 * 3600) // 300 * 300
+    data = RouterHistory(step=300.0, points={1: [RouterPoint(start + i * 300, 5e7, 5e6, 8.0) for i in range(12)]},
+                         downtime={1: [start + 600]})
+    demo_app._on_backfill(0, data)
+    rows = demo_app.history.db.execute('SELECT COUNT(*) FROM samples WHERE wan = 1 AND src = 1').fetchone()[0]
+    assert rows == 12
+    assert any(e.kind == 'offline' and e.start == start + 600 for e in demo_app.history.events(start, start + 3600))
+    for monitor in demo_app.monitors.values():
+        assert monitor.want_backfill is False      # Demo fragt nie einen Router
+    demo_app.config['router_backfill'] = False
+    demo_app._on_backfill(0, RouterHistory(step=300.0, points={2: [RouterPoint(start, 1, 1)]}))
+    assert demo_app.history.db.execute('SELECT COUNT(*) FROM samples WHERE wan = 2 AND src = 1').fetchone()[0] == 0

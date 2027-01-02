@@ -19,7 +19,8 @@ from ..extras import sum_by_name
 from ..quality import bufferbloat_grade, summarize
 from ..shaping import BAD_GRADES
 from unifi_core.plaintext import names_missing, plaintext_usage
-from ..i18n import _
+from ..backfill import RouterHistory, runs
+from ..i18n import _, number
 from ..monitor import Monitor, StateTracker
 from ..ui.chart import Point
 from ..ui.widgets import format_bytes, format_rate
@@ -173,6 +174,8 @@ class PollingMixin:
                         break
                     if kind == 'snapshot':
                         self._on_router_snapshot(router, payload)
+                    elif kind == 'backfill':
+                        self._on_backfill(router, payload)
                     elif router == 0 and kind in ('brake', 'brake_error'):
                         self._on_brake(kind, payload)
                     elif router == 0 or kind in ('error', 'certificate', 'auth'):
@@ -222,6 +225,27 @@ class PollingMixin:
                                 if stale else r)
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
+
+    def _on_backfill(self, router: int, data: RouterHistory) -> None:
+        """Verlauf des Routers in die Luecken des eigenen Verlaufs eintragen (nur, wo die App nicht gemessen hat)."""
+        if self.history is None or not self.config['router_backfill']:
+            return
+        filled = 0.0
+        outages = 0
+        for index, points in data.points.items():
+            filled += self.history.fill_from_router(router * cfg.ROUTER_OFFSET + index, points, data.step)
+        for index, starts in data.downtime.items():
+            outages += self.history.add_router_outages(router * cfg.ROUTER_OFFSET + index, runs(starts, data.step),
+                                                       _('laut Verlauf des Routers'))
+        if filled < 600 and not outages:
+            return
+        hours = filled / 3600 / max(1, len(data.points))
+        text = _('{h} h aus dem Verlauf des Routers nachgetragen').format(h=number(hours, 1 if hours < 10 else 0))
+        if outages:
+            text += ' · ' + (_('1 Ausfall nachgetragen') if outages == 1 else _('{n} Ausfälle nachgetragen').format(n=outages))
+        log.info(text)
+        self.status(text, 'muted', hold=8)
+        self.refresh_series(force=True)
 
     def _router_label(self, router: int) -> str:
         return cfg.router_label(self.config, router)
@@ -405,6 +429,7 @@ class PollingMixin:
         monitor.want_clients = (bool(self.config['top_clients']) or devices or plaintext) and monitor.router == 0
         monitor.want_plaintext = plaintext and monitor.router == 0
         monitor.clients_limit = 500 if devices or plaintext else 6
+        monitor.want_backfill = bool(self.config['router_backfill'] and self.config['history_enabled']) and not self.demo
         if not plaintext:
             self.plaintext_watch.active.clear()
 

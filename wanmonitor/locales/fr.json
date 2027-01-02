@@ -476,5 +476,15 @@
  "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Test de débit planifié ignoré, la UDM vient de faire un test.",
  "Verspätet zugestellt, ursprünglich um {t}.": "Livré en retard, à l’origine à {t}.",
  "Aussetzer im Heimnetz herausrechnen": "Écarter les coupures du réseau local",
- "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Si un ping se perd, l’app interroge aussi la UDM de ton réseau local. Si elle ne répond pas non plus, la cause était le Wi-Fi ou le câble de ce PC et non la ligne internet. Cela ne compte alors pas comme perte de paquets."
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Si un ping se perd, l’app interroge aussi la UDM de ton réseau local. Si elle ne répond pas non plus, la cause était le Wi-Fi ou le câble de ce PC et non la ligne internet. Cela ne compte alors pas comme perte de paquets.",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "Double NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "Votre fournisseur ne vous attribue pas d'adresse IPv4 publique propre, il la partage avec d'autres clients (CGNAT). La navigation et le streaming fonctionnent normalement. En revanche, la redirection de ports, vos propres serveurs et certains VPN ne fonctionnent pas en IPv4. Solution : utiliser IPv6 ou demander une IPv4 publique au fournisseur, souvent gratuite.",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "La UDM reçoit une adresse privée : un autre routeur se trouve donc devant elle, par exemple la box du fournisseur. Les redirections de ports doivent alors être configurées sur les deux appareils. Mieux : passer la box en mode bridge ou modem, ou définir la UDM comme hôte exposé (DMZ).",
+ "Lücken aus dem Verlauf des Routers füllen": "Combler les trous avec l'historique du routeur",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "Si le PC était éteint, l'app récupère le temps manquant auprès de la UDM : 24 heures en valeurs de 5 minutes, 7 jours en valeurs horaires.",
+ "laut Verlauf des Routers": "d'après l'historique du routeur",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "{h} h ajoutées depuis l'historique du routeur",
+ "1 Ausfall nachgetragen": "1 coupure ajoutée",
+ "{n} Ausfälle nachgetragen": "{n} coupures ajoutées"
 }

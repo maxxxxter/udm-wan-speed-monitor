@@ -53,7 +53,7 @@ DEFAULTS: dict[str, Any] = {
     'call_light': False, 'notify_new_devices': False, 'known_devices': [], 'failover_measure': False,
     'notify_ip_change': True, 'weekly_report': True, 'weekly_last': 0.0, 'power_saver': True,
     # Verlauf
-    'history_enabled': True, 'history_days': 30,
+    'history_enabled': True, 'history_days': 30, 'router_backfill': True,
     # Benachrichtigungen und Alarme
     'notify_offline': True, 'notify_failover': True, 'notify_recovered': True,
     'alert_low_enabled': False, 'alert_low_mbps': 100.0, 'alert_low_minutes': 5,
