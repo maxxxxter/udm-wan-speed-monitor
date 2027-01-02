@@ -67,8 +67,10 @@ class StatsWindow(tk.Toplevel):
         self.usage_canvas = tk.Canvas(self.usage_tab, bg=t.color('card'), highlightthickness=0)
         self.usage_canvas.pack(fill='both', expand=True, pady=(8, 0))
         self.usage_canvas.bind('<Configure>', lambda _e: self.draw_usage())
-        ttk.Label(self.usage_tab, text=_('Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.'),
-                  style='Hint.TLabel').pack(anchor='w', pady=(4, 0))
+        hint = (_('Geschätzt aus den gespeicherten Mittelwerten. Zeiten ohne laufende App ergänzt der Verlauf des Routers, soweit er reicht.')
+                if app.config.get('router_backfill') else
+                _('Geschätzt aus den gespeicherten 10-Sekunden-Mittelwerten. Gezählt wird nur, solange die App läuft.'))
+        ttk.Label(self.usage_tab, text=hint, style='Hint.TLabel', wraplength=780, justify='left').pack(anchor='w', pady=(4, 0))
 
         columns = ('start', 'wan', 'kind', 'duration', 'detail')
         self.tree = ttk.Treeview(self.events_tab, columns=columns, show='headings', height=12)

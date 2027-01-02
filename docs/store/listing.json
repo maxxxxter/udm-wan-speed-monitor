@@ -25,7 +25,7 @@
    "Netzwerk",
    "Monitor"
   ],
-  "whats_new": "Neues App-Symbol: ein Tacho im Radler-Labs-Blau, in Taskleiste, Startmenü, Infobereich und Kacheln."
+  "whats_new": "Lückenloser Verlauf: War der PC aus, holt die App die fehlende Zeit von der UDM nach. Paketverlust wird jetzt in jeder Windows-Sprache richtig gemessen, und Aussetzer im eigenen WLAN zählen nicht mehr als Leitungsverlust. Neu sind auch die Seite „Module“, ein Hinweis auf CGNAT und ein ehrlicherer Tarifbericht."
  },
  "en": {
   "title": "UDM WAN Speed Monitor",
@@ -51,7 +51,7 @@
    "network",
    "monitor"
   ],
-  "whats_new": "New app icon: a speedometer in Radler Labs blue, in the taskbar, Start menu, notification area and tiles."
+  "whats_new": "History without gaps: if the PC was off, the app fetches the missing time from the UDM. Packet loss is now measured correctly in every Windows language, and dropouts in your own Wi-Fi no longer count as line loss. Also new: the Modules page, a CGNAT badge and a more honest plan report."
  },
  "es": {
   "title": "UDM WAN Speed Monitor",
@@ -77,7 +77,7 @@
    "red",
    "monitor"
   ],
-  "whats_new": "Nuevo icono de la app: un velocímetro en azul Radler Labs, en la barra de tareas, el menú Inicio, el área de notificación y los iconos."
+  "whats_new": "Historial sin huecos: si el PC estaba apagado, la app recupera de la UDM el tiempo que falta. La pérdida de paquetes se mide ahora bien en cualquier idioma de Windows, y los cortes de tu propia Wi-Fi ya no cuentan como pérdida de la línea. También nuevos: la página Módulos, un aviso de CGNAT y un informe de tarifa más honesto."
  },
  "fr": {
   "title": "UDM WAN Speed Monitor",
@@ -103,7 +103,7 @@
    "réseau",
    "moniteur"
   ],
-  "whats_new": "Nouvelle icône : un compteur de vitesse bleu Radler Labs, dans la barre des tâches, le menu Démarrer, la zone de notification et les vignettes."
+  "whats_new": "Historique sans trous : si le PC était éteint, l’app récupère la période manquante auprès de l’UDM. La perte de paquets est désormais mesurée correctement dans toutes les langues de Windows, et les coupures de votre propre Wi-Fi ne comptent plus comme perte de la ligne. Autres nouveautés : la page Modules, un badge CGNAT et un rapport de forfait plus honnête."
  },
  "it": {
   "title": "UDM WAN Speed Monitor",
@@ -129,7 +129,7 @@
    "rete",
    "monitor"
   ],
-  "whats_new": "Nuova icona dell’app: un tachimetro blu Radler Labs, nella barra delle applicazioni, nel menu Start, nell’area di notifica e nei riquadri."
+  "whats_new": "Cronologia senza lacune: se il PC era spento, l’app recupera dalla UDM il periodo mancante. La perdita di pacchetti è ora misurata correttamente in ogni lingua di Windows e le interruzioni del tuo Wi-Fi non contano più come perdita della linea. Altre novità: la pagina Moduli, un avviso CGNAT e un rapporto sulla tariffa più onesto."
  },
  "nl": {
   "title": "UDM WAN Speed Monitor",
@@ -155,7 +155,7 @@
    "netwerk",
    "monitor"
   ],
-  "whats_new": "Nieuw app-pictogram: een snelheidsmeter in Radler Labs-blauw, in de taakbalk, het startmenu, het systeemvak en de tegels."
+  "whats_new": "Geschiedenis zonder gaten: was de pc uit, dan haalt de app de ontbrekende tijd op bij de UDM. Pakketverlies wordt nu in elke Windows-taal goed gemeten, en haperingen in je eigen wifi tellen niet meer als verlies van de lijn. Ook nieuw: de pagina Modules, een CGNAT-melding en een eerlijker abonnementsrapport."
  },
  "pl": {
   "title": "UDM WAN Speed Monitor",
@@ -181,7 +181,7 @@
    "sieć",
    "monitor"
   ],
-  "whats_new": "Nowa ikona aplikacji: prędkościomierz w niebieskim kolorze Radler Labs, na pasku zadań, w menu Start, w obszarze powiadomień i na kafelkach."
+  "whats_new": "Historia bez luk: jeśli komputer był wyłączony, aplikacja pobiera brakujący czas z UDM. Utrata pakietów jest teraz mierzona poprawnie w każdym języku Windows, a przerwy we własnym Wi-Fi nie liczą się już jako utrata na łączu. Nowe są też strona Moduły, oznaczenie CGNAT i rzetelniejszy raport taryfy."
  },
  "pt": {
   "title": "UDM WAN Speed Monitor",
@@ -207,7 +207,7 @@
    "rede",
    "monitor"
   ],
-  "whats_new": "Novo ícone da app: um velocímetro em azul Radler Labs, na barra de tarefas, no menu Iniciar, na área de notificação e nos mosaicos."
+  "whats_new": "Histórico sem falhas: se o PC esteve desligado, a app vai buscar à UDM o tempo em falta. A perda de pacotes é agora medida corretamente em todos os idiomas do Windows, e as falhas do teu próprio Wi-Fi já não contam como perda da linha. Também novos: a página Módulos, um aviso de CGNAT e um relatório de tarifário mais honesto."
  },
  "ja": {
   "title": "UDM WAN Speed Monitor",
@@ -233,7 +233,7 @@
    "ネットワーク",
    "モニター"
   ],
-  "whats_new": "新しいアプリアイコン:Radler Labs ブルーのスピードメーター。タスクバー、スタートメニュー、通知領域、タイルに表示されます。"
+  "whats_new": "途切れない履歴:PC の電源が切れていた間のデータを UDM から取得します。パケットロスはすべての言語の Windows で正しく測定され、自宅の Wi-Fi の途切れは回線のロスに数えなくなりました。「モジュール」ページ、CGNAT の表示、より正確な契約レポートも追加しました。"
  },
  "ko": {
   "title": "UDM WAN Speed Monitor",
@@ -259,7 +259,7 @@
    "네트워크",
    "모니터"
   ],
-  "whats_new": "새 앱 아이콘: Radler Labs 블루 속도계. 작업 표시줄, 시작 메뉴, 알림 영역, 타일에 표시됩니다."
+  "whats_new": "빈틈없는 기록: PC가 꺼져 있던 시간을 UDM에서 가져와 채웁니다. 이제 모든 언어의 Windows에서 패킷 손실을 올바르게 측정하며, 집 안 Wi-Fi 끊김은 회선 손실로 세지 않습니다. 모듈 페이지, CGNAT 표시, 더 정직한 요금제 보고서도 새로 추가되었습니다."
  },
  "zh": {
   "title": "UDM WAN Speed Monitor",
@@ -285,6 +285,6 @@
    "網路",
    "監控"
   ],
-  "whats_new": "全新 App 圖示：Radler Labs 藍色的速度表，顯示在工作列、開始功能表、通知區域與動態磚。"
+  "whats_new": "歷史記錄不再中斷：電腦關機期間的資料會從 UDM 補回。封包遺失現在在任何語言的 Windows 上都能正確測量，自家 Wi-Fi 的中斷也不再算作線路遺失。另外新增「模組」頁面、CGNAT 標示，以及更誠實的方案報告。"
  }
 }

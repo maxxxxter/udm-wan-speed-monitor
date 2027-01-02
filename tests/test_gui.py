@@ -235,3 +235,31 @@ def test_router_backfill_fills_history_and_reports(demo_app):
     demo_app.config['router_backfill'] = False
     demo_app._on_backfill(0, RouterHistory(step=300.0, points={2: [RouterPoint(start, 1, 1)]}))
     assert demo_app.history.db.execute('SELECT COUNT(*) FROM samples WHERE wan = 2 AND src = 1').fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('language', ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt'])
+def test_settings_texts_are_not_cut_off(demo_app, language):
+    """In der Anfangsgroesse ist auf keiner Seite Text abgeschnitten und ragt nichts rechts hinaus."""
+    from wanmonitor.i18n import set_language
+    set_language(language)
+    try:
+        demo_app.open_settings()
+        window = demo_app.settings_window
+        cut = []
+        for page, outer in window.pages.items():
+            window.show_page(page)
+            for _round in range(3):
+                window.update()
+            edge = outer.winfo_rootx() + outer.winfo_width()
+            widgets = [outer]
+            while widgets:
+                widget = widgets.pop()
+                widgets += widget.winfo_children()
+                if not widget.winfo_ismapped() or widget.winfo_class() in ('Frame', 'TFrame', 'Canvas'):
+                    continue
+                text = str(widget.cget('text')) if 'text' in widget.configure() else ''
+                if widget.winfo_rootx() + widget.winfo_width() > edge + 1 or (text and widget.winfo_reqwidth() > widget.winfo_width() + 1):
+                    cut.append((page, text))
+        assert not cut
+    finally:
+        set_language('de')

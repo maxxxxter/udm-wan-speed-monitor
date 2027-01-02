@@ -96,6 +96,8 @@ def dns_check(servers: list[tuple[str, str]], names=DNS_NAMES, rounds: int = 2) 
 
 # --- Art der WAN-Adresse: echte oeffentliche IP, CGNAT oder Router hinter einem Router ---------------
 _CGNAT = ipaddress.ip_network('100.64.0.0/10')
+# Nur die Heimnetz-Bereiche: ``is_private`` meint auch Beispieladressen (203.0.113.x im Demo-Modus)
+_PRIVATE = tuple(ipaddress.ip_network(net) for net in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
 
 
 def nat_kind(ip: str) -> str:
@@ -109,7 +111,7 @@ def nat_kind(ip: str) -> str:
         return ''
     if address in _CGNAT:
         return 'cgnat'
-    if address.is_private and not address.is_loopback and not address.is_link_local:
+    if any(address in net for net in _PRIVATE):
         return 'double'
     return ''
 

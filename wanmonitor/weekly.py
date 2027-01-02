@@ -125,5 +125,6 @@ small{{color:#6b7787}}</style></head><body>
 <h2>Qualität</h2>{quality}
 {f"<h2>Stoßzeiten</h2><p>Hier war der Ping am höchsten:</p><ul>{busy}</ul>" if busy else ""}
 {f"<h2>Größte Verbraucher</h2><table><tr><th>Gerät</th><th>Datenmenge (geschätzt)</th></tr>{consumers}</table>" if consumers else ""}
-<p><small>Gezählt wird nur, solange die App läuft. Datenmengen sind aus Mittelwerten geschätzt.</small></p>
+<p><small>Gezählt wird, solange die App läuft; Lücken füllt der Verlauf des Routers, falls eingeschaltet.
+Datenmengen sind aus Mittelwerten geschätzt.</small></p>
 </body></html>'''

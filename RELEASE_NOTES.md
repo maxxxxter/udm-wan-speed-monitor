@@ -1,4 +1,36 @@
-# UDM WAN Speed Monitor 2.0.10
+# UDM WAN Speed Monitor 2.0.11
+
+Verlässlichere Messwerte und ein Verlauf ohne Lücken. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung; die Store-Fassung aktualisiert sich über den Store.
+
+**Wichtig, wenn dein Windows weder Deutsch noch Englisch ist:** Bisher galt dort jeder Ping als verloren, die App zeigte dauerhaft 100 % Paketverlust. Das ist behoben. Alte Werte im Verlauf bleiben, wie sie sind.
+
+**Download**
+- `UDM-WAN-Speed-Monitor-2.0.11.msi`: Installer, nur für deinen Benutzer, ohne Administratorrechte
+- `udm-wan-speed-monitor-2.0.11-portable.zip`: portabel, Einstellungen im Ordner „Daten“ neben der EXE
+- `udm-wan-speed-monitor-2.0.11.exe`: nur das Programm
+- `SHA256SUMS.txt`: Prüfsummen, `SHA256SUMS.txt.sig`: Signatur der Prüfsummen (Ed25519)
+- Auch im [Microsoft Store](https://apps.microsoft.com/detail/9NK6ZGQM899R), dort nach der Prüfung durch Microsoft
+
+**Neu**
+- Lückenloser Verlauf: War der PC aus, holt die App die fehlende Zeit von der UDM nach, 24 Stunden in 5-Minuten-Werten und 7 Tage in Stundenwerten. Abschaltbar unter Einstellungen › Verlauf; mit API-Schlüssel nicht verfügbar
+- Einstellungsseite „Module“: alle Zusatzfunktionen auf einen Blick, was eine Funktion voraussetzt, wird mit eingeschaltet
+- Abzeichen „CGNAT“ oder „Doppel-NAT“ an der Leitung, mit Erklärung per Klick
+- Tarifbericht zeigt den reinen Speedtest und den bereinigten Wert nebeneinander. Ohne eingetragenen Tarif gibt er keine Entwarnung mehr
+
+**Verlässlicher**
+- Paketverlust: Die App prüft nach jedem verlorenen Ping, ob auch die UDM schweigt. Dann liegt es am WLAN oder Kabel dieses PCs und zählt nicht mehr als Verlust der Leitung
+- Der Alarm bei Paketverlust funktioniert jetzt auch im Stromsparmodus
+- Webhook-Meldungen, die während eines Ausfalls nicht rausgehen, werden bis zu 24 Stunden lang nachgesendet
+- Geplante Speedtests laufen nicht mehr auf der Ersatzleitung und nicht mitten in fremdem Verkehr. Hat ein anderes Gerät gerade getestet, fällt der Termin aus
+- Automatischer Wochenbericht: nur abgeschlossene Tage, zwei Berichte schließen lückenlos an
+- Geräte mit gleichem Namen werden addiert statt überschrieben; eine Rate von 0 bleibt 0
+- Der Haken für die Taskleisten-Anzeige wirkt sofort nach dem Speichern
+- Einstellungen: Texte und Felder werden nicht mehr abgeschnitten. Das Feld für das Volumenlimit war im normalen Fenster gar nicht zu sehen
+- Verschlüsselte Verbindungen nutzen mindestens TLS 1.2
+
+---
+
+## Version 2.0.10
 
 Neues App-Symbol: ein Tacho im Radler-Labs-Blau, in der Taskleiste, im Startmenü, im Infobereich und im Microsoft Store. Wer 2.0.4 oder neuer nutzt, bekommt es über die eingebaute Update-Funktion, mit Signaturprüfung; die Store-Fassung aktualisiert sich über den Store.
 
