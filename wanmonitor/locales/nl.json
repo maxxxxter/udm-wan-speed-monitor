@@ -476,5 +476,15 @@
  "Geplanter Speedtest ausgelassen, die UDM hat gerade schon getestet.": "Geplande snelheidstest overgeslagen, de UDM heeft net al getest.",
  "Verspätet zugestellt, ursprünglich um {t}.": "Te laat bezorgd, oorspronkelijk om {t}.",
  "Aussetzer im Heimnetz herausrechnen": "Uitvallers in het thuisnetwerk niet meetellen",
- "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Gaat een ping verloren, dan vraagt de app ook de UDM in je thuisnetwerk. Antwoordt die ook niet, dan lag het aan de wifi of kabel van deze pc en niet aan de internetlijn. Dat telt dan niet als pakketverlies."
+ "Geht ein Ping verloren, fragt die App zusätzlich die UDM im Heimnetz. Schweigt auch sie, lag es am WLAN oder Kabel dieses PCs und nicht an der Internetleitung. Das zählt dann nicht als Paketverlust.": "Gaat een ping verloren, dan vraagt de app ook de UDM in je thuisnetwerk. Antwoordt die ook niet, dan lag het aan de wifi of kabel van deze pc en niet aan de internetlijn. Dat telt dan niet als pakketverlies.",
+ "CGNAT": "CGNAT",
+ "Doppel-NAT": "Dubbele NAT",
+ "Dein Anbieter gibt dir keine eigene öffentliche IPv4-Adresse, sondern teilt eine mit anderen Kunden (Carrier-Grade NAT). Surfen und Streamen gehen normal. Portfreigaben, eigene Server und manche VPNs funktionieren über IPv4 aber nicht. Abhilfe: IPv6 nutzen oder beim Anbieter eine öffentliche IPv4-Adresse anfragen, oft kostenlos.": "Je provider geeft je geen eigen publiek IPv4-adres, maar deelt er één met andere klanten (CGNAT). Surfen en streamen werken normaal. Port forwarding, eigen servers en sommige VPN's werken via IPv4 echter niet. Oplossing: IPv6 gebruiken of bij je provider een publiek IPv4-adres aanvragen, vaak gratis.",
+ "Die UDM bekommt eine private Adresse. Vor ihr hängt also noch ein Router, zum Beispiel das Gerät des Anbieters. Portfreigaben müssen dann auf beiden Geräten eingerichtet werden. Besser: das Gerät des Anbieters in den Bridge- oder Modem-Modus schalten oder die UDM als Exposed Host eintragen.": "De UDM krijgt een privéadres, dus er zit nog een router vóór, bijvoorbeeld het modem van de provider. Port forwarding moet dan op beide apparaten worden ingesteld. Beter: het apparaat van de provider in bridge- of modemmodus zetten, of de UDM als exposed host instellen.",
+ "Lücken aus dem Verlauf des Routers füllen": "Gaten vullen met de geschiedenis van de router",
+ "War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.": "Stond de pc uit, dan haalt de app de ontbrekende tijd bij de UDM op: 24 uur in 5-minutenwaarden, 7 dagen in uurwaarden.",
+ "laut Verlauf des Routers": "volgens de geschiedenis van de router",
+ "{h} h aus dem Verlauf des Routers nachgetragen": "{h} u uit de geschiedenis van de router aangevuld",
+ "1 Ausfall nachgetragen": "1 storing aangevuld",
+ "{n} Ausfälle nachgetragen": "{n} storingen aangevuld"
 }

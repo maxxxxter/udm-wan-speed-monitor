@@ -622,6 +622,8 @@ class SettingsWindow(tk.Toplevel):
         self._head(f, _('Verlauf'), _('Speichert 10-Sekunden-Mittelwerte lokal in SQLite. Grundlage für 1 h bis 30 Tage, '
                                      'Statistik, Verfügbarkeit und CSV-Export. 30 Tage brauchen etwa 30 MB.'))
         self._check(f, 'history_enabled', _('Verlauf speichern'))
+        self._check(f, 'router_backfill', _('Lücken aus dem Verlauf des Routers füllen'),
+                    _('War der PC aus, holt die App die fehlende Zeit von der UDM: 24 Stunden in 5-Minuten-, 7 Tage in Stundenwerten.'))
         self._row(f, _('Aufbewahren (Tage)'), self._spin('history_days', 1, 365, 1))
         row = ttk.Frame(f)
         row.pack(anchor='w', pady=10)

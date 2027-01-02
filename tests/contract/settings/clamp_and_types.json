@@ -149,6 +149,7 @@
     "power_saver": true,
     "history_enabled": true,
     "history_days": 365,
+    "router_backfill": true,
     "notify_offline": true,
     "notify_failover": true,
     "notify_recovered": true,
