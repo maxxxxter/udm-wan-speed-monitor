@@ -58,7 +58,17 @@ def main(target: Path) -> None:
             app._on_clients(app.clients)   # Liste nach dem Neuaufbau sofort zeigen, nicht erst bei der nächsten Abfrage
             settle(root, 1)
         shoot(root, root, target / f'{name}.png')
+    # Volle Ansicht mit aufgeklappter Liste für die Übersicht im README
     app.apply_theme(app.themes.get('UniFi'))
+    app.config['top_expanded'] = True
+    app.toggle_top_clients()
+    app.toggle_top_clients()
+    root.geometry(f'{width}x{676 + 3 * 38}+10+10')
+    settle(root, 3)
+    if app.clients:
+        app._on_clients(app.clients)
+        settle(root, 1)
+    shoot(root, root, target / 'unifi-voll-liste.png')
     app.toggle_mini()
     settle(root, 3)
     shoot(root, app.mini, target / 'mini.png')
