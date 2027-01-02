@@ -179,6 +179,11 @@ class History:
         for reading in snapshot.readings:
             key = (reading.index, bucket)
             acc = self._acc.setdefault(key, [0.0] * 6)
+            if not reading.rates_known:
+                # Keine Raten: weder Mittelwert noch Volumen mit einer erfundenen 0 verfaelschen. Die Zeit bis hierher
+                # gilt als nicht beobachtet; gezaehlt wird erst wieder ab dem naechsten Wert mit Raten.
+                self._last_seen[reading.index] = snapshot.timestamp
+                continue
             acc[0] += reading.down_bps
             acc[1] += reading.up_bps
             acc[2] += 1

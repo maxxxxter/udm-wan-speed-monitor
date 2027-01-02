@@ -221,7 +221,7 @@ class PollingMixin:
         for key in sorted(self.router_snaps):
             stale = key != router and now - self.router_seen.get(key, 0.0) > limit
             for r in self.router_snaps[key].readings:
-                readings.append(dataclasses.replace(r, down_bps=0.0, up_bps=0.0, latency_ms=None, online=None, active=False)
+                readings.append(dataclasses.replace(r, down_bps=0.0, up_bps=0.0, latency_ms=None, online=None, active=False, rates_known=False)
                                 if stale else r)
         merged = Snapshot(snapshot.timestamp, readings, main.gateway if main else snapshot.gateway)
         self._on_snapshot(merged, fresh=snapshot)
@@ -298,7 +298,8 @@ class PollingMixin:
             self.window.build(self._visible_wans())
         for reading in fresh.readings:
             buffer = self.live.setdefault(reading.index, deque())
-            buffer.append((fresh.timestamp, reading.down_bps, reading.up_bps, reading.latency_ms))
+            if reading.rates_known:
+                buffer.append((fresh.timestamp, reading.down_bps, reading.up_bps, reading.latency_ms))
             while buffer and buffer[0][0] < fresh.timestamp - LIVE_SECONDS:
                 buffer.popleft()
         if self.history is not None:
@@ -308,7 +309,7 @@ class PollingMixin:
         if self.speedtest_started and fresh is not None:
             tested = fresh.get(fresh.active_index or 1)
             # nur der Hauptrouter testet; Werte weiterer Router duerfen die Spitze nicht verfaelschen
-            if tested is not None and tested.index < cfg.ROUTER_OFFSET and fresh.timestamp >= self.speedtest_started:
+            if tested is not None and tested.rates_known and tested.index < cfg.ROUTER_OFFSET and fresh.timestamp >= self.speedtest_started:
                 load = self.speedtest_load
                 load['wan_down'] = max(load.get('wan_down', 0.0), tested.down_bps)
                 load['wan_up'] = max(load.get('wan_up', 0.0), tested.up_bps)
@@ -322,16 +323,16 @@ class PollingMixin:
         self.status(f"{status}  ·  {time.strftime('%H:%M:%S')}", 'muted')
         if active is not None:
             units = self.config['units']
-            tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_bps, units)}  ↑ {format_rate(active.up_bps, units)}'
+            tip = f'{self.wan_label(active.index)}  ↓ {format_rate(active.down_or_none, units)}  ↑ {format_rate(active.up_or_none, units)}'
             if not self.is_stale(active.index):
-                self.tray.update(active.down_bps, active.up_bps, tip)
+                self.tray.update(active.down_or_none, active.up_or_none, tip)
                 self._shown_no_data = False   # Tray zeigt wieder echte Werte; "keine Daten" darf erneut erscheinen
         shown_stale = active is None or self.is_stale(active.index)
         if self.taskbar is not None:
             if shown_stale:
                 self.taskbar.update_values(None, None)
             else:
-                self.taskbar.update_values(active.down_bps, active.up_bps)
+                self.taskbar.update_values(active.down_or_none, active.up_or_none)
         mqtt = self.exporters.get('mqtt')
         if mqtt is not None:
             mqtt.publish(self.export_state())

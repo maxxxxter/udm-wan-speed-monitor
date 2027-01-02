@@ -56,7 +56,8 @@
         "active": false,
         "ip": "",
         "isp": "",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       },
       {
         "index": 2,
@@ -67,7 +68,8 @@
         "active": true,
         "ip": "100.64.1.2",
         "isp": "LTE Anbieter",
-        "source": "stat/device"
+        "source": "stat/device",
+        "rates_known": true
       }
     ],
     "gateway": "Cloud Gateway"

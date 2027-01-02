@@ -15,10 +15,19 @@ class WanReading:
     ip: str = ''
     isp: str = ''
     source: str = ''
+    rates_known: bool = True        # False: die UDM hat keine Raten geliefert, down/up sind nur Platzhalter 0
 
     @property
     def name(self) -> str:
         return f'WAN {self.index}'
+
+    @property
+    def down_or_none(self) -> float | None:
+        return self.down_bps if self.rates_known else None
+
+    @property
+    def up_or_none(self) -> float | None:
+        return self.up_bps if self.rates_known else None
 
 
 @dataclass(slots=True)

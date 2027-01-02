@@ -40,13 +40,19 @@ def prometheus_text(state: dict[str, Any]) -> str:
     metric('udm_wan_upload_bps', 'gauge', 'Aktueller Upload in bit/s', [(lab(w), w['up_bps']) for w in wans])
     metric('udm_wan_latency_ms', 'gauge', 'Ping laut UDM in ms', [(lab(w), w.get('latency_ms')) for w in wans])
     metric('udm_wan_up', 'gauge', '1 = online, 0 = offline', [(lab(w), None if w.get('online') is None else int(bool(w['online']))) for w in wans])
-    metric('udm_wan_active', 'gauge', '1 = traegt gerade den Verkehr', [(lab(w), int(bool(w.get('active')))) for w in wans])
+    metric('udm_wan_active', 'gauge', '1 = traegt gerade den Verkehr',
+           [(lab(w), None if w.get('active') is None else int(bool(w['active']))) for w in wans])
+    metric('udm_wan_stale', 'gauge', '1 = seit einer Weile keine frischen Werte vom Router', [(lab(w), int(bool(w.get('stale')))) for w in wans])
     metric('udm_wan_period_bytes', 'gauge', 'Datenmenge im Abrechnungszeitraum', [(lab(w), w.get('period_bytes')) for w in wans])
     quality = state.get('quality') or {}
     metric('udm_internet_rtt_ms', 'gauge', 'Eigener Ping ins Internet', [({}, quality.get('rtt_ms'))])
     metric('udm_internet_jitter_ms', 'gauge', 'Jitter des eigenen Pings', [({}, quality.get('jitter_ms'))])
     metric('udm_internet_loss_percent', 'gauge', 'Paketverlust des eigenen Pings', [({}, quality.get('loss_pct'))])
     return '\n'.join(lines) + '\n'
+
+
+def _mbps(bps: float | None) -> float | None:
+    return None if bps is None else round(bps / 1e6, 2)
 
 
 def _number(value: float) -> str:
@@ -174,7 +180,7 @@ def state_payload(state: dict[str, Any]) -> str:
     data: dict[str, Any] = {'gateway': state.get('gateway', ''), 'quality': state.get('quality') or {}}
     for wan in state.get('wans', []):
         data[f"wan{wan['index']}"] = {
-            'name': wan['name'], 'down_mbps': round(wan['down_bps'] / 1e6, 2), 'up_mbps': round(wan['up_bps'] / 1e6, 2),
+            'name': wan['name'], 'down_mbps': _mbps(wan.get('down_bps')), 'up_mbps': _mbps(wan.get('up_bps')),
             'latency_ms': wan.get('latency_ms'), 'online': wan.get('online'), 'active': wan.get('active'),
             'stale': bool(wan.get('stale')),
             'period_gb': None if wan.get('period_bytes') is None else round(wan['period_bytes'] / 1e9, 2)}

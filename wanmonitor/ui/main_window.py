@@ -172,8 +172,8 @@ class WanCard(tk.Frame):
                 meter.set(0, t.color('muted'))
                 label.configure(text='')
             return
-        self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_bps, units)}')
-        self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_bps, units)}')
+        self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_or_none, units)}')
+        self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_or_none, units)}')
         self.isp.configure(text=reading.isp)
         self._show_nat(nat_kind(reading.ip))
         if reading.online is False:
@@ -191,7 +191,7 @@ class WanCard(tk.Frame):
         for meter, label, value, direction, color in ((self.down_meter, self.down_util, reading.down_bps, 'down', t.color('down')),
                                                       (self.up_meter, self.up_util, reading.up_bps, 'up', t.color('up'))):
             plan = plan_for(self.app.config, self.wan, direction)
-            if plan:
+            if plan and reading.rates_known:
                 ratio = value / plan
                 meter.set(ratio, color)
                 label.configure(text=_('{p} % von {plan}').format(p=number(ratio * 100, 0), plan=format_rate(plan, units, 0)))

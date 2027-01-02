@@ -233,7 +233,7 @@ class FeaturesMixin:
             if self.snapshot:
                 active = self.snapshot.get(self.display_index(self.snapshot))
                 if active and not self.is_stale(active.index):
-                    self.taskbar.update_values(active.down_bps, active.up_bps)
+                    self.taskbar.update_values(active.down_or_none, active.up_or_none)
                 else:
                     self.taskbar.update_values(None, None)
         self.save_config()
@@ -244,10 +244,12 @@ class FeaturesMixin:
         if self.snapshot is not None:
             for r in self.snapshot.readings:
                 stale = self.is_stale(r.index)
+                # Ohne frische Werte ist der Zustand unbekannt (None), nicht „offline“: sonst meldete Prometheus
+                # bei einem haengenden Router oder einer Messpause einen Ausfall der Leitung.
                 wans.append({'index': r.index, 'name': self.wan_label(r.index),
-                             'down_bps': 0.0 if stale else r.down_bps, 'up_bps': 0.0 if stale else r.up_bps,
-                             'latency_ms': None if stale else r.latency_ms, 'online': False if stale else r.online,
-                             'active': False if stale else r.active, 'stale': stale, 'period_bytes': self.period_bytes.get(r.index)})
+                             'down_bps': None if stale else r.down_or_none, 'up_bps': None if stale else r.up_or_none,
+                             'latency_ms': None if stale else r.latency_ms, 'online': None if stale else r.online,
+                             'active': None if stale else r.active, 'stale': stale, 'period_bytes': self.period_bytes.get(r.index)})
         quality = {}
         if self.pinger is not None:
             q = self.pinger.quality()
@@ -427,6 +429,8 @@ class FeaturesMixin:
             return ''
         plan_down = cfg.plan_for(self.config, wan, 'down')
         plan_up = cfg.plan_for(self.config, wan, 'up')
+        if not reading.rates_known:
+            return ''
         down_ratio = reading.down_bps / plan_down if plan_down else 0.0
         up_ratio = reading.up_bps / plan_up if plan_up else 0.0
         found = diagnose(base, recent, down_ratio, up_ratio)

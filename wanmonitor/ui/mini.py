@@ -164,8 +164,8 @@ class MiniWindow(tk.Toplevel):
         if reading is None:
             return
         units = self.app.config.get('units', 'bits')
-        self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_bps, units)}')
-        self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_bps, units)}')
+        self.down.configure(text=f'{ARROW_DOWN} {format_rate(reading.down_or_none, units)}')
+        self.up.configure(text=f'{ARROW_UP} {format_rate(reading.up_or_none, units)}')
         ping = '' if reading.latency_ms is None else f"  ·  {_('Ping')} {reading.latency_ms:.0f} ms"
         self.info.configure(text=f'{self.app.wan_label(reading.index)}{ping}')
         self.chart.set_data(points, span, now)

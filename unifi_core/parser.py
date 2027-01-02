@@ -179,16 +179,20 @@ def parse_structured(device_payload: Any, health_payload: Any, now: float | None
             latency = _first_known(extract_latency(uplink), extract_latency(health))
         geo_entry = geo.get(label) if isinstance(geo.get(label), dict) else {}
         isp = str(geo_entry.get('isp_name') or wan.get('isp_name') or (health.get('isp_name') if index == active else '') or '')
+        is_active = (index == active) if active is not None else None
         readings.append(WanReading(
             index=index,
             down_bps=down or 0.0,
             up_bps=up or 0.0,
             latency_ms=latency,
             online=online,
-            active=(index == active) if active is not None else None,
+            active=is_active,
             ip=str(wan.get('ip') or ''),
             isp=isp,
             source='stat/device',
+            # Fehlen beide Raten, ist 0 nur bei einer Leitung richtig, die sicher keinen Verkehr traegt. Fehlt nur eine,
+            # bleibt die andere sichtbar und die fehlende zaehlt wie bisher als 0.
+            rates_known=down is not None or up is not None or online is False or is_active is False,
         ))
     return Snapshot(timestamp=now, readings=readings, gateway=str(gateway.get('name') or gateway.get('model') or ''))
 
@@ -224,7 +228,7 @@ def _generic_walk(value: Any, path: tuple[str, ...], found: dict[int, WanReading
                 if current is None or total > current.down_bps + current.up_bps:
                     found[index] = WanReading(index, down or 0.0, up or 0.0,
                                               latency if latency is not None else (current.latency_ms if current else None),
-                                              source='heuristic')
+                                              source='heuristic', rates_known=down is not None or up is not None)
                 elif current.latency_ms is None and latency is not None:
                     current.latency_ms = latency
         for key, child in value.items():
@@ -245,7 +249,8 @@ def parse_heuristic(*payloads: Any, now: float | None = None) -> Snapshot | None
         if health:
             down, up = extract_rate(health, 'down'), extract_rate(health, 'up')
             if down is not None or up is not None:
-                found[1] = WanReading(1, down or 0.0, up or 0.0, extract_latency(health), active=True, source='stat/health')
+                found[1] = WanReading(1, down or 0.0, up or 0.0, extract_latency(health), active=True, source='stat/health',
+                                      rates_known=down is not None or up is not None)
     if not found:
         return None
     return Snapshot(timestamp=time.time() if now is None else now, readings=[found[i] for i in sorted(found)])

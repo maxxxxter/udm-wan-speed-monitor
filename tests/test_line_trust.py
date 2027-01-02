@@ -297,3 +297,47 @@ def test_split_at_gaps():
     assert [len(p) for p in parts] == [4, 3]
     assert split_at_gaps([]) == [] and split_at_gaps(points[:2]) == [points[:2]]
     assert len(split_at_gaps([(t, 1) for t in range(0, 100, 10)])) == 1
+
+
+# --- „unbekannt“ ist weder 0 noch offline -------------------------------------------------------
+def test_unknown_rates_add_no_volume_and_no_average():
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.history import History
+    history = History(':memory:')
+    t = 1_800_000_000.0
+    history.add(_snap(t, 8e6))
+    history.add(Snapshot(t + 2, [WanReading(index=1, online=True, rates_known=False)]))
+    history.add(_snap(t + 4, 8e6))
+    history.add(_snap(t + 310, 8e6))   # naechster Abschnitt, damit der erste geschrieben wird
+    history.commit()
+    down = history.db.execute('SELECT SUM(down) FROM volume').fetchone()[0]
+    assert round(down) == round(8e6 * 2 / 8)              # nur die 2 s nach dem unbekannten Wert
+    avg = history.db.execute('SELECT down FROM samples ORDER BY ts LIMIT 1').fetchone()[0]
+    assert avg == 8e6                                      # keine 0 im Mittelwert
+
+
+def test_unknown_rates_raise_no_low_download_alert():
+    from unifi_core.model import Snapshot, WanReading
+    from wanmonitor.alerts import AlertEngine
+    from wanmonitor.config import normalize
+    engine = AlertEngine(normalize({'alert_low_enabled': True, 'alert_low_mbps': 100, 'alert_low_minutes': 1}))
+    notes = []
+    for ts in range(0, 200, 30):
+        notes += engine.from_snapshot(Snapshot(ts, [WanReading(index=1, online=True, active=True, rates_known=False)]))
+    assert notes == []
+
+
+def test_integration_api_reports_unknown_state():
+    from unifi_core.client import parse_integration_stats
+    snapshot = parse_integration_stats({'uplink': {'rxRateBps': 1e6, 'txRateBps': 1e5}}, 'GW', 0.0)
+    assert snapshot.readings[0].online is None and snapshot.readings[0].rates_known
+
+
+def test_stale_line_is_unknown_not_offline_in_prometheus():
+    from wanmonitor.exporters import prometheus_text, state_payload
+    state = {'wans': [{'index': 1, 'name': 'WAN 1', 'down_bps': None, 'up_bps': None, 'latency_ms': None,
+                       'online': None, 'active': None, 'stale': True}]}
+    text = prometheus_text(state)
+    assert 'udm_wan_up{' not in text and 'udm_wan_active{' not in text and 'udm_wan_download_bps{' not in text
+    assert 'udm_wan_stale{wan="1",name="WAN 1"} 1' in text
+    assert '"down_mbps": null' in state_payload(state)

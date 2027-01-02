@@ -13,7 +13,8 @@ ergänzen und **darf** vorhandene Namen, Einheiten und Bedeutungen nicht ändern
 | `udm_wan_download_bps`, `udm_wan_upload_bps` | `wan`, `name` | bit/s |
 | `udm_wan_latency_ms` | `wan`, `name` | ms, laut UDM |
 | `udm_wan_up` | `wan`, `name` | 1 online, 0 offline, fehlt wenn unbekannt |
-| `udm_wan_active` | `wan`, `name` | 1 trägt den Verkehr |
+| `udm_wan_active` | `wan`, `name` | 1 trägt den Verkehr, 0 nicht, fehlt wenn unbekannt (bis 2.0.10: 0) |
+| `udm_wan_stale` | `wan`, `name` | 1 = seit einer Weile keine frischen Werte vom Router, sonst 0 (ab 2.0.11) |
 | `udm_wan_period_bytes` | `wan`, `name` | Byte im Abrechnungszeitraum |
 | `udm_internet_rtt_ms`, `udm_internet_jitter_ms` | – | ms, eigener Ping |
 | `udm_internet_loss_percent` | – | % |
@@ -24,7 +25,9 @@ ergänzen und **darf** vorhandene Namen, Einheiten und Bedeutungen nicht ändern
 - Zahlen: ganze Werte mit Betrag unter 10¹⁵ ohne Komma (`912345678`), alle anderen in der kürzesten Form, die
   denselben double ergibt (`0.5`, `31.25`, `1000000000000000.0`, `1e+20`), also Pythons `repr(float)`.
   Bis 2.0.7 wurde auf 6 Stellen gerundet (`9.12346e+08`).
-- Hat eine Leitung keine frischen Werte (`stale`), gelten Raten 0, Ping fehlt, `online` und `active` sind 0.
+- Hat eine Leitung keine frischen Werte (`stale`), fehlen Raten, Ping, `udm_wan_up` und `udm_wan_active`, und
+  `udm_wan_stale` ist 1. Bis 2.0.10 standen dort Raten 0 und `online` 0, was wie ein Ausfall aussah.
+- Hat die UDM für eine Leitung, die Verkehr tragen kann, gar keine Rate geliefert, fehlen die Raten ebenso (statt 0).
 
 ## MQTT / Home Assistant
 
@@ -54,6 +57,8 @@ Schalter. Präfix Standard `udm_wan` (`/` am Rand entfernt).
 ```
 
 `down_mbps`, `up_mbps` und `period_gb` sind auf 2 Nachkommastellen gerundet (Dezimal-Mega bzw. -Giga).
+Bei `stale` oder fehlenden Raten sind `down_mbps`, `up_mbps`, `latency_ms`, `online` und `active` `null`
+(bis 2.0.10: Raten 0, `online` und `active` false). Home Assistant zeigt dann „unbekannt“.
 Discovery legt je Leitung `wan<n>_down`, `wan<n>_up`, `wan<n>_ping` an, dazu `loss` und `jitter`.
 `unique_id` = `<node>_<key>`, Gerät `{"identifiers": [<node>], "manufacturer": "Radler Labs", …}`.
 

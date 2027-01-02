@@ -90,7 +90,9 @@ class AlertEngine:
                 self.since_low.pop(wan, None)
                 self.since_latency.pop(wan, None)
                 continue
-            if low_enabled:
+            if low_enabled and not reading.rates_known:
+                self.since_low.pop(wan, None)   # unbekannt ist nicht „niedrig“
+            elif low_enabled:
                 threshold = float(self.config.get('alert_low_mbps', 100)) * 1e6
                 if reading.down_bps < threshold:
                     start = self.since_low.setdefault(wan, now)
